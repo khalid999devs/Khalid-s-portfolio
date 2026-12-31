@@ -6,7 +6,6 @@ const http = require('http');
 const { mkdtempSync, existsSync, readdirSync, rmSync } = require('fs');
 const { tmpdir } = require('os');
 const { join } = require('path');
-const { sign } = require('jsonwebtoken');
 
 process.env.ADMIN_SECRET ||= 'test-admin-secret-that-is-long-enough-for-the-check';
 process.env.COOKIE_SECRET ||= 'test-cookie-secret-that-is-long-enough-and-differs';
@@ -22,7 +21,7 @@ const env = require('../config/env');
 const table = require('./support/postTable')(require('../models'));
 const router = require('../routers/posts');
 const errorHandler = require('../middlewares/errorHandler');
-const { attachTokenToResponse } = require('../utils/createToken');
+const { giveSession } = require('./support/adminAccount');
 
 // The blog routes: the real router, middlewares and controllers over a real
 // socket. Only the table is a stand-in.
@@ -30,11 +29,7 @@ const { attachTokenToResponse } = require('../utils/createToken');
 const app = express();
 app.use(express.json({ limit: env.postBodyLimit }));
 app.use(cookieParser(env.cookieSecret));
-app.get('/session', (req, res) => {
-  const token = sign({ id: 1, role: 'admin' }, env.adminSecret, { algorithm: 'HS256' });
-  attachTokenToResponse('token', { res, token });
-  res.end();
-});
+app.get('/session', giveSession);
 app.use('/api/posts', router);
 app.use(errorHandler);
 
@@ -227,7 +222,7 @@ test('visitors see published posts only, newest first, and never a private field
     assert.doesNotMatch(JSON.stringify(answer), /secret words/);
   }
   const single = await visit('/newer');
-  assert.deepEqual(Object.keys(single.result).sort(), [...CARD, 'body', 'seoTitle', 'seoDescription'].sort());
+  assert.deepEqual(Object.keys(single.result).sort(), [...CARD, 'body', 'previousSlugs', 'seoTitle', 'seoDescription'].sort());
 
   for (const path of ['/feed.xml', '/sitemap.xml']) {
     const { body } = await text(path);

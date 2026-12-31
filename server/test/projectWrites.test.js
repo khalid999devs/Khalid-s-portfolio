@@ -14,7 +14,6 @@ const {
 } = require('fs');
 const { tmpdir } = require('os');
 const { join, dirname } = require('path');
-const { sign } = require('jsonwebtoken');
 
 process.env.ADMIN_SECRET ||= 'test-admin-secret-that-is-long-enough-for-the-check';
 process.env.COOKIE_SECRET ||= 'test-cookie-secret-that-is-long-enough-and-differs';
@@ -31,7 +30,7 @@ const db = require('../models');
 const router = require('../routers/projects');
 const upload = require('../middlewares/uploadFile');
 const errorHandler = require('../middlewares/errorHandler');
-const { attachTokenToResponse } = require('../utils/createToken');
+const { giveSession } = require('./support/adminAccount');
 
 // The admin's project routes: the real router, middlewares and controllers over
 // a real socket, because an upload is a stream. Only the table is a stand-in.
@@ -41,11 +40,22 @@ const queries = [];
 
 const instance = (row) => db.projects.build({ ...row }, { isNewRecord: false });
 
-db.projects.findOne = async ({ where, order }) => {
+db.projects.findOne = async ({ where, order, transaction, lock }) => {
   if (order) return null;
   queries.push(['findOne', where.id]);
+  assert.ok(!transaction || lock, 'a read inside a change locks its row');
   const row = table.get(String(where.id));
-  return row ? instance(row) : null;
+  const read = row ? instance(row) : null;
+  // Long enough for a second request to read the same row.
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  return read;
+};
+// One after the other, which is what the lock on a row comes down to.
+let turn = Promise.resolve();
+db.projects.sequelize.transaction = (work) => {
+  const mine = turn.then(() => work({}));
+  turn = mine.catch(() => {});
+  return mine;
 };
 db.projects.update = async (values, { where }) => {
   queries.push(['update', where.id]);
@@ -70,12 +80,7 @@ db.projects.prototype.destroy = async function destroy() {
 const app = express();
 app.use(express.json());
 app.use(cookieParser(env.cookieSecret));
-// A session cookie, issued the way the login route issues one.
-app.get('/session', (req, res) => {
-  const token = sign({ id: 1, role: 'admin' }, env.adminSecret, { algorithm: 'HS256' });
-  attachTokenToResponse('token', { res, token });
-  res.end();
-});
+app.get('/session', giveSession);
 app.use('/api/projects', router);
 // The storage on its own, as a route that forgot the id check would use it.
 app.put('/unchecked/:id', upload.fields([{ name: 'bannerImg', maxCount: 1 }]), (req, res) =>
@@ -675,6 +680,27 @@ test('the pictures of a project take the order asked for, and none gets lost', a
     assert.equal((await order(bad)).status, 400, JSON.stringify(bad));
   }
   assert.equal(JSON.parse(row.sliderContents)[0].id, 'c');
+});
+
+test('changes made at the same moment all stay', async () => {
+  const kept = store('uploads/projects/7/sliderContents/kept.png');
+  const gone = store('uploads/projects/7/sliderContents/gone.png');
+  seed(7, { sliderContents: JSON.stringify([item('kept', kept), item('gone', gone)]) });
+  const add = () =>
+    send('PATCH', '/api/projects/edit-contents/7', form({ sliderContents: [PNG] }, { mode: 'sliderContents' }));
+
+  const answers = await Promise.all([
+    add(),
+    add(),
+    send('PATCH', '/api/projects/delete-contents/7', { mode: 'sliderContents', contentId: 'gone' }),
+    add(),
+  ]);
+  assert.deepEqual(answers.map(({ status }) => status), [200, 200, 200, 200]);
+
+  const slides = JSON.parse(table.get('7').sliderContents);
+  assert.equal(slides.length, 4);
+  assert.equal(new Set(slides.map(({ id }) => id)).size, 4);
+  assert.deepEqual(stored(), slides.map(({ url }) => url).sort());
 });
 
 test('a new project is hidden until the owner shows it', async () => {

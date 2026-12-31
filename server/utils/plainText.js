@@ -18,7 +18,8 @@ const manyLines = (value) =>
   composed(value)
     .replace(/\r\n?|[\u2028\u2029]/g, '\n')
     .replace(HIDDEN, '')
-    .replace(/[^\S\n]+$/gm, '')
+    // From the first blank of a run only. From each of them, a long run takes seconds.
+    .replace(/(?<![^\S\n])[^\S\n]+$/gm, '')
     .replace(/\n{4,}/g, '\n\n\n')
     .trim();
 

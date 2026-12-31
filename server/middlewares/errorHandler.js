@@ -56,7 +56,7 @@ const errorHandlerMiddleware = (err, req, res, next) => {
     message = 'That value is already in use.';
   } else if (err.type === 'entity.too.large') {
     statusCode = StatusCodes.REQUEST_TOO_LONG;
-    message = 'Request body is too large.';
+    message = 'That is more than the server takes at once. Make it shorter.';
   } else if (err.type === 'entity.parse.failed') {
     statusCode = StatusCodes.BAD_REQUEST;
     message = 'Request body is not valid JSON.';

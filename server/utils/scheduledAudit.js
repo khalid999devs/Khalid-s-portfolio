@@ -13,8 +13,8 @@ const { AppSetting } = require('../models');
  * request.
  *
  * `npm audit` is a network call to the registry, so it is deliberately
- * infrequent and never blocks anything: failures are recorded and retried on
- * the next tick rather than surfaced as errors.
+ * infrequent and never blocks anything. One that fails keeps the last result
+ * and is tried again a day later.
  *
  * There is no cron daemon involved. A timer inside the process is enough for a
  * single-instance deployment, it needs no host configuration, and it cannot
@@ -25,7 +25,7 @@ const { AppSetting } = require('../models');
 
 const AUDIT_KEY = 'lastDependencyAudit';
 const INTERVAL_DAYS = 3;
-const INTERVAL_MS = INTERVAL_DAYS * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 // First run is delayed so boot, migrations and the first requests are not
 // competing with a registry call.
 const STARTUP_DELAY_MS = 60 * 1000;
@@ -41,13 +41,19 @@ const readLast = async () => {
   }
 };
 
+// `triedAt` is there only when the last try failed.
+const isDue = (last, now = Date.now()) => {
+  if (!last) return true;
+  const [at, days] = last.triedAt ? [last.triedAt, 1] : [last.checkedAt, INTERVAL_DAYS];
+  return now - Date.parse(at) >= days * DAY_MS;
+};
+
 const runAudit = async () => {
   // Imported lazily: this is the only place in the server that spawns a child
   // process, and it should not be part of the module graph for a request.
   const { execFile } = require('child_process');
   const { promisify } = require('util');
   const run = promisify(execFile);
-  const startedAt = Date.now();
 
   const audit = async (cwd) => {
     try {
@@ -74,12 +80,10 @@ const runAudit = async () => {
   const report = await audit(join(__dirname, '..'));
   const vulnerabilities = report?.metadata?.vulnerabilities ?? null;
 
-  const result = {
-    checkedAt: new Date().toISOString(),
-    durationMs: Date.now() - startedAt,
-    ok: Boolean(vulnerabilities),
-    vulnerabilities,
-  };
+  const now = new Date().toISOString();
+  const result = vulnerabilities
+    ? { checkedAt: now, vulnerabilities }
+    : { ...(await readLast()), triedAt: now };
 
   try {
     await AppSetting.upsert({ key: AUDIT_KEY, value: JSON.stringify(result) });
@@ -94,10 +98,7 @@ const start = () => {
   if (timer) return;
 
   const tick = async () => {
-    const last = await readLast();
-    const age = last?.checkedAt ? Date.now() - Date.parse(last.checkedAt) : Infinity;
-    if (age < INTERVAL_MS) return;
-    await runAudit();
+    if (isDue(await readLast())) await runAudit();
   };
 
   setTimeout(tick, STARTUP_DELAY_MS).unref?.();
@@ -105,4 +106,4 @@ const start = () => {
   timer.unref?.();
 };
 
-module.exports = { start, runAudit, readLast, AUDIT_KEY, INTERVAL_DAYS };
+module.exports = { start, runAudit, readLast, isDue, INTERVAL_DAYS };

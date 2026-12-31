@@ -12,12 +12,14 @@ process.env.REMOTE_CLIENT_APP ||= 'http://localhost:5173';
 
 const env = require('../config/env');
 const adminValidate = require('../middlewares/adminTokenVerify');
+const { account } = require('./support/adminAccount');
+const { openSession } = require('../utils/adminSession');
 
-const callWith = (token) => {
+const callWith = async (token) => {
   const req = { signedCookies: token === undefined ? {} : { token } };
   let nextCalled = false;
   try {
-    adminValidate(req, {}, () => {
+    await adminValidate(req, { setHeader() {} }, () => {
       nextCalled = true;
     });
   } catch (error) {
@@ -29,8 +31,8 @@ const callWith = (token) => {
 const tokenWith = (payload, options = {}) =>
   sign(payload, env.adminSecret, { algorithm: 'HS256', ...options });
 
-test('no cookie is rejected', () => {
-  const { error, nextCalled } = callWith(undefined);
+test('no cookie is rejected', async () => {
+  const { error, nextCalled } = await callWith(undefined);
   assert.equal(nextCalled, false);
   assert.equal(error.statusCode, 403);
 });
@@ -40,33 +42,33 @@ test('no cookie is rejected', () => {
  * throw escaped, and the error handler had no statusCode to work with. An
  * expired session is an authentication outcome, not a server fault.
  */
-test('an expired token is an auth failure, not a server error', () => {
+test('an expired token is an auth failure, not a server error', async () => {
   const expired = tokenWith({
     id: 1,
     role: 'admin',
     exp: Math.floor(Date.now() / 1000) - 3600,
   });
-  const { error, nextCalled } = callWith(expired);
+  const { error, nextCalled } = await callWith(expired);
   assert.equal(nextCalled, false);
   assert.equal(error.statusCode, 403);
   // The library's own wording must not reach the client.
   assert.doesNotMatch(error.message, /jwt|expired/i);
 });
 
-test('a malformed token is rejected', () => {
+test('a malformed token is rejected', async () => {
   for (const bad of ['', 'not-a-token', 'a.b.c', '{}']) {
-    const { error, nextCalled } = callWith(bad);
+    const { error, nextCalled } = await callWith(bad);
     assert.equal(nextCalled, false, `should reject ${JSON.stringify(bad)}`);
     assert.equal(error.statusCode, 403);
   }
 });
 
-test('a token signed with the wrong secret is rejected', () => {
+test('a token signed with the wrong secret is rejected', async () => {
   const foreign = sign({ id: 1, role: 'admin' }, 'a-different-secret-entirely', {
     algorithm: 'HS256',
     expiresIn: 3600,
   });
-  const { error } = callWith(foreign);
+  const { error } = await callWith(foreign);
   assert.equal(error.statusCode, 403);
 });
 
@@ -74,30 +76,37 @@ test('a token signed with the wrong secret is rejected', () => {
  * An `alg: none` token carries no signature at all. Pinning algorithms is what
  * stops the token choosing how it gets verified.
  */
-test('an unsigned (alg: none) token is rejected', () => {
+test('an unsigned (alg: none) token is rejected', async () => {
   const header = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
   const body = Buffer.from(
     JSON.stringify({ id: 1, role: 'admin', exp: Math.floor(Date.now() / 1000) + 3600 })
   ).toString('base64url');
 
-  const { error } = callWith(`${header}.${body}.`);
+  const { error } = await callWith(`${header}.${body}.`);
   assert.equal(error.statusCode, 403);
 });
 
-test('a valid token without the admin role is rejected', () => {
+test('a valid token without the admin role is rejected', async () => {
   const token = tokenWith({ id: 1, userName: 'someone' }, { expiresIn: 3600 });
-  const { error, nextCalled } = callWith(token);
+  const { error, nextCalled } = await callWith(token);
   assert.equal(nextCalled, false);
   assert.equal(error.statusCode, 403);
 });
 
-test('a valid administrator token is accepted and attached to the request', () => {
-  const token = tokenWith({ id: 7, userName: 'owner', role: 'admin' }, { expiresIn: 3600 });
-  const { error, nextCalled, req } = callWith(token);
+test('a valid administrator token is accepted and attached to the request', async () => {
+  const { error, nextCalled, req } = await callWith(openSession(account));
   assert.equal(error, null);
   assert.equal(nextCalled, true);
-  assert.equal(req.admin.id, 7);
+  assert.equal(req.admin.id, account.id);
   assert.equal(req.admin.role, 'admin');
+});
+
+test('a signed token that no login opened is rejected', async () => {
+  for (const id of [account.id, 7, undefined]) {
+    const { error, nextCalled } = await callWith(tokenWith({ id, role: 'admin' }, { expiresIn: 3600 }));
+    assert.equal(nextCalled, false);
+    assert.equal(error.statusCode, 403);
+  }
 });
 
 test('cookie lifetime matches the token lifetime', () => {

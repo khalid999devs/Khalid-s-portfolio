@@ -1,12 +1,4 @@
-const { sign } = require('jsonwebtoken');
 const env = require('../config/env');
-
-const createJWT = ({ payload, jwtSecret, jwtLifeTime }) => {
-  const token = sign(payload, jwtSecret, {
-    expiresIn: jwtLifeTime,
-  });
-  return token;
-};
 
 const attachTokenToResponse = (tokenName, { res, token }) => {
   res.cookie(tokenName || 'token', token, {
@@ -38,7 +30,6 @@ const clearTokenCookie = (res, tokenName) => {
 };
 
 module.exports = {
-  createJWT,
   attachTokenToResponse,
   clearTokenCookie,
 };

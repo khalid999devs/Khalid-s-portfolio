@@ -3,7 +3,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
-const { sign } = require('jsonwebtoken');
 
 process.env.ADMIN_SECRET ||= 'test-admin-secret-that-is-long-enough-for-the-check';
 process.env.COOKIE_SECRET ||= 'test-cookie-secret-that-is-long-enough-and-differs';
@@ -14,7 +13,7 @@ const cookieParser = require('cookie-parser');
 const env = require('../config/env');
 const db = require('../models');
 const errorHandler = require('../middlewares/errorHandler');
-const { attachTokenToResponse } = require('../utils/createToken');
+const { giveSession } = require('./support/adminAccount');
 
 // The writes behind the Settings page, over a socket. Only the tables are stand-ins.
 
@@ -42,11 +41,7 @@ db.AboutEntry.findByPk = async (id) => {
 const app = express();
 app.use(express.json());
 app.use(cookieParser(env.cookieSecret));
-app.get('/session', (req, res) => {
-  const token = sign({ id: 1, role: 'admin' }, env.adminSecret, { algorithm: 'HS256' });
-  attachTokenToResponse('token', { res, token });
-  res.end();
-});
+app.get('/session', giveSession);
 app.use('/api/settings', require('../routers/settings'));
 app.use('/api/about', require('../routers/about'));
 app.use(errorHandler);

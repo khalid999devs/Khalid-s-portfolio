@@ -11,6 +11,12 @@ const PAGE_SIZE = 25;
 const LAST_PAGE = 1_000_000;
 const BOXES = ['inbox', 'archive', 'held'];
 
+const HOUR = 60 * 60 * 1000;
+// The limit of the route counts per address, and a flood has many. Above the
+// first number nobody is mailed any more, above the second nothing is stored.
+const MAILED_PER_HOUR = 20;
+const HELD_PER_DAY = 2000;
+
 const tooNew = (error) => error.name === 'SequelizeUniqueConstraintError';
 
 /** Public. The answer is the same for a new message and for one sent twice. */
@@ -31,11 +37,21 @@ const createMessage = async (req, res) => {
     return;
   }
 
+  const since = (ms) => ({ [Op.gt]: new Date(Date.now() - ms) });
+  const held =
+    read.held ||
+    (await Message.count({ where: { box: ['inbox', 'archive'], createdAt: since(HOUR) } })) >= MAILED_PER_HOUR;
+  if (held && (await Message.count({ where: { box: 'held', createdAt: since(24 * HOUR) } })) >= HELD_PER_DAY) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(429).json({ msg: 'Too many messages came in today. Please write me an email instead.' });
+    return;
+  }
+
   let row = null;
   try {
     row = await Message.create({
       ...read.row,
-      ...(read.held ? { box: 'held', mailState: 'off' } : { nextMailAt: new Date() }),
+      ...(held ? { box: 'held', mailState: 'off' } : { nextMailAt: new Date() }),
     });
   } catch (error) {
     if (!tooNew(error)) throw error;
@@ -45,7 +61,7 @@ const createMessage = async (req, res) => {
   res.status(201).json({ succeed: true });
 
   // After the answer: the visitor does not wait for the mail server.
-  if (row && !read.held) mailMessage(row);
+  if (row && !held) mailMessage(row);
 };
 
 const escapeLike = (term) => term.replace(/[\\%_]/g, (char) => `\\${char}`);

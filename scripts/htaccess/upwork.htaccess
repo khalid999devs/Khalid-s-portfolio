@@ -1,6 +1,6 @@
 # The same site on a second hostname. Indexed, it is duplicate content
-# competing with the real domain. robots.txt stops crawling; this stops
-# indexing of anything already discovered.
+# competing with the real domain. This keeps it out, so robots.txt must let
+# search engines read it.
 <IfModule mod_headers.c>
   Header set X-Robots-Tag "noindex, nofollow"
 </IfModule>
@@ -57,6 +57,13 @@
     Header set Cache-Control "no-cache"
   </FilesMatch>
 
+  # client/scripts/csp.mjs writes the policy into this place.
+  # policy-of-the-build
+
+  # Only for this name. The mail and the panel of the host have their own.
+  Header set Strict-Transport-Security "max-age=31536000"
+  # The phone jump needs its motion sensors, so those are not here.
+  Header set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), midi=(), display-capture=()"
   Header set X-Content-Type-Options "nosniff"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
   Header set X-Frame-Options "SAMEORIGIN"

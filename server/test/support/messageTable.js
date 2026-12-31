@@ -10,8 +10,10 @@ const fits = (row, where = {}) =>
   Reflect.ownKeys(where).every((key) => {
     if (key === Op.or) return where[key].some((one) => fits(row, one));
     const wanted = where[key];
+    if (Array.isArray(wanted)) return wanted.includes(row[key]);
     if (wanted && typeof wanted === 'object' && !(wanted instanceof Date)) {
       if (Op.lte in wanted) return row[key] !== null && time(row[key]) <= time(wanted[Op.lte]);
+      if (Op.gt in wanted) return row[key] !== null && time(row[key]) > time(wanted[Op.gt]);
       if (Op.like in wanted) return String(row[key] ?? '').includes(wanted[Op.like].replace(/^%|%$/g, ''));
       throw new Error(`the stand-in does not know the condition on ${String(key)}`);
     }

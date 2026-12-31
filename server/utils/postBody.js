@@ -118,7 +118,8 @@ const inline = (nodes) =>
     })
     .join('');
 
-const line = (nodes) => inline(nodes).replace(/^(?:\s|<br>)+|(?:\s|<br>)+$/g, '');
+// The end is looked for from the start of a run only, see plainText.js.
+const line = (nodes) => inline(nodes).replace(/^(?:\s|<br>)+|(?<!\s|<br>)(?:\s|<br>)+$/g, '');
 
 const picturesIn = (nodes) =>
   nodes.flatMap((node) =>

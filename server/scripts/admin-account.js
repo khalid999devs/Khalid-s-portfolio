@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Creates and rotates the single administrator account.
+ * Creates the first administrator account, and changes the password of one.
  *
  * This replaces `POST /api/admin/reg`, which was unauthenticated: anyone could
  * register a username and receive a full administrator session, which unlocked
@@ -22,9 +22,12 @@ require('dotenv').config({ quiet: true });
 const { compare, hash } = require('bcryptjs');
 const db = require('../models');
 const { Admin } = db;
-
-const MINIMUM_PASSWORD_LENGTH = 16;
-const DEFAULT_BCRYPT_COST = 12;
+const {
+  MAXIMUM_PASSWORD_LENGTH,
+  bcryptCost,
+  userNameProblem,
+  passwordProblem,
+} = require('../utils/adminCredentials');
 
 const usage = () => {
   process.stderr.write(
@@ -32,15 +35,6 @@ const usage = () => {
       'Passwords are prompted for, never passed as arguments.\n'
   );
   process.exit(2);
-};
-
-const parseCost = () => {
-  const raw = process.env.SALT ?? process.env.ADMIN_PASSWORD_BCRYPT_COST;
-  const cost = Number(raw);
-  if (!Number.isInteger(cost) || cost < 10 || cost > 15) {
-    return DEFAULT_BCRYPT_COST;
-  }
-  return cost;
 };
 
 /** Reads a line from the TTY without echoing it. */
@@ -86,7 +80,7 @@ const readHidden = (prompt) =>
         }
         // Ignore other control characters rather than storing them.
         if (char >= ' ') value += char;
-        if (value.length > 512) {
+        if (value.length > MAXIMUM_PASSWORD_LENGTH) {
           cleanup();
           reject(new Error('Password is implausibly long; aborting.'));
           return;
@@ -108,26 +102,13 @@ const readVisible = (prompt) =>
     });
   });
 
-const assertUsableUserName = (userName) => {
-  if (!/^[a-zA-Z0-9._-]{3,64}$/.test(userName)) {
-    throw new Error(
-      'Username must be 3-64 characters of letters, digits, dot, underscore or hyphen.'
-    );
-  }
-};
-
-const assertUsablePassword = (password) => {
-  if (password.length < MINIMUM_PASSWORD_LENGTH) {
-    throw new Error(`Password must be at least ${MINIMUM_PASSWORD_LENGTH} characters.`);
-  }
-  if (/^\s|\s$/.test(password)) {
-    throw new Error('Password must not start or end with whitespace.');
-  }
+const assertNone = (problem) => {
+  if (problem) throw new Error(problem);
 };
 
 const promptForNewPassword = async () => {
   const password = await readHidden('New password: ');
-  assertUsablePassword(password);
+  assertNone(passwordProblem(password));
   const confirmation = await readHidden('Confirm password: ');
   if (password !== confirmation) throw new Error('Passwords did not match.');
   return password;
@@ -142,10 +123,10 @@ const bootstrap = async () => {
   }
 
   const userName = await readVisible('Administrator username: ');
-  assertUsableUserName(userName);
+  assertNone(userNameProblem(userName));
   const password = await promptForNewPassword();
 
-  await Admin.create({ userName, password: await hash(password, parseCost()) });
+  await Admin.create({ userName, password: await hash(password, bcryptCost()) });
   process.stdout.write(`Created administrator "${userName}".\n`);
 };
 
@@ -164,11 +145,9 @@ const rotate = async () => {
     throw new Error('New password must differ from the current one.');
   }
 
-  admin.password = await hash(password, parseCost());
+  admin.password = await hash(password, bcryptCost());
   await admin.save();
-  process.stdout.write(
-    `Rotated the password for "${userName}". Existing sessions remain valid until their tokens expire.\n`
-  );
+  process.stdout.write(`Rotated the password for "${userName}". Every session of this account is signed out.\n`);
 };
 
 const main = async () => {

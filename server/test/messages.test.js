@@ -4,7 +4,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
 const { randomUUID } = require('crypto');
-const { sign } = require('jsonwebtoken');
 
 process.env.ADMIN_SECRET ||= 'test-admin-secret-that-is-long-enough-for-the-check';
 process.env.COOKIE_SECRET ||= 'test-cookie-secret-that-is-long-enough-and-differs';
@@ -31,7 +30,7 @@ const rows = require('./support/messageTable')(db);
 db.DeliveryLog.create = async () => {};
 const router = require('../routers/messages');
 const errorHandler = require('../middlewares/errorHandler');
-const { attachTokenToResponse } = require('../utils/createToken');
+const { giveSession } = require('./support/adminAccount');
 const { mailOf, mailWaiting, WAITS } = require('../utils/messageMail');
 
 // The real router, limiter, checks and controllers over a real socket.
@@ -41,11 +40,7 @@ app.set('trust proxy', 1);
 app.use(express.json({ limit: env.messageBodyLimit }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser(env.cookieSecret));
-app.get('/session', (req, res) => {
-  const token = sign({ id: 1, role: 'admin' }, env.adminSecret, { algorithm: 'HS256' });
-  attachTokenToResponse('token', { res, token });
-  res.end();
-});
+app.get('/session', giveSession);
 app.use('/api/messages', router);
 app.use(errorHandler);
 
@@ -324,4 +319,34 @@ test('any page number of the list gets an answer', async (t) => {
 test('a long subject never ends in half an emoji', () => {
   const { info } = mailOf({ kind: 'role', name: 'a'.repeat(76), company: '😀'.repeat(60), role: '', email: 'a@example.com', message: 'x' });
   assert.ok(info.subject.isWellFormed());
+});
+
+test('a flood from many addresses reaches neither the mailbox nor the disk', async () => {
+  const addressOf = (i) => `2001:db8:${i.toString(16)}::1`;
+  const before = new Date(Date.now() - 61 * 60 * 1000);
+  const old = Array.from({ length: 30 }, () => ({ box: 'inbox', mailState: 'sent', sendKey: randomUUID(), createdAt: before }));
+  rows.push(...old);
+
+  for (let i = 0; i < 30; i += 1) assert.equal((await post(letter(), { ip: addressOf(i) })).status, 201);
+  const fresh = rows.slice(old.length);
+  await settled(() => fresh.filter(({ mailState }) => mailState === 'sent').length === 20);
+  // The rest is there to read, but nobody is mailed about it.
+  assert.deepEqual(fresh.slice(20).map(({ box, mailState }) => [box, mailState]), Array(10).fill(['held', 'off']));
+  assert.equal(sent.length, 20);
+
+  rows.push(...Array.from({ length: 2000 }, () => ({ box: 'held', mailState: 'off', sendKey: randomUUID(), createdAt: new Date() })));
+  const full = rows.length;
+  const refused = await post(letter(), { ip: addressOf(99) });
+  assert.equal(refused.status, 429);
+  assert.ok(refused.body.msg.length > 10);
+  assert.equal(rows.length, full);
+});
+
+test('a letter of nothing but blanks costs no time', () => {
+  const { manyLines } = require('../utils/plainText');
+  const blanks = ' \t'.repeat(15000);
+  const from = performance.now();
+  assert.equal(manyLines(`a${blanks}b${blanks}\n${blanks}c`), `a${blanks}b\n${blanks}c`);
+  // Under a millisecond, and over a second when each blank starts its own search.
+  assert.ok(performance.now() - from < 200);
 });

@@ -212,15 +212,29 @@ async function verify(sha) {
     };
     for (const match of index.matchAll(/(?:src|href)="(\/[^"/][^"]*)"/g)) paths.add(match[1]);
 
+    // The API writes the pages that changed since the build, see
+    // server/utils/pages/live.js. Those say more than deploy/ does.
+    const isNewer = async (path) => {
+      const { status, body } = await get(`${site.origin}/live/state.json`);
+      if (status !== 200) return false;
+      const { pages: renewed = {}, gone = [], moved = [] } = JSON.parse(body);
+      const all = [...Object.keys(renewed), ...gone, ...moved];
+      return all.includes(path) || (path === '/sitemap.xml' && all.length > 0);
+    };
+
     let matched = 0;
+    let newer = 0;
     for (const path of paths) {
       const file = resolve(dir, fileOf(path));
       if (!existsSync(file)) continue;
 
       const live = await getLive(`${site.origin}${path}`);
-      if (live.status !== 200) {
+      const same = live.status === 200 && live.body.equals(readFileSync(file));
+      if (!same && pages.length && (await isNewer(path))) {
+        newer += 1;
+      } else if (live.status !== 200) {
         problems.push(`${site.origin}${path} answered ${live.status || live.error}`);
-      } else if (!live.body.equals(readFileSync(file))) {
+      } else if (!same) {
         problems.push(`${site.origin}${path} differs from deploy/${site.name}/${fileOf(path)}`);
       } else {
         matched += 1;
@@ -230,7 +244,7 @@ async function verify(sha) {
       const { status } = await get(`${site.origin}/no-such-page`);
       if (status !== 404) problems.push(`${site.origin}/no-such-page answered ${status}, not 404`);
     }
-    console.log(`${site.name}: ${matched} file(s) match deploy/${site.name}`);
+    console.log(`${site.name}: ${matched} file(s) match deploy/${site.name}${newer ? `, ${newer} changed since the build` : ''}`);
   }
 
   // A restart takes a few seconds to come back, hence the retries.

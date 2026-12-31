@@ -26,6 +26,9 @@ const MAXIMUM_RETENTION_DAYS = 730;
 
 const FLUSH_INTERVAL_MS = 5000;
 const MAXIMUM_QUEUE = 500;
+// Anybody can send visits from any number of addresses, and the table keeps
+// them for months.
+const MAXIMUM_PER_DAY = 20000;
 const PURGE_INTERVAL_MS = 60 * 60 * 1000;
 
 let queue = [];
@@ -35,20 +38,20 @@ let purgeTimer = null;
 /** Rotates daily. Held in memory only, so a restart also rotates it. */
 let salt = randomBytes(32);
 let saltDay = new Date().toISOString().slice(0, 10);
+let countedToday = 0;
 
-const currentSalt = () => {
+const beginDay = () => {
   const today = new Date().toISOString().slice(0, 10);
-  if (today !== saltDay) {
-    salt = randomBytes(32);
-    saltDay = today;
-  }
-  return salt;
+  if (today === saltDay) return;
+  salt = randomBytes(32);
+  saltDay = today;
+  countedToday = 0;
 };
 
 const hashVisitor = (ip, userAgent) => {
   if (!ip && !userAgent) return null;
   return createHash('sha256')
-    .update(currentSalt())
+    .update(salt)
     .update(String(ip ?? ''))
     .update(String(userAgent ?? ''))
     .digest('hex')
@@ -118,12 +121,18 @@ const purgeOldVisits = async () => {
   }
 };
 
-const recordVisit = ({ path, device, referrer, ip, userAgent }) => {
-  if (typeof path !== 'string' || path === '') return;
+// A path of the site, without what follows it: a query can say who somebody is.
+const pathOf = (value) => /^\/(?!\/)[^\s?#]*(?=[?#]|$)/.exec(typeof value === 'string' ? value : '')?.[0];
 
+const recordVisit = ({ path: asked, device, referrer, ip, userAgent }) => {
+  const path = pathOf(asked);
+  if (!path) return;
+
+  beginDay();
   // Bounded. If the flush is failing or traffic spikes, drop new records rather
   // than grow the queue without limit.
-  if (queue.length >= MAXIMUM_QUEUE) return;
+  if (queue.length >= MAXIMUM_QUEUE || countedToday >= MAXIMUM_PER_DAY) return;
+  countedToday += 1;
 
   queue.push({
     path: path.slice(0, 255),

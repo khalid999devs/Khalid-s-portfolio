@@ -75,6 +75,13 @@ const clientErrorLimiter = rateLimit({
   limit: 30,
 });
 
+// Page views. More than a person opens, less than a script would like to count.
+const visitLimiter = rateLimit({
+  ...shared,
+  windowMs: WINDOW_MS,
+  limit: 120,
+});
+
 // The contact form. A person sends one or two, a script sends hundreds.
 const messageLimiter = rateLimit({
   ...shared,
@@ -87,5 +94,6 @@ module.exports = {
   adminLoginLimiter,
   adminAccountLimiter,
   clientErrorLimiter,
+  visitLimiter,
   messageLimiter,
 };

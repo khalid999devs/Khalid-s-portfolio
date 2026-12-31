@@ -22,8 +22,15 @@
   RewriteCond %{THE_REQUEST} \s/+(?:index\.html|pages/home(?:\.html)?)?(?:[?\s]|$) [NC]
   RewriteCond %{THE_REQUEST} !\s/(?:[?\s]|$)
   RewriteRule ^ https://khalidahammed.com/ [R=301,L]
-  RewriteCond %{THE_REQUEST} \s/+pages/ [NC]
-  RewriteRule ^pages/(.+)\.html$ https://khalidahammed.com/$1 [NC,R=301,L]
+  RewriteCond %{THE_REQUEST} \s/+(?:live/)?pages/ [NC]
+  RewriteRule ^(?:live/)?pages/(.+)\.html$ https://khalidahammed.com/$1 [NC,R=301,L]
+
+  # Where people and readers look for a feed. The API writes it.
+  RewriteRule ^(?:blog/)?(?:feed|rss|atom)(?:\.xml)?/?$ https://api.khalidahammed.com/api/posts/feed.xml [NC,R=302,L]
+
+  # The sitemap with what changed since the build.
+  RewriteCond %{DOCUMENT_ROOT}/live/sitemap.xml -f
+  RewriteRule ^sitemap\.xml$ /live/sitemap.xml [L]
 
   # client/scripts/addresses.mjs writes these rules into this place.
   # addresses-of-the-build
@@ -37,7 +44,7 @@
 
   # The admin panel exists only in the app. A new public page needs no line
   # here, the build writes its file.
-  RewriteRule ^admin(?:-login)?(?:/.*)?$ /index.html [L]
+  RewriteRule ^admin(?:-login)?(?:/.*)?$ /pages/admin.html [L]
 </IfModule>
 
 # Everything else is answered with 404, not with the app and a 200.
@@ -65,6 +72,13 @@ ErrorDocument 404 /pages/404.html
     Header set Cache-Control "no-cache"
   </FilesMatch>
 
+  # client/scripts/csp.mjs writes the policy into this place.
+  # policy-of-the-build
+
+  # Only for this name. The mail and the panel of the host have their own.
+  Header set Strict-Transport-Security "max-age=31536000"
+  # The phone jump needs its motion sensors, so those are not here.
+  Header set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), midi=(), display-capture=()"
   Header set X-Content-Type-Options "nosniff"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
   Header set X-Frame-Options "SAMEORIGIN"

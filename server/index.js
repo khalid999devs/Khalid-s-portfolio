@@ -28,6 +28,7 @@ const {
   apiLimiter,
   adminLoginLimiter,
 } = require('./middlewares/rateLimiters');
+const ownOrigin = require('./middlewares/ownOrigin');
 
 // Behind a reverse proxy the client address is the proxy's without this, so
 // rate limits would bucket every visitor together. The hop count is explicit;
@@ -62,54 +63,34 @@ app.use(
 
 app.use(compression());
 
-//cors
-const whitelist = env.allowedOrigins;
-const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-
-/**
- * The origin decision needs the request method, so options are resolved
- * per-request rather than once at startup.
- *
- * The previous rule was `whitelist.indexOf(origin) !== -1 || !origin`. That
- * second clause allowed *any* request that simply omitted an Origin header,
- * including state-changing ones. Reads still allow it -- curl, health checks
- * and server-to-server calls legitimately have no Origin -- but a write now
- * has to come from a known browser origin.
- */
+// Which origins may read an answer. It refuses nothing, see middlewares/ownOrigin.
 app.use(
-  cors((req, callback) => {
-    const origin = req.headers.origin;
-    const allowed =
-      whitelist.includes(origin) || (!origin && SAFE_METHODS.has(req.method));
-
-    callback(null, {
-      origin: allowed ? origin || true : false,
-      optionsSuccessStatus: 200,
-      credentials: true,
-      // The resume download names its file from Content-Disposition. A browser
-      // hides every response header from cross-origin JavaScript unless it is
-      // listed here, and the client and API are on different origins in
-      // production -- so without this the filename silently degrades to a
-      // generic fallback there while working perfectly in local development.
-      exposedHeaders: ['Content-Disposition'],
-      // Lets a browser reuse a preflight rather than repeat it before each write.
-      maxAge: 86400,
-      // Cached responses must not be shared between origins.
-      preflightContinue: false,
-    });
+  cors({
+    origin: env.allowedOrigins,
+    optionsSuccessStatus: 200,
+    credentials: true,
+    // The resume download names its file from Content-Disposition. A browser
+    // hides every response header from cross-origin JavaScript unless it is
+    // listed here, and the client and API are on different origins in
+    // production -- so without this the filename silently degrades to a
+    // generic fallback there while working perfectly in local development.
+    exposedHeaders: ['Content-Disposition'],
+    // Lets a browser reuse a preflight rather than repeat it before each write.
+    maxAge: 86400,
   })
 );
 
+// Ahead of the parsers: who is over the limit does not get a body read.
+app.use('/api/', apiLimiter);
+app.use(ownOrigin);
+
 //middlewares
-// Was unbounded on both. Express defaults to 100kb for json, but urlencoded
-// with `extended: true` and no limit let a single request allocate freely.
+// Express defaults to 100kb for json. Forms are not parsed at all: the client
+// sends none, and a form is the one write a foreign page needs no leave for.
 // Ahead of the general limit: whichever parser runs first decides.
 app.use('/api/posts', express.json({ limit: env.postBodyLimit }));
 app.use('/api/messages', express.json({ limit: env.messageBodyLimit }));
 app.use(express.json({ limit: env.jsonBodyLimit }));
-app.use(
-  express.urlencoded({ extended: true, limit: env.urlEncodedBodyLimit, parameterLimit: 200 })
-);
 // Was `cookieParser('secret')` -- the signing key for every session cookie was
 // a literal committed to this file, so anyone reading the repository could
 // forge a validly signed cookie.
@@ -152,8 +133,6 @@ app.use(
   })
 );
 
-app.use('/api/', apiLimiter);
-
 //routers
 const adminRouter = require('./routers/admin');
 const contactRouter = require('./routers/contact');
@@ -167,6 +146,12 @@ const notificationsRouter = require('./routers/notifications');
 const clientErrorsRouter = require('./routers/clientErrors');
 const postsRouter = require('./routers/posts');
 const messagesRouter = require('./routers/messages');
+
+const { watch: watchPages, start: startPages } = require('./utils/pages/live');
+
+// A post or project that changed changes its page on the website as well.
+app.use(['/api/posts', '/api/projects'], watchPages);
+app.use('/api/share', require('./routers/share'));
 
 app.use('/api/admin/login', adminLoginLimiter);
 app.use('/api/admin', adminRouter);
@@ -208,8 +193,15 @@ db.sequelize
     require('./utils/scheduledAudit').start();
     // Messages the mail server did not take.
     require('./utils/messageMail').start();
+    // The pages of the website that are newer than its last build.
+    startPages();
     stayAwake();
-    app.listen(PORT, () => {
+    app.listen(PORT, (error) => {
+      // Express hands over a taken port here instead of throwing it.
+      if (error instanceof Error) {
+        console.error(`Port ${PORT} cannot be opened:`, error.message);
+        process.exit(1);
+      }
       console.log(`server is running on port ${PORT}...`);
     });
   })
@@ -217,3 +209,5 @@ db.sequelize
     console.error('Database connection failed:', err.message);
     process.exit(1);
   });
+
+module.exports = app;

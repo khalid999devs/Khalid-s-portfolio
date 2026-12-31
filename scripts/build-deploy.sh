@@ -37,14 +37,19 @@ build() {
 }
 
 echo "==> normal"
-# Its .htaccess comes with the build, see client/scripts/prerender.mjs.
+# Its .htaccess comes with the build, see client/scripts/prerender.mjs and csp.mjs.
 build false "$WEB_ORIGIN" "$DEPLOY/web"
 
 echo "==> upwork"
 build true "$UPWORK_ORIGIN" "$DEPLOY/upwork"
 cp "$ROOT/scripts/htaccess/upwork.htaccess" "$DEPLOY/upwork/.htaccess"
-printf 'User-agent: *\nDisallow: /\n' > "$DEPLOY/upwork/robots.txt"
+# Open on purpose. Who may not read a page never sees its noindex and can still
+# list the bare address, and LinkedIn and X would show no preview of a link.
+printf 'User-agent: *\nAllow: /\n' > "$DEPLOY/upwork/robots.txt"
 rm -f "$DEPLOY"/upwork/indexnow-*.txt
+# Written for the first, compared for the second: its build wrote it already.
+node "$CLIENT/scripts/csp.mjs" "$DEPLOY/upwork"
+node "$CLIENT/scripts/csp.mjs" "$DEPLOY/web"
 
 # The upwork build must not carry the contact address at all, not merely avoid
 # rendering it. Rolldown folds the isUpwork constant and drops the branch --

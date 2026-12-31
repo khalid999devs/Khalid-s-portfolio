@@ -126,7 +126,6 @@ module.exports = {
   sessionSeconds: SESSION_MINUTES * 60,
   trustProxyHops,
   jsonBodyLimit: BODY_LIMIT,
-  urlEncodedBodyLimit: BODY_LIMIT,
   postBodyLimit: POST_BODY_LIMIT,
   messageBodyLimit: MESSAGE_BODY_LIMIT,
   allowedOrigins: allowedOriginsRaw

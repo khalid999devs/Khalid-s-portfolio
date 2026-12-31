@@ -42,6 +42,11 @@ const get = async (path) => {
 const pages = json(resolve(WEB, 'pages/changes.json'));
 if (!pages) fail(`${WEB} holds no pages/changes.json. Run npm run build first.`);
 
+// What the API wrote since the build, see server/utils/pages/live.js.
+const since = await get('/live/state.json').then(({ status, body }) => (status === 200 ? JSON.parse(body) : {}), () => ({}));
+Object.entries(since.pages ?? {}).forEach(([path, { print }]) => (pages[path] = { hash: print, live: true }));
+[...(since.gone ?? []), ...(since.moved ?? [])].forEach((path) => delete pages[path]);
+
 const keyFile = readdirSync(WEB).find((name) => /^indexnow-[0-9a-f]{32}\.txt$/.test(name));
 if (!keyFile) fail(`${WEB} holds no IndexNow key file.`);
 const key = readFileSync(resolve(WEB, keyFile), 'utf8').trim();
@@ -70,11 +75,12 @@ for (const path of changed) {
   const file = `pages/${path === '/' ? 'home' : decodeURI(path).slice(1)}.html`;
   const { status, body, error } = await get(path);
   if (status !== 200) fail(`${ORIGIN}${path} answered ${status || error}.`);
+  if (pages[path].live) continue;
   if (body !== readFileSync(resolve(WEB, file), 'utf8')) fail(`${ORIGIN}${path} is not the page in ${file}. Deploy first.`);
 }
 for (const path of removed) {
   const { status, error } = await get(path);
-  if (![301, 404, 410].includes(status)) fail(`${ORIGIN}${path} should be gone, but answered ${status || error}.`);
+  if (![301, 404, 410].includes(status) && !since.moved?.includes(path)) fail(`${ORIGIN}${path} should be gone, but answered ${status || error}.`);
 }
 
 const response = await fetch(ENDPOINT, {

@@ -64,6 +64,9 @@ const VIDEOS = [
   { id: '3@3', url: 'uploads/projects/3/videos/gone.mp4', serverVid: {} },
 ];
 
+// What a visitor gets of an item: nothing about how the file came here.
+const shown = ({ id, url }) => ({ id, url });
+
 const ROWS = [
   {
     id: 3,
@@ -125,7 +128,8 @@ const isShown = (row, where) => where?.hidden === undefined || where.hidden === 
 db.projects.findAll = async ({ attributes, where } = {}) =>
   ROWS.filter((row) => isShown(row, where)).map((row) => instance(row, attributes));
 db.projects.findOne = async ({ where }) => {
-  const row = ROWS.find((candidate) => String(candidate.id) === String(where.id) && isShown(candidate, where));
+  // As MySQL compares a number with a text.
+  const row = ROWS.find(({ id, hidden }) => id === Number.parseFloat(where.id) && isShown({ hidden }, where));
   return row ? instance(row) : null;
 };
 
@@ -204,26 +208,26 @@ test('images gain a width and height; the banner gains a sibling size', async ()
 
   assert.equal(result.bannerImg, 'uploads/projects/3/bannerImg/b.png');
   assert.deepEqual(result.bannerImgSize, { width: 1500, height: 400 });
-  assert.deepEqual(result.thumbnailContents[0], { ...THUMBNAILS[0], width: 1440, height: 900 });
-  assert.deepEqual(result.sliderContents[0], { ...SLIDES[0], width: 1920, height: 1080 });
+  assert.deepEqual(result.thumbnailContents[0], { ...shown(THUMBNAILS[0]), width: 1440, height: 900 });
+  assert.deepEqual(result.sliderContents[0], { ...shown(SLIDES[0]), width: 1920, height: 1080 });
 });
 
 test('an item whose size cannot be read is returned exactly as stored', async () => {
   const { result } = (await send('GET', '/3')).payload;
 
   // Missing file, a file that is not an image, a path outside the root.
-  assert.deepEqual(result.thumbnailContents[1], THUMBNAILS[1]);
-  assert.deepEqual(result.sliderContents[1], SLIDES[1]);
-  assert.deepEqual(result.sliderContents[2], SLIDES[2]);
+  assert.deepEqual(result.thumbnailContents[1], shown(THUMBNAILS[1]));
+  assert.deepEqual(result.sliderContents[1], shown(SLIDES[1]));
+  assert.deepEqual(result.sliderContents[2], shown(SLIDES[2]));
 });
 
 test('a video gains its display size; one that cannot be read is left as stored', async () => {
   const { result } = (await send('GET', '/3')).payload;
 
   assert.deepEqual(result.videos, [
-    { ...VIDEOS[0], width: 1272, height: 720 },
-    VIDEOS[1],
-    VIDEOS[2],
+    { ...shown(VIDEOS[0]), width: 1272, height: 720 },
+    shown(VIDEOS[1]),
+    shown(VIDEOS[2]),
   ]);
 });
 
@@ -239,8 +243,8 @@ test('the list carries the same sizes on its banner and thumbnails', async () =>
 
   assert.deepEqual(first.bannerImgSize, { width: 1500, height: 400 });
   assert.deepEqual(first.thumbnailContents, [
-    { ...THUMBNAILS[0], width: 1440, height: 900 },
-    THUMBNAILS[1],
+    { ...shown(THUMBNAILS[0]), width: 1440, height: 900 },
+    shown(THUMBNAILS[1]),
   ]);
   assert.equal(second.bannerImgSize, null);
 
@@ -262,12 +266,34 @@ test('the read routes are public and reach no upload or admin middleware', () =>
   );
 });
 
+test('what the server knows about an uploaded file is for the admin alone', async () => {
+  const { account } = require('./support/adminAccount');
+  const { openSession } = require('../utils/adminSession');
+  const asked = [['GET', '/'], ['GET', '/3'], ['POST', '/', { mode: 'all' }], ['POST', '/', { mode: 'single', projectId: 3 }]];
+  for (const [method, url, body] of asked) {
+    assert.doesNotMatch(JSON.stringify((await send(method, url, body)).payload), /server(Thumb|Content|Vid)/, `${method} ${url}`);
+  }
+  const own = { token: openSession(account) };
+  const { result } = (await send('POST', '/', { mode: 'single', projectId: 3 }, own)).payload;
+  assert.deepEqual(result.thumbnailContents[0], { ...THUMBNAILS[0], width: 1440, height: 900 });
+});
+
+test('a single project is asked for with an id, not with anything MySQL can read as one', async () => {
+  for (const projectId of ['3abc', '3 or 1=1', '3e0', ' 3', 3.5, true, { id: 3 }, [[3]], [3, 4], [{}]]) {
+    const { error } = await send('POST', '/', { mode: 'single', projectId });
+    assert.equal(error?.statusCode, 404, JSON.stringify(projectId));
+  }
+  for (const projectId of [3, '3']) {
+    assert.equal((await send('POST', '/', { mode: 'single', projectId })).payload.result.id, 3);
+  }
+});
+
 test('a hidden project is there for the admin and for nobody else', async () => {
   const { sign } = require('jsonwebtoken');
-  const env = require('../config/env');
-  const token = (secret) => ({ token: sign({ id: 1, role: 'admin' }, secret, { algorithm: 'HS256' }) });
-  const own = token(env.adminSecret);
-  const forged = token('another secret that is long enough');
+  const { account } = require('./support/adminAccount');
+  const { openSession } = require('../utils/adminSession');
+  const own = { token: openSession(account) };
+  const forged = { token: sign({ id: 1, role: 'admin' }, 'another secret that is long enough', { algorithm: 'HS256' }) };
 
   ROWS[1].hidden = true;
   try {

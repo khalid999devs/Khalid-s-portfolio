@@ -210,3 +210,10 @@ test('control characters are taken out, the joiners of a script stay', async () 
   const { html } = await cleanPostBody('<p>a\u0000b\u0007c \u0995\u09cd\u200d\u09af</p><pre><code>x\ty\nz\u001b[31m</code></pre>');
   assert.equal(html, '<p>abc \u0995\u09cd\u200d\u09af</p><pre><code>x\ty\nz[31m</code></pre>');
 });
+
+test('a long run of blanks costs no time', async () => {
+  const blanks = ' \t'.repeat(15000);
+  const from = performance.now();
+  assert.match(await clean(`<p>a${blanks}b${blanks}<br> <br></p>`), /b<\/p>$/);
+  assert.ok(performance.now() - from < 400);
+});

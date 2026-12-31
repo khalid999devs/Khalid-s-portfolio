@@ -1,6 +1,5 @@
 const { compare, hash } = require('bcryptjs');
 const { Admin } = require('../models');
-const { sign } = require('jsonwebtoken');
 const {
   BadRequestError,
   UnauthenticatedError,
@@ -15,7 +14,7 @@ const {
   attachTokenToResponse,
   clearTokenCookie,
 } = require('../utils/createToken');
-const env = require('../config/env');
+const { openSession } = require('../utils/adminSession');
 
 /**
  * A bcrypt hash of a random value, compared against when the username is
@@ -46,16 +45,7 @@ const adminLogin = async (req, res) => {
     throw new UnauthenticatedError('Wrong username and password combination');
   }
 
-  const user = {
-    id: admin.id,
-    userName: admin.userName,
-    role: 'admin',
-  };
-  const token = sign(user, env.adminSecret, {
-    algorithm: 'HS256',
-    expiresIn: env.sessionSeconds,
-  });
-  attachTokenToResponse('token', { res, token });
+  attachTokenToResponse('token', { res, token: openSession(admin) });
   res.json({ succeed: true, msg: 'successfully logged in' });
 };
 
@@ -123,11 +113,10 @@ const changeOwnPassword = async (req, res) => {
   }
 
   await admin.update({ password: await hash(newPassword, bcryptCost()) });
+  // The new password ended every session, this one goes on.
+  attachTokenToResponse('token', { res, token: openSession(admin) });
 
-  res.json({
-    succeed: true,
-    msg: 'Password updated. Sessions on other devices are unaffected, so rotate the cookie secret if you believe one is compromised.',
-  });
+  res.json({ succeed: true, msg: 'Password updated. Every other device is signed out.' });
 };
 
 /**

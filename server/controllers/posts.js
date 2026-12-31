@@ -24,7 +24,8 @@ const CARD_FIELDS = [
   'id', 'slug', 'title', 'summary', 'cover', 'coverSize', 'coverAlt', 'tags',
   'publishedAt', 'updatedAt', 'readingMinutes',
 ];
-const PAGE_FIELDS = [...CARD_FIELDS, 'body', 'seoTitle', 'seoDescription'];
+// The old addresses were public. The build of the site sends them on to the new one.
+const PAGE_FIELDS = [...CARD_FIELDS, 'body', 'seoTitle', 'seoDescription', 'previousSlugs'];
 const LIST_FIELDS = [...CARD_FIELDS, 'status', 'createdAt'];
 const EDITOR_FIELDS = [...LIST_FIELDS, 'previousSlugs', 'body', 'seoTitle', 'seoDescription'];
 
@@ -40,6 +41,9 @@ const NEWEST_FIRST = [
 
 const publicCards = (options) =>
   Post.findAll({ attributes: CARD_FIELDS, where: isPublic(), order: NEWEST_FIRST, ...options });
+
+/** Every post a visitor may see, in full, with the addresses it had. For utils/pages. */
+const publicPosts = () => Post.findAll({ attributes: PAGE_FIELDS, where: isPublic(), order: NEWEST_FIRST });
 
 const getPosts = async (req, res) => {
   const posts = await publicCards();
@@ -384,4 +388,5 @@ module.exports = {
   uploadCover,
   uploadPictures,
   findPost,
+  publicPosts,
 };

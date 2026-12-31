@@ -6,6 +6,7 @@ const { BadRequestError, NotFoundError } = require('../errors');
 
 const MAXIMUM_PAGE_SIZE = 100;
 const DEFAULT_PAGE_SIZE = 25;
+const LAST_PAGE = 1_000_000;
 
 const CHANNELS = Object.freeze(['email', 'sms']);
 const STATUSES = Object.freeze(['succeeded', 'failed', 'partial']);
@@ -56,10 +57,10 @@ const buildFilter = ({ q, channel, status, kind }) => {
 const listLogs = async (req, res) => {
   const { page: rawPage, pageSize: rawPageSize } = req.query ?? {};
 
-  const page = Math.max(1, Number(rawPage) || 1);
+  const page = Math.min(LAST_PAGE, Math.max(1, Math.trunc(Number(rawPage)) || 1));
   const pageSize = Math.min(
     MAXIMUM_PAGE_SIZE,
-    Math.max(1, Number(rawPageSize) || DEFAULT_PAGE_SIZE)
+    Math.max(1, Math.trunc(Number(rawPageSize)) || DEFAULT_PAGE_SIZE)
   );
 
   const where = buildFilter(req.query ?? {});

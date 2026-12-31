@@ -11,15 +11,9 @@ const { UPLOAD_FIELDS } = require('../utils/mediaTypes');
 const { storedImageSize } = require('../utils/imageSize');
 const { storedVideoSize } = require('../utils/videoSize');
 const projectValue = require('../utils/projectValue');
+const parseProjectId = require('../utils/projectId');
 const { isAdmin } = require('../middlewares/adminTokenVerify');
 
-/**
- * Restores the array fields to arrays for the response body.
- *
- * The columns are TEXT holding JSON, so the allowlist encodes them for storage;
- * the admin panel expects arrays back. Kept as a helper so the response shape
- * stays byte-identical to what these routes returned before.
- */
 /**
  * The media routes select a column with a `mode` field. Neither route checked
  * it, so an absent or misspelled value skipped every branch and still reported
@@ -43,6 +37,7 @@ const parseBooleanish = (value) => {
   return value === 'true' || value === '1';
 };
 
+/** The columns are TEXT holding JSON, the admin panel expects arrays back. */
 const decodeArrayFields = (data) => {
   const decoded = { ...data };
   for (const field of JSON_ARRAY_FIELDS) {
@@ -88,6 +83,17 @@ const removeReplaced = (paths) => {
     }
   }
 };
+
+/**
+ * One change to a project after the other. Two at once would start from the
+ * same media list, and the second would write over what the first added.
+ */
+const withProject = (id, change) =>
+  projects.sequelize.transaction(async (transaction) => {
+    const project = await projects.findOne({ where: { id }, transaction, lock: true });
+    if (!project) throw new BadRequestError('Please Enter the correct project Id!');
+    return change(project, transaction);
+  });
 
 const createProject = async (req, res) => {
   // The title and the subtitle make a project. It starts hidden, so the rest can wait.
@@ -135,12 +141,6 @@ const createProject = async (req, res) => {
 };
 
 const updateProjectContents = async (req, res) => {
-  const projectId = req.params.id;
-
-  let project = await projects.findOne({ where: { id: projectId } });
-  if (!project)
-    throw new BadRequestError('Please Enter the correct project Id!');
-
   // Was `let data = req.body`, spread wholesale into `projects.update`. A caller
   // could set any column, including the media paths the delete routes later feed
   // to the filesystem. Media values below come only from what multer actually
@@ -183,13 +183,13 @@ const updateProjectContents = async (req, res) => {
     }
   }
 
-  // An uploaded field replaces what the row held, so those files go with it.
-  const replaced = UPLOAD_FIELDS.filter((field) => field in data).flatMap(
-    (field) => mediaPaths(project, field)
-  );
-
-  // `techStack` is already JSON-encoded by the allowlist.
-  await projects.update({ ...data }, { where: { id: projectId } });
+  const { project, replaced } = await withProject(req.params.id, async (project, transaction) => {
+    // `techStack` is already JSON-encoded by the allowlist.
+    await projects.update({ ...data }, { where: { id: project.id }, transaction });
+    // An uploaded field replaces what the row held, so those files go with it.
+    const fields = UPLOAD_FIELDS.filter((field) => field in data);
+    return { project, replaced: fields.flatMap((field) => mediaPaths(project, field)) };
+  });
   removeReplaced(replaced);
 
   const responseData = decodeArrayFields(data);
@@ -227,7 +227,6 @@ const editProjectInfos = async (req, res) => {
 };
 
 const editProjectContents = async (req, res) => {
-  const projectId = req.params.id;
   const { mode, contentId } = req.body ?? {};
 
   // `mode` selects which media column to write. It was never validated, so a
@@ -245,49 +244,47 @@ const editProjectContents = async (req, res) => {
   // rather than JSON.
   const replaceItem = parseBooleanish(req.body?.replaceItem);
 
-  let project = await projects.findOne({ where: { id: projectId } });
-  if (!project)
-    throw new BadRequestError('Please Enter the correct project Id!');
-
   const files = req.files[mode];
-  const replaced = [];
+  const { project, lists, replaced } = await withProject(req.params.id, async (project, transaction) => {
+    const replaced = [];
 
-  if (mode === 'bannerImg') {
-    replaced.push(project.bannerImg);
-    project.bannerImg = files[0].path;
-  } else {
-    const items = JSON.parse(project[mode]);
-
-    if (replaceItem) {
-      const item = items.find(({ id }) => id === contentId);
-      if (!item) throw new BadRequestError('That item does not exist any more.');
-      replaced.push(item.url);
-      item.url = files[0].path;
-      item[UPLOAD_KEYS[mode]] = files[0];
+    if (mode === 'bannerImg') {
+      replaced.push(project.bannerImg);
+      project.bannerImg = files[0].path;
     } else {
-      files.forEach((file) => {
-        items.push({
-          id: `${items.length + 1}@${Date.now()}`,
-          url: file.path,
-          [UPLOAD_KEYS[mode]]: file,
+      const items = JSON.parse(project[mode]);
+
+      if (replaceItem) {
+        const item = items.find(({ id }) => id === contentId);
+        if (!item) throw new BadRequestError('That item does not exist any more.');
+        replaced.push(item.url);
+        item.url = files[0].path;
+        item[UPLOAD_KEYS[mode]] = files[0];
+      } else {
+        files.forEach((file) => {
+          items.push({
+            id: `${items.length + 1}@${Date.now()}`,
+            url: file.path,
+            [UPLOAD_KEYS[mode]]: file,
+          });
         });
-      });
+      }
+
+      project[mode] = JSON.stringify(items);
     }
 
-    project[mode] = JSON.stringify(items);
-  }
+    // Read before the save: once the row points at the uploads, an error here
+    // would have the error handler discard them.
+    const lists = Object.fromEntries(
+      MEDIA_LIST_FIELDS.map((field) => [field, JSON.parse(project[field])])
+    );
 
-  // Read before the save: once the row points at the uploads, an error here
-  // would have the error handler discard them.
-  const lists = Object.fromEntries(
-    MEDIA_LIST_FIELDS.map((field) => [field, JSON.parse(project[field])])
-  );
-
-  await project.save();
+    await project.save({ transaction });
+    return { project, lists, replaced };
+  });
   removeReplaced(replaced);
 
   Object.assign(project.dataValues, lists);
-  // project.dataValues.techStack = JSON.parse(project.dataValues.techStack);
 
   res.json({
     succeed: true,
@@ -303,52 +300,41 @@ const orderProjectContents = async (req, res) => {
     throw new BadRequestError(`"mode" must be one of: ${MEDIA_LIST_FIELDS.join(', ')}.`);
   }
 
-  const project = await projects.findOne({ where: { id: req.params.id } });
-  if (!project) throw new BadRequestError('Please Enter the correct project Id!');
-
-  const items = new Map(JSON.parse(project[mode]).map((item) => [item.id, item]));
-  if (!Array.isArray(order) || order.length !== items.size || new Set(order).size !== items.size || !order.every((id) => items.has(id))) {
-    throw new BadRequestError('The pictures or videos changed meanwhile. Load the page again.');
-  }
-  const next = order.map((id) => items.get(id));
-  await projects.update({ [mode]: JSON.stringify(next) }, { where: { id: project.id } });
+  const next = await withProject(req.params.id, async (project, transaction) => {
+    const items = new Map(JSON.parse(project[mode]).map((item) => [item.id, item]));
+    if (!Array.isArray(order) || order.length !== items.size || new Set(order).size !== items.size || !order.every((id) => items.has(id))) {
+      throw new BadRequestError('The pictures or videos changed meanwhile. Load the page again.');
+    }
+    const ordered = order.map((id) => items.get(id));
+    project[mode] = JSON.stringify(ordered);
+    await project.save({ transaction });
+    return ordered;
+  });
   res.json({ succeed: true, msg: 'Saved the order', result: next });
 };
 
 const deleteProjectContents = async (req, res) => {
-  const projectId = req.params.id;
   const { mode, contentId } = req.body ?? {};
-
-  let project = await projects.findOne({
-    attributes: [
-      'id',
-      'bannerImg',
-      'sliderContents',
-      'videos',
-      'thumbnailContents',
-    ],
-    where: { id: projectId },
-  });
-
-  if (!project)
-    throw new BadRequestError('Please Enter the correct project Id!');
 
   // Same defect as the edit route: an unrecognised mode matched no branch and
   // still answered "Successfully deleted!" having deleted nothing.
   assertMediaMode(mode);
 
-  const removed = [];
+  const removed = await withProject(req.params.id, async (project, transaction) => {
+    const paths = [];
 
-  if (mode === 'bannerImg') {
-    removed.push(project.bannerImg);
-    project.bannerImg = null;
-  } else {
-    const items = JSON.parse(project[mode]);
-    removed.push(...items.filter(({ id }) => id === contentId).map(({ url }) => url));
-    project[mode] = JSON.stringify(items.filter(({ id }) => id !== contentId));
-  }
+    if (mode === 'bannerImg') {
+      paths.push(project.bannerImg);
+      project.bannerImg = null;
+    } else {
+      const items = JSON.parse(project[mode]);
+      paths.push(...items.filter(({ id }) => id === contentId).map(({ url }) => url));
+      project[mode] = JSON.stringify(items.filter(({ id }) => id !== contentId));
+    }
 
-  await project.save();
+    await project.save({ transaction });
+    return paths;
+  });
   removeReplaced(removed);
 
   res.json({
@@ -358,22 +344,14 @@ const deleteProjectContents = async (req, res) => {
 };
 
 const deleteProject = async (req, res) => {
-  const projectId = req.params.id;
-
-  let project = await projects.findOne({
-    where: { id: projectId },
-  });
-  if (!project)
-    throw new BadRequestError('Please Enter the correct project Id!');
-
   const name = req.body?.name;
-  if (typeof name !== 'string' || !name.trim() || name.trim() !== project.title.trim()) {
-    throw new BadRequestError('Type the exact title of the project to delete it.');
-  }
-
-  const paths = ['bannerImg', ...MEDIA_LIST_FIELDS].flatMap((field) => mediaPaths(project, field));
-
-  await project.destroy();
+  const paths = await withProject(req.params.id, async (project, transaction) => {
+    if (typeof name !== 'string' || !name.trim() || name.trim() !== project.title.trim()) {
+      throw new BadRequestError('Type the exact title of the project to delete it.');
+    }
+    await project.destroy({ transaction });
+    return ['bannerImg', ...MEDIA_LIST_FIELDS].flatMap((field) => mediaPaths(project, field));
+  });
   removeReplaced(paths);
 
   res.json({
@@ -406,6 +384,15 @@ const addMediaSizes = async (project) => {
   data.bannerImgSize = banner;
 };
 
+// What the server knows about an uploaded file, its name on the owner's computer
+// among it, is not for visitors.
+const withoutUploads = (project) => {
+  for (const [field, key] of Object.entries(UPLOAD_KEYS)) {
+    const items = project.dataValues[field];
+    if (Array.isArray(items)) for (const item of items) delete item?.[key];
+  }
+};
+
 // Every project read goes through here: the POST route and the plain GETs.
 const readProjects = async ({ mode, projectId } = {}, withHidden = false) => {
   let result;
@@ -430,7 +417,8 @@ const readProjects = async ({ mode, projectId } = {}, withHidden = false) => {
         ...(withHidden ? ['hidden'] : []),
       ],
       where: visible,
-      order: [['displayOrder', 'ASC']],
+      // Two can have the same place, and the list must not change by itself.
+      order: [['displayOrder', 'ASC'], ['id', 'ASC']],
     });
     result.forEach((item) => {
       item.dataValues.thumbnailContents = JSON.parse(
@@ -438,10 +426,13 @@ const readProjects = async ({ mode, projectId } = {}, withHidden = false) => {
       );
       item.dataValues.role = JSON.parse(item.dataValues.role);
     });
+    if (!withHidden) result.forEach(withoutUploads);
     await Promise.all(result.map(addMediaSizes));
   } else if (mode === 'single') {
     if (!projectId) throw new BadRequestError('Project Id must be provided!');
-    result = await projects.findOne({ where: { id: projectId, ...visible } });
+    // MySQL reads '7abc' as 7, and an object as a part of the query.
+    const id = parseProjectId(typeof projectId === 'number' ? String(projectId) : projectId);
+    result = id && (await projects.findOne({ where: { id, ...visible } }));
 
     // `findOne` returns null when nothing matches, and the parsing below
     // dereferenced it unguarded -- so asking for a project that does not exist
@@ -460,6 +451,7 @@ const readProjects = async ({ mode, projectId } = {}, withHidden = false) => {
     result.dataValues.sliderContents = JSON.parse(
       result.dataValues.sliderContents
     );
+    if (!withHidden) withoutUploads(result);
     await addMediaSizes(result);
   } else if (mode === 'cat') {
     result = await projects.findAll({
@@ -472,6 +464,18 @@ const readProjects = async ({ mode, projectId } = {}, withHidden = false) => {
   return result;
 };
 
+/** Every project a visitor may see, in full. For utils/pages. */
+const publicProjects = async () => {
+  const listed = await readProjects({ mode: 'all' });
+  // One that was hidden in this moment is simply not there.
+  const gone = (error) => {
+    if (error instanceof NotFoundError) return null;
+    throw error;
+  };
+  const full = listed.map(({ id }) => readProjects({ mode: 'single', projectId: id }).catch(gone));
+  return (await Promise.all(full)).filter(Boolean);
+};
+
 const sendProjects = (res, result) => {
   res.json({
     succeed: true,
@@ -481,7 +485,7 @@ const sendProjects = (res, result) => {
 };
 
 const getProjects = async (req, res) => {
-  const admin = isAdmin(req);
+  const admin = await isAdmin(req);
   // The panel would otherwise get a list that silently lacks the hidden ones.
   if (req.body?.withHidden && !admin) throw new UnauthorizedError('admin not logged in');
   sendProjects(res, await readProjects(req.body, admin));
@@ -527,7 +531,8 @@ const reorderProjects = async (req, res) => {
   // Previously issued in parallel with no transaction, so a failure partway
   // through left the catalogue in a half-reordered state that nothing repaired.
   await projects.sequelize.transaction(async (transaction) => {
-    for (const { id, displayOrder } of updates) {
+    // Always in the same order, or two of these could wait for each other.
+    for (const { id, displayOrder } of updates.sort((a, b) => a.id - b.id)) {
       await projects.update({ displayOrder }, { where: { id }, transaction });
     }
   });
@@ -550,4 +555,5 @@ module.exports = {
   getAllProjects,
   getProjectById,
   reorderProjects,
+  publicProjects,
 };
