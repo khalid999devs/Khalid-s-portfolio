@@ -4,9 +4,9 @@ My portfolio site: the public site, the API behind it, and the admin panel I use
 to keep it up to date. Live at
 **[khalidahammed.com](https://khalidahammed.com)**.
 
-![Website demo](demo.gif)
+![A walk through the home page](demo.webp)
 
-Designed in Figma first. The file is public, no account needed:
+The first version was designed in Figma. The file is public, no account needed:
 [Portfolio website](https://www.figma.com/design/6vj7AuSx5mTlBdbnVBwX7V/Protfolio-website?node-id=0-1).
 
 ---
@@ -21,6 +21,7 @@ Designed in Figma first. The file is public, no account needed:
 - [What happens on a visit](#what-happens-on-a-visit)
 - [Delivery](#delivery)
 - [Data model](#data-model)
+- [The home page](#the-home-page)
 - [The stack](#the-stack)
 - [Security](#security)
 - [Performance](#performance)
@@ -57,23 +58,24 @@ The parts that took the most thought:
 
 | Route | What it is |
 | --- | --- |
-| `/` | Landing page: an interactive 3D bot that follows the cursor, scroll driven animation, and a technology marquee |
-| `/projects` | All projects, filterable by category, in the order set in the panel |
-| `/singleProject/:value` | One project: banner, image slider, video, live and source links, and the stack used |
-| `/about-me` | Technology groups, employment history, education, achievements, and the resume download |
-| `/coding-lab` | Competitive programming and experiment write ups |
-| `/error` | Error page for a missing route or record |
+| `/` | The story in one scroll. 40,000 squares become my face, a galaxy, a person jumping, a network of numbers, ten agents, a robot. Most scenes answer to you, and one button shows the code that draws them |
+| `/projects` | Everything I built, filtered by kind. The filter is in the address, so it can be shared |
+| `/singleProject/:value` | One project: facts, links, the story, video, pictures and tools. TieProof has a small working demo |
+| `/about-me` | Who I am, what I can do for you, where I worked, what I studied and won |
+| `/coding-lab` | Doors to the parts you can take apart, the jump, the agents, the adder and the drawing board |
+| Anything else | A 404 made of the same dots, the mouse pushes them apart |
 
 Across all of them:
 
-- Content comes from the database through the API. Headings, projects,
-  technologies, jobs and awards are all editable.
-- The resume is a live file. Upload a PDF in the panel and the download link
-  serves it immediately, keeping the original filename. If no resume is
-  published, the button is hidden.
-- GSAP timelines and smooth scroll for motion. The 3D scene is lazy loaded so it
-  does not block first paint.
-- Per route metadata, so a shared project link previews as that project.
+- Content comes from the database through the API. Projects, technologies, jobs
+  and awards are all editable. The build keeps a copy of it, so a page opens
+  complete and the API only corrects it.
+- Every public page is also plain HTML, made at build time, with its own title,
+  description, preview and structured data. A crawler without JavaScript reads
+  the same text as a visitor.
+- The CV is a live file. Upload a PDF in the panel and the link serves it at
+  once. If none is published, the link is not there.
+- Everything works with a keyboard, with reduced motion and without WebGL2.
 
 ### The admin panel
 
@@ -292,6 +294,34 @@ stateDiagram-v2
 
 ---
 
+## The home page
+
+No 3D library. One vertex shader, one draw call, 43,000 squares at most.
+
+- **One buffer of dots, many shapes.** A dot has no position of its own. The
+  shader works it out from its number, so a shape is a function and the way from
+  one shape to the next is a blend of two functions. Scrolling only moves one
+  number.
+- **The portrait and the robot are files.** 4 to 8 bytes a dot, cut into three
+  files. The first one holds the whole picture and the next two make it finer,
+  so nobody waits for the last one and a weak phone never asks for it.
+- **It fits the device.** 10,000, 20,000 or 40,000 dots by screen, memory and
+  connection. If frames get slow it draws fewer, and it stops when the page is
+  out of sight.
+- **Something is always there.** The galaxy is pure mathematics, so it can be
+  drawn before any file has arrived. If a file never arrives the galaxy stays.
+  Without WebGL2 there is a still picture and every word.
+- **You can jump yourself.** On a phone the motion sensor feels the moment you
+  weigh nothing. The time in the air gives the height, h = g t² / 8, the figure
+  repeats your jump and a made up camera tries to measure it.
+- **The code is part of the page.** Press `{ }` on any scene to read the function
+  that draws it. Its numbers can be dragged while it runs, and the result can be
+  shared as a link.
+
+It lives in `client/src/immersive`, the shaders in `engine/shaders.js`.
+
+---
+
 ## The stack
 
 | Layer | Choice | Reason |
@@ -299,8 +329,8 @@ stateDiagram-v2
 | UI | React 19 | Native document metadata, which removed a dependency |
 | Build | Vite 8 on Rolldown | Fast production builds and manual chunking |
 | Styling | Tailwind 4 | Utility CSS with the theme pinned to explicit values |
-| Motion | GSAP, Lenis, Framer Motion | GSAP for timelines, Lenis for scroll, Framer for route transitions |
-| 3D | three.js, React Three Fiber, drei | The bot on the landing page, lazy loaded |
+| Motion | The browser's own animations, Lenis for scroll | Nothing here needed an animation library |
+| 3D | WebGL2 | Written by hand, see above |
 | Drag and drop | dnd-kit | Reordering projects and about entries, with keyboard support |
 | Charts | Hand written SVG | Two shapes did not justify a charting library |
 | API | Express 5 | Native async error forwarding |
@@ -342,20 +372,17 @@ runbook.
 
 ## Performance
 
-The application used to ship as a single JavaScript file.
+| | First version | Before the redesign | Now |
+| --- | --- | --- | --- |
+| JS before the page shows, gzip | 439 KiB | 211 KiB | 145 KiB |
+| Everything the home page loads, phone | | 1,965 KiB | 317 KiB |
+| Largest paint, slow phone on 4G | | | 1.3 s |
 
-| | Before | Now |
-| --- | --- | --- |
-| Render blocking JS, gzip | 439.2 KiB | 211.2 KiB |
-| Chunks | 1 | Vendors split by library, admin panel and 3D on demand |
-| Production build | about 12s | under 1s |
+The last row is a phone screen at 1.6 Mbit/s with 150 ms of delay and a
+processor slowed down four times.
 
-The 3D stack is around 60 percent of the site's JavaScript. It downloads during
-the 1.2 second delay before the bot mounts, so it appears at the same moment it
-did before.
-
-The intro loader is plain HTML and CSS inside `index.html`, so it paints as soon
-as the page arrives, and the stylesheet no longer blocks that paint.
+The loader is HTML and CSS inside `index.html`, so it paints as soon as the page
+arrives. It ends the moment the app is ready, and its squares fly into the logo.
 
 Project responses carry the width and height of every image and video, read from
 the file headers. The project page holds each one's space from those numbers, so
@@ -369,13 +396,23 @@ ETag.
 
 ## Testing and verification
 
-**Server tests.** 167 tests on the Node test runner, covering upload type
+**Server tests.** 170 tests on the Node test runner, covering upload type
 detection, file names from upload to download, path confinement, field
 allowlists, the admin's project writes (malformed ids, and the media an update
 replaces), auth behaviour, image and video size parsing, project reads, browser
 error reports, and that every model has a migration creating its table.
 
-**CI.** Lint, build and the server suite on every push, on Linux. This is worth
+**Client tests.** What the build writes into the pages, the project data, the
+logic behind the pages, and the code view: a changed number changes its own
+scene and nothing else.
+
+**In the browser.** A script uses the finished site the way visitors do, in
+Chromium, WebKit and Firefox. It pulls numbers, draws, goes back and forward,
+turns off the API, WebGL2 or JavaScript, and checks that the page still works.
+Another one photographs every scene on ten screens, and a third one measures
+what stands almost but not quite in line.
+
+**CI.** Lint, both test suites and the build on every push, on Linux. This is worth
 having on a codebase developed on macOS: a `./Project/projectVideos` import of a
 file named `ProjectVideos.jsx` resolves fine on a case insensitive filesystem
 and fails on the runner.
@@ -396,8 +433,8 @@ removed, and commas in arbitrary values stopped being rewritten as spaces.
 **API contract.** 28 requests recorded as status, content type, security headers
 and normalised body, so a change in response shape shows up as a diff.
 
-The visual harness is not in this repository. It carries a copy of production
-media as fixtures.
+These scripts are not in this repository. They carry a copy of production media
+as fixtures.
 
 **Backup and restore.** Rehearsed end to end. A dump of the live database was
 restored into a scratch database on the host and into MySQL 8 on another
@@ -459,13 +496,17 @@ code, leaving secrets and the few things that genuinely differ.
 
 ```
 client/          React SPA
+  boot/          What the browser shows before the app: loader and recovery
+  scripts/       Static pages, sitemap, icons, the dots of portrait and robot
   src/
-    animations/  GSAP and Lenis timelines, page transitions
+    immersive/   The home page: scenes, the WebGL2 engine, the code view
+    animations/  Smooth scroll, page change, letters that type themselves
     components/  UI, split by public site and admin panel
       Admin/     Charts, delivery tables, settings subsections
-    pages/       Routes, with the admin panel lazy loaded
-    hooks/       About entries, visit tracking
-    axios/       API bindings, one module per resource
+    pages/       Routes, all but home loaded on demand
+    api/         What the public pages read
+    axios/       What the admin panel writes
+  tests/         Node test runner
 server/          Express API
   controllers/   Request handling
   middlewares/   Auth, uploads, validation, rate limits, errors
@@ -486,7 +527,7 @@ server/          Express API
 - Email and SMS are logged, but not tested against provider sandboxes.
 - Rate limits are in process, so they reset on restart and are not shared
   between instances. This belongs at the proxy.
-- The 3D model is 1.1 MB and CC BY-NC licensed.
+- The robot is drawn from a model with a CC BY-NC license.
 
 ---
 
