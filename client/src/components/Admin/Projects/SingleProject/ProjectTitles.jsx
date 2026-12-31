@@ -6,40 +6,28 @@ import PrimaryButton from '../../../Buttons/PrimaryButton';
 import { MdDone } from 'react-icons/md';
 import FormIconLists from '../../FormIconLists';
 import PropTypes from 'prop-types';
-import useSyncedState from '../../../../hooks/useSyncedState';
+import { withName } from '../../../../utils/typed';
 
 const ProjectTitles = ({
   mode,
-  projectData,
+  busy,
+  values,
+  onEdit,
+  unsaved,
   setFormMode,
   categories,
   handleCreateProject,
   handleUpdateProjectInfos,
 }) => {
-  const [titlesData, setTitlesData] = useSyncedState(
-    {
-      title: '',
-      subtitle: '',
-      overview: '',
-      role: [],
-      category: '',
-      date: '',
-      locationYear: '',
-    },
-    () =>
-      projectData?.id
-        ? {
-            title: projectData.title,
-            subtitle: projectData.subtitle,
-            overview: projectData.overview,
-            role: projectData.role,
-            category: projectData.category,
-            date: projectData.date,
-            locationYear: projectData.locationYear,
-          }
-        : undefined,
-    [mode, projectData]
-  );
+  const titlesData = {
+    title: values.title,
+    subtitle: values.subtitle,
+    overview: values.overview,
+    role: values.role,
+    category: values.category,
+    date: values.date,
+    locationYear: values.locationYear,
+  };
   const [isSuggestion, setIsSuggestion] = useState(false);
   const formRef = useRef(null);
 
@@ -65,14 +53,14 @@ const ProjectTitles = ({
   }, []);
 
   const handleInputSubmit = (e, name, value) => {
-    setTitlesData((titlesData) => ({
+    onEdit((titlesData) => ({
       ...titlesData,
-      [name]: [...titlesData[name], value],
+      [name]: withName(titlesData[name], value),
     }));
   };
 
   const handleRemoveItem = (e, name, value) => {
-    setTitlesData((titlesData) => ({
+    onEdit((titlesData) => ({
       ...titlesData,
       [name]: (titlesData[name] || []).filter((item) => item !== value),
     }));
@@ -80,7 +68,7 @@ const ProjectTitles = ({
 
   return (
     <div className='grid gap-8 col-span-10 lg:col-span-7'>
-      <div className='box-big-shadow bg-primary-dark rounded-xl min-h-56.25 p-8 pb-11'>
+      <div className='box-big-shadow bg-primary-dark rounded-xl min-h-56.25 p-6 pb-11 sm:p-8'>
         <div className='grid gap-8'>
           <h1 className='text-md'>Please enter following information</h1>
           <div className='grid gap-6'>
@@ -89,7 +77,7 @@ const ProjectTitles = ({
                 label={'Project Title'}
                 inputProps={{
                   value: titlesData.title,
-                  onChange: (e) => handleInputValChange(e, setTitlesData),
+                  onChange: (e) => handleInputValChange(e, onEdit),
                   name: 'title',
                 }}
               />
@@ -97,7 +85,7 @@ const ProjectTitles = ({
                 label={'Project Subtitle'}
                 inputProps={{
                   value: titlesData.subtitle,
-                  onChange: (e) => handleInputValChange(e, setTitlesData),
+                  onChange: (e) => handleInputValChange(e, onEdit),
                   name: 'subtitle',
                 }}
               />
@@ -109,7 +97,7 @@ const ProjectTitles = ({
               classes={`w-full`}
               inputProps={{
                 value: titlesData.overview,
-                onChange: (e) => handleInputValChange(e, setTitlesData),
+                onChange: (e) => handleInputValChange(e, onEdit),
                 name: 'overview',
                 rows: 4,
               }}
@@ -125,6 +113,7 @@ const ProjectTitles = ({
                 handleInputSubmit={handleInputSubmit}
                 handleRemoveItem={handleRemoveItem}
                 name={'role'}
+                label='New role'
                 items={titlesData.role}
               />
             </div>
@@ -134,7 +123,7 @@ const ProjectTitles = ({
                 label={'Location & Year'}
                 inputProps={{
                   value: titlesData.locationYear,
-                  onChange: (e) => handleInputValChange(e, setTitlesData),
+                  onChange: (e) => handleInputValChange(e, onEdit),
                   name: 'locationYear',
                 }}
               />
@@ -145,7 +134,7 @@ const ProjectTitles = ({
                   e.preventDefault();
 
                   if (filteredCategories.length > 0) {
-                    setTitlesData((titlesData) => ({
+                    onEdit((titlesData) => ({
                       ...titlesData,
                       category: filteredCategories[0],
                     }));
@@ -167,11 +156,11 @@ const ProjectTitles = ({
                         e.target.value?.toLowerCase() ===
                         filteredCategories[0]?.toLowerCase()
                       ) {
-                        setTitlesData((titlesData) => ({
+                        onEdit((titlesData) => ({
                           ...titlesData,
                           category: filteredCategories[0],
                         }));
-                      } else handleInputValChange(e, setTitlesData);
+                      } else handleInputValChange(e, onEdit);
                     },
                   }}
                 />
@@ -189,12 +178,13 @@ const ProjectTitles = ({
                               ? 'border-b border-b-primary-main/30'
                               : ''
                           } capitalize cursor-pointer transition-all duration-300 hover:bg-neutral-700 text-sm`}
-                          onClick={() =>
-                            setTitlesData((titlesData) => ({
+                          onClick={() => {
+                            onEdit((titlesData) => ({
                               ...titlesData,
                               category: item,
-                            }))
-                          }
+                            }));
+                            setIsSuggestion(false);
+                          }}
                         >
                           {item}
                         </div>
@@ -210,7 +200,7 @@ const ProjectTitles = ({
                 label={'Date'}
                 inputProps={{
                   value: titlesData.date,
-                  onChange: (e) => handleInputValChange(e, setTitlesData),
+                  onChange: (e) => handleInputValChange(e, onEdit),
                   name: 'date',
                 }}
               />
@@ -221,9 +211,13 @@ const ProjectTitles = ({
 
       <div className='flex w-full items-end justify-end'>
         <div className='flex items-center gap-3 justify-center'>
+          {mode === 'edit' && unsaved && (
+            <p className='text-sm text-secondary-light'>Unsaved changes</p>
+          )}
           <PrimaryButton
             // state='small'
             text={mode === 'create' ? 'Create Project' : 'NEXT PAGE'}
+            disabled={mode === 'create' && busy}
             Icon={mode === 'create' ? MdDone : null}
             classes={``}
             onClick={() =>
@@ -236,6 +230,7 @@ const ProjectTitles = ({
             <PrimaryButton
               // state='small'
               text={'UPDATE'}
+              disabled={busy}
               Icon={IoArrowUp}
               classes={``}
               onClick={() => handleUpdateProjectInfos(titlesData)}
@@ -249,16 +244,10 @@ const ProjectTitles = ({
 
 ProjectTitles.propTypes = {
   mode: PropTypes.string,
-  projectData: PropTypes.shape({
-    id: PropTypes.number,
-    title: PropTypes.string,
-    subtitle: PropTypes.string,
-    overview: PropTypes.string,
-    role: PropTypes.string,
-    category: PropTypes.string,
-    date: PropTypes.string,
-    locationYear: PropTypes.string,
-  }),
+  busy: PropTypes.bool,
+  values: PropTypes.object.isRequired,
+  onEdit: PropTypes.func.isRequired,
+  unsaved: PropTypes.bool,
   setFormMode: PropTypes.func,
   categories: PropTypes.arrayOf(
     PropTypes.shape({

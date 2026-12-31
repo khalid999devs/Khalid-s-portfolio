@@ -13,6 +13,8 @@ import {
   MdOutlineCode,
 } from 'react-icons/md';
 import { reqs } from '../../../axios/requests';
+import { wordsFor } from '../../../axios/words';
+import { useHold, useLeaveGuard } from '../../../hooks/useLeaveGuard';
 import Popup from '../../../components/utils/Popup';
 import DeliveryTable from '../../../components/Admin/DeliveryTable';
 import RichTextEditor from '../../../components/Admin/RichTextEditor';
@@ -27,6 +29,12 @@ const field =
 
 const sendButton =
   'flex items-center gap-2 text-sm px-4 py-2 rounded-md border border-onPrimary-main transition-all duration-300 hover:bg-onPrimary-main hover:text-body-main disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-inherit';
+
+// Without an answer nobody knows whether it went out. A second try could send it twice.
+const failure = (error) =>
+  error.response ? wordsFor(error) : 'No answer from the server. Look at the list below before you send it again.';
+
+const typedIn = (form) => Object.values(form).some(Boolean);
 
 const TABS = [
   { key: 'email', label: 'Email', icon: MdOutlineMail },
@@ -127,6 +135,8 @@ const Messaging = () => {
     error: '',
   });
   const [balanceToken, setBalanceToken] = useState(0);
+  const hold = useLeaveGuard();
+  useHold(hold, 'letter', typedIn(email) || typedIn(sms));
 
   useEffect(() => {
     setPageTitle('Mail & SMS');
@@ -204,8 +214,7 @@ const Messaging = () => {
       afterSend();
     } catch (error) {
       report(
-        error.response?.data?.msg ||
-          'Could not send the email. Check the delivery log for the provider error.',
+        failure(error),
         'error',
       );
     } finally {
@@ -236,7 +245,7 @@ const Messaging = () => {
       afterSend();
     } catch (error) {
       report(
-        error.response?.data?.msg || 'Could not send. Nothing was delivered.',
+        failure(error),
         'error',
       );
     } finally {
@@ -261,8 +270,7 @@ const Messaging = () => {
       setBalanceToken((n) => n + 1);
     } catch (error) {
       report(
-        error.response?.data?.msg ||
-          'Could not send the SMS. Check the delivery log for the gateway response.',
+        failure(error),
         'error',
       );
     } finally {
@@ -291,7 +299,7 @@ const Messaging = () => {
       setBalanceToken((n) => n + 1);
     } catch (error) {
       report(
-        error.response?.data?.msg || 'Could not send. Nothing was delivered.',
+        failure(error),
         'error',
       );
     } finally {
@@ -318,7 +326,7 @@ const Messaging = () => {
         ))}
       </div>
 
-      <div className='box-big-shadow bg-primary-dark rounded-xl p-6 grid gap-4'>
+      <div className='box-big-shadow bg-primary-dark rounded-xl p-4 sm:p-6 grid gap-4'>
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <div className='flex items-center gap-1 p-1 rounded-lg bg-body-main/40 border border-secondary-main/40'>
             {SCOPES.map((item) => (
@@ -398,6 +406,7 @@ const Messaging = () => {
                 className={field}
                 type='email'
                 required
+                aria-label='Recipient email'
                 placeholder='Recipient email'
                 value={email.to}
                 onChange={(e) =>
@@ -407,6 +416,7 @@ const Messaging = () => {
               <input
                 className={field}
                 type='text'
+                aria-label='Recipient name'
                 placeholder='Recipient name (optional)'
                 value={email.name}
                 onChange={(e) =>
@@ -418,6 +428,7 @@ const Messaging = () => {
               className={field}
               type='text'
               required
+              aria-label='Subject'
               placeholder='Subject'
               value={email.subject}
               onChange={(e) =>
@@ -433,6 +444,7 @@ const Messaging = () => {
               <input
                 className={field}
                 type='text'
+                aria-label='Button label'
                 placeholder='Button label (optional)'
                 value={email.ctaLabel}
                 onChange={(e) =>
@@ -442,6 +454,7 @@ const Messaging = () => {
               <input
                 className={field}
                 type='url'
+                aria-label='Button link'
                 placeholder='Button link, https://…'
                 value={email.ctaUrl}
                 onChange={(e) =>
@@ -480,6 +493,7 @@ const Messaging = () => {
             <textarea
               className={`${field} min-h-22.5 resize-y`}
               required
+              aria-label='Recipients'
               placeholder='someone@example.com, another@example.com&#10;a.third@example.com'
               value={email.recipients}
               onChange={(e) =>
@@ -491,6 +505,7 @@ const Messaging = () => {
               className={field}
               type='text'
               required
+              aria-label='Subject'
               placeholder='Subject'
               value={email.subject}
               onChange={(e) =>
@@ -506,6 +521,7 @@ const Messaging = () => {
               <input
                 className={field}
                 type='text'
+                aria-label='Button label'
                 placeholder='Button label (optional)'
                 value={email.ctaLabel}
                 onChange={(e) =>
@@ -515,6 +531,7 @@ const Messaging = () => {
               <input
                 className={field}
                 type='url'
+                aria-label='Button link'
                 placeholder='Button link, https://…'
                 value={email.ctaUrl}
                 onChange={(e) =>
@@ -556,6 +573,7 @@ const Messaging = () => {
               className={field}
               type='text'
               required
+              aria-label='Phone number'
               placeholder='01712345678'
               value={sms.phone}
               onChange={(e) => setSms((v) => ({ ...v, phone: e.target.value }))}
@@ -564,6 +582,7 @@ const Messaging = () => {
               className={`${field} min-h-40 resize-y`}
               required
               maxLength={800}
+              aria-label='Message'
               placeholder='Message'
               value={sms.message}
               onChange={(e) =>
@@ -595,6 +614,7 @@ const Messaging = () => {
             <textarea
               className={`${field} min-h-22.5 resize-y`}
               required
+              aria-label='Phone numbers'
               placeholder='01712345678, 01812345678&#10;01912345678'
               value={sms.numbers}
               onChange={(e) =>
@@ -606,6 +626,7 @@ const Messaging = () => {
               className={`${field} min-h-40 resize-y`}
               required
               maxLength={800}
+              aria-label='Message'
               placeholder='Message'
               value={sms.message}
               onChange={(e) =>

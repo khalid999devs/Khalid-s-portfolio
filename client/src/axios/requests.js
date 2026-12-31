@@ -10,18 +10,6 @@ export const reqFileWrapper = (src) => {
   else return serverOrigin + '/' + src;
 };
 
-export const validFileWrapper = (fileImg) => {
-  if (typeof fileImg === 'object') {
-    if (fileImg.name) {
-      return window.URL.createObjectURL(fileImg);
-    } else {
-      return null;
-    }
-  } else {
-    return reqFileWrapper(fileImg);
-  }
-};
-
 //API REQUESTS ENUMS
 export const reqs = {
   //admin
@@ -56,7 +44,6 @@ export const reqs = {
   GET_SETTINGS: '/api/settings', //get
   ADD_SETTINGS: '/api/settings/add', //post
   EDIT_SETTINGS: '/api/settings/edit', //patch
-  DOWNLOAD_RESUME: '/api/settings/download-resume', //get
   UPLOAD_RESUME: '/api/settings/resume', //patch, admin, multipart
   DELETE_RESUME: '/api/settings/resume', //delete, admin
 

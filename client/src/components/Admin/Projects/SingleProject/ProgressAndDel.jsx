@@ -1,68 +1,51 @@
 import NumberedText from './NumberedText';
-import PrimaryButton from '../../../Buttons/PrimaryButton';
-import { MdOutlineDelete } from 'react-icons/md';
+import Visibility from '../Visibility';
+import { MdOpenInNew, MdOutlineDelete } from 'react-icons/md';
 import PropTypes from 'prop-types';
+import { projectPath } from '../../../../Constants/routes';
 
-const ProgressAndDel = ({
-  formMode = 'info',
-  mode,
-  setFormMode,
-  handleDelete,
-  projectId,
-  projectName,
-}) => {
-  return (
-    <div className={`w-full h-min flex items-center justify-between `}>
-      <div className='flex items-center gap-4 justify-between'>
-        <NumberedText
-          number={1}
-          text={'Project Titles'}
-          state={formMode === 'info' ? 'active' : 'inactive'}
-          onClick={
-            mode === 'edit'
-              ? () => {
-                  setFormMode('info');
-                }
-              : null
-          }
-        />
-        <div className='w-8 h-[1.2px] bg-secondary-light'></div>
-        <NumberedText
-          number={2}
-          text={'Project Details'}
-          state={formMode === 'content' ? 'active' : 'inactive'}
-          onClick={
-            mode === 'edit'
-              ? () => {
-                  setFormMode('content');
-                }
-              : null
-          }
-        />
-      </div>
+const STEPS = [
+  ['info', 'Project Titles'],
+  ['content', 'Project Details'],
+];
 
-      {projectId && (
-        <PrimaryButton
-          onClick={() => handleDelete(projectId, projectName)}
-          Icon={MdOutlineDelete}
-          classes={`rounded-full!`}
-          btnState={'error'}
-          text={'DELETE'}
-          state='small'
+const ProgressAndDel = ({ formMode, setFormMode, project, onDelete, onHidden, onWrong }) => (
+  <div className='flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-4'>
+    <div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
+      {STEPS.map(([step, text], i) => (
+        <NumberedText
+          key={step}
+          number={i + 1}
+          text={text}
+          active={formMode === step}
+          onClick={project ? () => setFormMode(step) : undefined}
         />
-      )}
+      ))}
     </div>
-  );
-};
 
+    {project && (
+      <div className='flex flex-wrap items-center gap-3'>
+        <Visibility id={project.id} hidden={project.hidden} onChange={onHidden} onWrong={onWrong} />
+        {!project.hidden && (
+          <a href={projectPath(project)} target='_blank' rel='noreferrer' className='btn is-small'>
+            <MdOpenInNew aria-hidden='true' /> Open
+          </a>
+        )}
+        <button type='button' className='btn is-small is-danger' onClick={onDelete}>
+          <MdOutlineDelete aria-hidden='true' /> Delete
+        </button>
+      </div>
+    )}
+  </div>
+);
 
 ProgressAndDel.propTypes = {
-  formMode: PropTypes.string,
-  mode: PropTypes.string,
-  setFormMode: PropTypes.func,
-  handleDelete: PropTypes.func,
-  projectId: PropTypes.number,
-  projectName: PropTypes.string,
+  formMode: PropTypes.string.isRequired,
+  setFormMode: PropTypes.func.isRequired,
+  project: PropTypes.shape({ id: PropTypes.number, value: PropTypes.string, hidden: PropTypes.bool }),
+  onDelete: PropTypes.func.isRequired,
+  onHidden: PropTypes.func.isRequired,
+  onWrong: PropTypes.func.isRequired,
 };
 
 export default ProgressAndDel;

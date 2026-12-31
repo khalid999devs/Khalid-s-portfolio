@@ -18,7 +18,14 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { reqs } from '../../../axios/requests';
+import { wordsFor } from '../../../axios/words';
+import Loader from '../../utils/Loader';
+import Question from '../Blog/Question';
+import LoadFailed from '../LoadFailed';
 import EntryRow from './EntryRow';
+import { useHold } from '../../../hooks/useLeaveGuard';
+import { edited, hasEdits, settled } from '../../../utils/edits';
+import { typedLink } from '../../../utils/typed';
 
 /**
  * Editor for the About page's employment, education and achievement lists.
@@ -56,15 +63,22 @@ const SECTIONS = [
   },
 ];
 
-const PersonalInfo = ({ setPopup, searchTerm = '' }) => {
-  const [grouped, setGrouped] = useState({
-    experience: [],
-    education: [],
-    achievement: [],
-  });
+const PersonalInfo = ({ setPopup, hold, searchTerm = '' }) => {
+  const [grouped, setGrouped] = useState(null);
+  const [failed, setFailed] = useState('');
+  // Entries that are not on the server yet, one per section at most.
+  const [fresh, setFresh] = useState({});
+  const [removing, setRemoving] = useState(null);
   const [busy, setBusy] = useState(false);
   const [justAdded, setJustAdded] = useState(null);
   const [dragging, setDragging] = useState(null);
+  // Typed and not saved yet, by entry id.
+  const [edits, setEdits] = useState({});
+  const isUnsaved = (entry) => hasEdits(edits[entry.id] || {}, entry);
+  useHold(hold, 'personal', [...Object.values(grouped || {}).flat(), ...Object.values(fresh)].some(isUnsaved));
+
+  const edit = (entry, next) =>
+    setEdits((all) => ({ ...all, [entry.id]: edited(all[entry.id], entry, next) }));
 
   const report = (text, type) => setPopup({ text, type, state: true });
 
@@ -79,84 +93,75 @@ const PersonalInfo = ({ setPopup, searchTerm = '' }) => {
 
   const load = useCallback(
     () =>
-      axios
-        .get(reqs.GET_ABOUT, { withCredentials: true })
-        .then(({ data }) =>
-          setGrouped(
-            data.result || { experience: [], education: [], achievement: [] }
-          )
-        )
-        .catch((error) =>
-          setPopup({
-            text: error.response?.data?.msg || 'Could not load the about content',
-            type: 'error',
-            state: true,
-          })
-        ),
-    [setPopup]
+      axios.get(reqs.GET_ABOUT).then(
+        ({ data }) => {
+          setGrouped(data.result);
+          setFailed('');
+        },
+        (error) => setFailed(wordsFor(error))
+      ),
+    []
   );
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const add = async (sectionKey) => {
-    setBusy(true);
-    try {
-      const { data } = await axios.post(
-        reqs.ABOUT_ENTRIES,
-        { section: sectionKey, title: 'New entry' },
-        { withCredentials: true }
-      );
-      await load();
-      // No confirmation toast: the new row appears at the top, expanded,
-      // focused and outlined. Saying so in a modal you must dismiss before
-      // typing is noise on top of feedback you already have.
-      setJustAdded(data?.result?.id ?? null);
-    } catch (error) {
-      report(error.response?.data?.msg || 'Could not add the entry', 'error');
-    } finally {
-      setBusy(false);
-    }
+  // Only here until it is saved: visitors must not read an empty entry.
+  const add = (section) => {
+    const id = `new-${section}`;
+    setFresh((all) => ({ ...all, [section]: all[section] ?? { id, section, title: '', subtitle: '', period: '', link: '' } }));
+    setJustAdded(id);
+  };
+
+  const drop = ({ id }) => {
+    setFresh((all) => Object.fromEntries(Object.entries(all).filter(([, entry]) => entry.id !== id)));
+    setEdits((all) => ({ ...all, [id]: {} }));
   };
 
   const save = async (draft) => {
+    // An untouched link is sent back as it is.
+    const link = 'link' in (edits[draft.id] || {}) ? typedLink(draft.link) : draft.link;
+    if (link === null && draft.link) {
+      return report('The link is not a web address. It has to start with https://', 'error');
+    }
+
+    if (!draft.title?.trim()) return report('The first field must not be empty.', 'error');
+
+    const isFresh = fresh[draft.section]?.id === draft.id;
+    const sent = { title: draft.title, subtitle: draft.subtitle, period: draft.period, link };
     setBusy(true);
     try {
-      await axios.patch(
-        `${reqs.ABOUT_ENTRIES}/${draft.id}`,
-        {
-          title: draft.title,
-          subtitle: draft.subtitle,
-          period: draft.period,
-          link: draft.link,
-        },
-        { withCredentials: true }
-      );
+      if (isFresh) {
+        await axios.post(reqs.ABOUT_ENTRIES, { section: draft.section, ...sent });
+        drop(draft);
+      } else {
+        const { data } = await axios.patch(`${reqs.ABOUT_ENTRIES}/${draft.id}`, sent);
+        setGrouped((all) => ({
+          ...all,
+          [draft.section]: all[draft.section].map((entry) => (entry.id === draft.id ? data.result : entry)),
+        }));
+        setEdits((all) => ({ ...all, [draft.id]: settled(all[draft.id] || {}, draft) }));
+      }
       await load();
       setJustAdded(null);
       report('Saved', 'success');
     } catch (error) {
-      report(error.response?.data?.msg || 'Could not save the entry', 'error');
+      report(wordsFor(error), 'error');
     } finally {
       setBusy(false);
     }
   };
 
-  const remove = async (entry) => {
-    if (!window.confirm(`Delete "${entry.title}"? This cannot be undone.`)) return;
-    setBusy(true);
+  const remove = async () => {
     try {
-      await axios.delete(`${reqs.ABOUT_ENTRIES}/${entry.id}`, {
-        withCredentials: true,
-      });
-      await load();
-      report('Entry removed', 'success');
+      await axios.delete(`${reqs.ABOUT_ENTRIES}/${removing.id}`);
     } catch (error) {
-      report(error.response?.data?.msg || 'Could not remove the entry', 'error');
-    } finally {
-      setBusy(false);
+      throw new Error(wordsFor(error), { cause: error });
     }
+    drop(removing);
+    setRemoving(null);
+    await load();
   };
 
   const handleDragEnd = async (sectionKey, event) => {
@@ -179,19 +184,19 @@ const PersonalInfo = ({ setPopup, searchTerm = '' }) => {
     try {
       await axios.patch(
         reqs.REORDER_ABOUT,
-        { section: sectionKey, order: reordered.map((e) => e.id) },
-        { withCredentials: true }
+        { section: sectionKey, order: reordered.map((e) => e.id) }
       );
       await load();
     } catch (error) {
       await load();
-      report(error.response?.data?.msg || 'Could not reorder', 'error');
+      report(wordsFor(error), 'error');
     } finally {
       setBusy(false);
     }
   };
 
   const matches = (entry) => {
+    if (isUnsaved(entry)) return true;
     if (!searchTerm || !searchTerm.trim()) return true;
     const needle = searchTerm.trim().toLowerCase();
     return [entry.title, entry.subtitle, entry.period]
@@ -199,17 +204,26 @@ const PersonalInfo = ({ setPopup, searchTerm = '' }) => {
       .some((v) => String(v).toLowerCase().includes(needle));
   };
 
+  if (!grouped) {
+    return (
+      <div className='col-span-9'>
+        {failed ? <LoadFailed message={failed} onRetry={load} /> : <Loader classes='min-h-60' />}
+      </div>
+    );
+  }
+
   return (
     <div className='col-span-9 w-full grid gap-5'>
       {SECTIONS.map((section) => {
-        const all = grouped[section.key] || [];
+        const stored = grouped[section.key];
+        const all = fresh[section.key] ? [fresh[section.key], ...stored] : stored;
         const visible = all.filter(matches);
         const isFiltered = visible.length !== all.length;
 
         return (
           <div
             key={section.key}
-            className='box-big-shadow bg-primary-dark rounded-xl p-6 grid gap-5'
+            className='box-big-shadow bg-primary-dark rounded-xl p-4 sm:p-6 grid gap-5'
           >
             <div className='flex items-center justify-between gap-3 border-b border-secondary-main/30 pb-4'>
               <div className='flex items-baseline gap-3'>
@@ -221,7 +235,7 @@ const PersonalInfo = ({ setPopup, searchTerm = '' }) => {
               </div>
               <button
                 type='button'
-                disabled={busy}
+                disabled={busy || Boolean(fresh[section.key])}
                 onClick={() => add(section.key)}
                 className='flex items-center gap-1.5 text-sm px-3 py-2 rounded-md border border-onPrimary-main transition-all duration-300 hover:bg-onPrimary-main hover:text-body-main disabled:opacity-50'
               >
@@ -250,12 +264,14 @@ const PersonalInfo = ({ setPopup, searchTerm = '' }) => {
                       <EntryRow
                         key={entry.id}
                         entry={entry}
+                        edits={edits[entry.id]}
+                        onEdit={edit}
                         section={section}
                         position={all.indexOf(entry) + 1}
                         isNew={entry.id === justAdded}
                         busy={busy}
                         onSave={save}
-                        onDelete={remove}
+                        onDelete={(entry) => (entry.id === fresh[section.key]?.id ? drop(entry) : setRemoving(entry))}
                       />
                     ))}
                   </div>
@@ -270,6 +286,7 @@ const PersonalInfo = ({ setPopup, searchTerm = '' }) => {
                   {dragging ? (
                     <EntryRow
                       entry={all.find((e) => e.id === dragging) || {}}
+                      edits={edits[dragging]}
                       section={section}
                       position={all.findIndex((e) => e.id === dragging) + 1}
                       busy
@@ -284,19 +301,25 @@ const PersonalInfo = ({ setPopup, searchTerm = '' }) => {
 
             {isFiltered && (
               <p className='text-secondary-light text-xs'>
-                Dropping a row into a filtered list would write positions
-                computed from a subset, so clear the search before reordering.
+                Clear the search to change the order.
               </p>
             )}
           </div>
         );
       })}
+
+      {removing && (
+        <Question title='Delete this entry?' yes='Delete' danger onYes={remove} onClose={() => setRemoving(null)}>
+          <p className='wrap-anywhere'>“{removing.title}” disappears from the About page. There is no way back.</p>
+        </Question>
+      )}
     </div>
   );
 };
 
 PersonalInfo.propTypes = {
   setPopup: PropTypes.func.isRequired,
+  hold: PropTypes.func.isRequired,
   searchTerm: PropTypes.string,
 };
 

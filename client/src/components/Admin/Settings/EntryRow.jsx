@@ -8,11 +8,13 @@ import {
   MdDragIndicator,
   MdChevronRight,
 } from 'react-icons/md';
+import { hasEdits } from '../../../utils/edits';
+import { linkHint } from '../../../utils/typed';
 
 const field =
   'w-full bg-body-main/40 border border-secondary-main/50 rounded-md px-3 py-2 text-sm outline-none focus:border-onPrimary-main transition-all duration-300';
 
-const Field = forwardRef(({ label, value, onChange, placeholder, className = '' }, ref) => (
+const Field = forwardRef(({ label, value, onChange, placeholder, hint, className = '' }, ref) => (
   <label className={`grid gap-1.5 ${className}`}>
     <span className='text-secondary-light text-[11px] uppercase text-montreal-mono'>
       {label}
@@ -24,6 +26,7 @@ const Field = forwardRef(({ label, value, onChange, placeholder, className = '' 
       value={value || ''}
       onChange={(e) => onChange(e.target.value)}
     />
+    {hint && <span className='text-orange-300 text-xs'>{hint}</span>}
   </label>
 ));
 
@@ -33,6 +36,7 @@ Field.propTypes = {
   value: PropTypes.string,
   onChange: PropTypes.func.isRequired,
   placeholder: PropTypes.string,
+  hint: PropTypes.string,
   className: PropTypes.string,
 };
 
@@ -52,6 +56,8 @@ Field.propTypes = {
  */
 const EntryRow = ({
   entry,
+  edits = {},
+  onEdit,
   section,
   position,
   isNew,
@@ -60,9 +66,10 @@ const EntryRow = ({
   busy,
   isDragging: isOverlay = false,
 }) => {
-  const [draft, setDraft] = useState(entry);
-  const [dirty, setDirty] = useState(false);
-  const [expanded, setExpanded] = useState(Boolean(isNew));
+  // What was typed is kept by the list, so no refresh, search or tab takes it.
+  const draft = { ...entry, ...edits };
+  const dirty = hasEdits(edits, entry);
+  const [expanded, setExpanded] = useState(Boolean(isNew) || dirty);
   const firstFieldRef = useRef(null);
 
   const {
@@ -73,14 +80,6 @@ const EntryRow = ({
     transition,
     isDragging,
   } = useSortable({ id: entry.id, disabled: expanded });
-
-  // A saved or reordered entry arrives as a new object: start again from it.
-  const [seenEntry, setSeenEntry] = useState(entry);
-  if (entry !== seenEntry) {
-    setSeenEntry(entry);
-    setDraft(entry);
-    setDirty(false);
-  }
 
   const [seenNew, setSeenNew] = useState(isNew);
   if (isNew !== seenNew) {
@@ -108,10 +107,8 @@ const EntryRow = ({
     setExpanded((v) => !v);
   };
 
-  const update = (key, value) => {
-    setDraft((d) => ({ ...d, [key]: value }));
-    setDirty(true);
-  };
+  const update = (key, value) =>
+    onEdit(entry, (now) => ({ ...now, [key]: value }));
 
   const summary = [draft.subtitle, draft.period].filter(Boolean).join(' · ');
 
@@ -156,8 +153,9 @@ const EntryRow = ({
           {...listeners}
           onClick={(e) => e.stopPropagation()}
           disabled={expanded || busy}
-          title={expanded ? 'Collapse this entry to reorder it' : 'Drag to reorder'}
-          className={`shrink-0 p-1 rounded transition-all duration-300 ${
+          title={expanded ? 'Close this entry to move it' : 'Drag to move. With keys: Space, then the arrows, then Space'}
+          aria-label={`Move ${draft.title || 'this entry'}`}
+          className={`shrink-0 touch-none p-2.5 rounded transition-all duration-300 ${
             expanded
               ? 'opacity-20 cursor-not-allowed'
               : 'text-secondary-light hover:text-primary-main cursor-grab active:cursor-grabbing'
@@ -245,6 +243,7 @@ const EntryRow = ({
                   placeholder='https://'
                   value={draft.link}
                   onChange={(v) => update('link', v)}
+                  hint={linkHint(draft.link)}
                   className='lg:col-span-12'
                 />
               )}
@@ -260,14 +259,26 @@ const EntryRow = ({
                 <MdDelete /> Delete
               </button>
 
-              <button
-                type='button'
-                disabled={!dirty || busy}
-                onClick={() => onSave(draft)}
-                className='flex items-center gap-2 text-xs px-4 py-2 rounded-md border border-onPrimary-main transition-all duration-300 hover:bg-onPrimary-main hover:text-body-main disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-current cursor-pointer disabled:cursor-not-allowed'
-              >
-                <MdSave /> {dirty ? 'Save changes' : 'Saved'}
-              </button>
+              <div className='flex items-center gap-2'>
+                {dirty && (
+                  <button
+                    type='button'
+                    disabled={busy}
+                    onClick={() => onEdit(entry, (now) => ({ ...now, ...entry }))}
+                    className='text-xs px-3 py-2 rounded-md text-secondary-light transition-all duration-300 hover:text-primary-main hover:bg-body-main/40 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed'
+                  >
+                    Discard
+                  </button>
+                )}
+                <button
+                  type='button'
+                  disabled={!dirty || busy}
+                  onClick={() => onSave(draft)}
+                  className='flex items-center gap-2 text-xs px-4 py-2 rounded-md border border-onPrimary-main transition-all duration-300 hover:bg-onPrimary-main hover:text-body-main disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-current cursor-pointer disabled:cursor-not-allowed'
+                >
+                  <MdSave /> {dirty ? 'Save changes' : 'Saved'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -278,6 +289,8 @@ const EntryRow = ({
 
 EntryRow.propTypes = {
   entry: PropTypes.object.isRequired,
+  edits: PropTypes.object,
+  onEdit: PropTypes.func,
   section: PropTypes.object.isRequired,
   position: PropTypes.number.isRequired,
   isNew: PropTypes.bool,

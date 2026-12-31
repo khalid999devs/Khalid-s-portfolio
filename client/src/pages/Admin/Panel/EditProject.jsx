@@ -11,7 +11,7 @@ const EditProject = () => {
     setPageTitle('Edit Project');
   }, [setPageTitle]);
 
-  return <ProjectDetails mode='edit' projectId={id} />;
+  return <ProjectDetails key={id} mode='edit' projectId={id} />;
 };
 
 export default EditProject;

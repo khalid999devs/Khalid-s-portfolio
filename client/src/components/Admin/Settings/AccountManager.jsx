@@ -5,8 +5,10 @@ import {
   listAdmins,
   changeOwnPassword,
   createAdmin,
-  removeAdmin,
 } from '../../../axios/admin';
+import { wordsFor } from '../../../axios/words';
+import LoadFailed from '../LoadFailed';
+import RemoveAccount from './RemoveAccount';
 
 // Kept in step with server/utils/adminCredentials.js. The server is the
 // authority; this only avoids a pointless round trip.
@@ -17,6 +19,8 @@ const field =
 
 const AccountManager = ({ setPopup }) => {
   const [accounts, setAccounts] = useState([]);
+  const [failed, setFailed] = useState('');
+  const [removing, setRemoving] = useState(null);
   const [busy, setBusy] = useState(false);
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
   const [nw, setNw] = useState({ userName: '', password: '', confirm: '', current: '' });
@@ -25,18 +29,14 @@ const AccountManager = ({ setPopup }) => {
 
   const refresh = useCallback(
     () =>
-      listAdmins()
-        .then((data) => setAccounts(data.result || []))
-        .catch((error) =>
-          setPopup({
-            text:
-              error.response?.data?.msg ||
-              'Could not load administrator accounts',
-            type: 'error',
-            state: true,
-          })
-        ),
-    [setPopup]
+      listAdmins().then(
+        ({ result }) => {
+          setAccounts(result);
+          setFailed('');
+        },
+        (error) => setFailed(wordsFor(error))
+      ),
+    []
   );
 
   useEffect(() => {
@@ -62,7 +62,7 @@ const AccountManager = ({ setPopup }) => {
       setPw({ current: '', next: '', confirm: '' });
       report(data.msg || 'Password updated', 'success');
     } catch (error) {
-      report(error.response?.data?.msg || 'Could not change the password', 'error');
+      report(wordsFor(error), 'error');
     } finally {
       setBusy(false);
     }
@@ -89,25 +89,7 @@ const AccountManager = ({ setPopup }) => {
       report(data.msg || 'Administrator created', 'success');
       refresh();
     } catch (error) {
-      report(error.response?.data?.msg || 'Could not create the account', 'error');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const remove = async (account) => {
-    const currentPassword = window.prompt(
-      `Removing "${account.userName}". Enter your own password to confirm.`
-    );
-    if (!currentPassword) return;
-
-    setBusy(true);
-    try {
-      const data = await removeAdmin({ id: account.id, currentPassword });
-      report(data.msg || 'Administrator removed', 'success');
-      refresh();
-    } catch (error) {
-      report(error.response?.data?.msg || 'Could not remove the account', 'error');
+      report(wordsFor(error), 'error');
     } finally {
       setBusy(false);
     }
@@ -129,7 +111,11 @@ const AccountManager = ({ setPopup }) => {
         </div>
 
         {accounts.length === 0 ? (
-          <p className='text-secondary-light text-sm'>Loading...</p>
+          failed ? (
+            <LoadFailed message={failed} onRetry={refresh} />
+          ) : (
+            <p className='text-secondary-light text-sm'>Loading...</p>
+          )
         ) : (
           <table className='w-full text-sm'>
             <thead>
@@ -150,7 +136,8 @@ const AccountManager = ({ setPopup }) => {
                     <button
                       type='button'
                       disabled={busy || accounts.length <= 1}
-                      onClick={() => remove(account)}
+                      onClick={() => setRemoving(account)}
+                      aria-label={`Remove ${account.userName}`}
                       title={
                         accounts.length <= 1
                           ? 'The last administrator cannot be removed'
@@ -292,6 +279,18 @@ const AccountManager = ({ setPopup }) => {
           </div>
         </form>
       </div>
+
+      {removing && (
+        <RemoveAccount
+          account={removing}
+          onClose={() => setRemoving(null)}
+          onDone={(message) => {
+            setRemoving(null);
+            report(message, 'success');
+            refresh();
+          }}
+        />
+      )}
     </div>
   );
 };

@@ -1,40 +1,32 @@
 import PropTypes from 'prop-types';
 
-const NumberedText = ({ number, text, onClick, state = 'active' }) => {
-  return (
-    <div
-      className={`flex items-center gap-2 ${
-        onClick && 'cursor-pointer'
-      } select-none`}
-      onClick={() => {
-        onClick && onClick();
-      }}
+/** A step of the form. Without `onClick` it cannot be opened yet. */
+const NumberedText = ({ number, text, onClick, active }) => (
+  <button
+    type='button'
+    disabled={!onClick}
+    aria-current={active ? 'step' : undefined}
+    onClick={onClick}
+    className='flex min-h-10 items-center gap-2 not-disabled:cursor-pointer'
+  >
+    <span
+      className={`flex size-6 items-center justify-center rounded-full border text-sm transition-colors duration-300 ${
+        active ? 'border-primary-main bg-primary-main text-black' : 'border-secondary-main text-secondary-light'
+      }`}
     >
-      <div
-        className={`h-6 transition-all duration-300 w-6 rounded-full text-sm border flex items-center justify-center ${
-          state === 'active'
-            ? 'bg-primary-main text-black border-primary-main'
-            : 'bg-transparent border-secondary-main text-secondary-main'
-        } ${onClick && 'cursor-pointer'}`}
-      >
-        {number || 1}
-      </div>
-      <h2
-        className={`text-lg transition-all duration-300 ${
-          state === 'active' ? 'text-primary-main' : 'text-secondary-main'
-        }`}
-      >
-        {text || 'Numbered text'}
-      </h2>
-    </div>
-  );
-};
+      {number}
+    </span>
+    <span className={`text-lg transition-colors duration-300 ${active ? 'text-primary-main' : 'text-secondary-light'}`}>
+      {text}
+    </span>
+  </button>
+);
 
 NumberedText.propTypes = {
-  number: PropTypes.number,
-  text: PropTypes.string,
+  number: PropTypes.number.isRequired,
+  text: PropTypes.string.isRequired,
   onClick: PropTypes.func,
-  state: PropTypes.bool,
+  active: PropTypes.bool.isRequired,
 };
 
 export default NumberedText;

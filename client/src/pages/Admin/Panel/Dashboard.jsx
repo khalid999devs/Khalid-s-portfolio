@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useOutletContext, Link } from 'react-router-dom';
 import axios from 'axios';
 import PropTypes from 'prop-types';
@@ -6,8 +6,13 @@ import {
   MdOutlineLaptopMac,
   MdOutlineImage,
   MdOutlineArticle,
+  MdOutlineEditNote,
+  MdOutlineMarkunread,
 } from 'react-icons/md';
 import { reqs } from '../../../axios/requests';
+import { wordsFor } from '../../../axios/words';
+import { isUpwork } from '../../../config';
+import LoadFailed from '../../../components/Admin/LoadFailed';
 import { DeliveryChart, VisitsChart } from '../../../components/Admin/Charts';
 
 /**
@@ -105,28 +110,27 @@ const Dashboard = () => {
   const [stats, setStats] = useState(null);
   const [visits, setVisits] = useState(null);
   const [retentionDraft, setRetentionDraft] = useState('');
+  const [retentionWrong, setRetentionWrong] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
     setPageTitle('Dashboard');
   }, [setPageTitle]);
 
+  const load = useCallback(
+    () =>
+      axios.get(reqs.GET_STATS).then(
+        ({ data }) => {
+          setStats(data.result);
+          setError('');
+        },
+        (reason) => setError(wordsFor(reason))
+      ),
+    []
+  );
   useEffect(() => {
-    let cancelled = false;
-    axios
-      .get(reqs.GET_STATS, { withCredentials: true })
-      .then((res) => {
-        if (!cancelled && res.data?.succeed) setStats(res.data.result);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err.response?.data?.msg || 'Could not load dashboard stats');
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    load();
+  }, [load]);
 
   useEffect(() => {
     let cancelled = false;
@@ -146,6 +150,7 @@ const Dashboard = () => {
   }, []);
 
   const saveRetention = async () => {
+    setRetentionWrong('');
     try {
       const { data } = await axios.patch(
         reqs.VISIT_RETENTION,
@@ -156,17 +161,11 @@ const Dashboard = () => {
       const refreshed = await axios.get(reqs.GET_VISIT_STATS, { withCredentials: true });
       if (refreshed.data?.succeed) setVisits(refreshed.data.result);
     } catch (err) {
-      setError(err.response?.data?.msg || 'Could not update the retention window');
+      setRetentionWrong(wordsFor(err));
     }
   };
 
-  if (error) {
-    return (
-      <div className='box-big-shadow bg-primary-dark rounded-xl p-8'>
-        <p className='text-red-400 text-sm'>{error}</p>
-      </div>
-    );
-  }
+  if (error && !stats) return <LoadFailed message={error} onRetry={load} />;
 
   if (!stats) {
     return (
@@ -201,7 +200,7 @@ const Dashboard = () => {
           icon={MdOutlineLaptopMac}
           label='Projects'
           value={counts.projects}
-          hint={`${media} media files across them`}
+          hint={`${counts.hiddenProjects} hidden, ${media} pictures and videos`}
           to='/admin/projects'
         />
       </div>
@@ -214,6 +213,29 @@ const Dashboard = () => {
           to='/admin/settings#personal'
         />
       </div>
+
+      {!isUpwork && (
+        <>
+          <div className='col-span-6 sm:col-span-3'>
+            <Card
+              icon={MdOutlineEditNote}
+              label='Posts on the site'
+              value={counts.posts.shown}
+              hint={`${counts.posts.drafts} drafts, ${counts.posts.waiting} scheduled`}
+              to='/admin/blog'
+            />
+          </div>
+          <div className='col-span-6 sm:col-span-3'>
+            <Card
+              icon={MdOutlineMarkunread}
+              label='Unread messages'
+              value={counts.unreadMessages}
+              hint='From the contact page'
+              to='/admin/messages'
+            />
+          </div>
+        </>
+      )}
 
       <div className='col-span-6 lg:col-span-4 box-big-shadow bg-primary-dark rounded-xl p-6 grid grid-rows-[auto_1fr] gap-4'>
         <div className='flex items-start justify-between gap-3'>
@@ -285,6 +307,7 @@ const Dashboard = () => {
             </div>
           </div>
 
+          {retentionWrong && <p role='alert' className='text-sm text-red-400'>{retentionWrong}</p>}
           <VisitsChart series={visits.series} />
 
           {visits.topPaths.length > 0 && (

@@ -1,420 +1,250 @@
-import { useEffect, useState } from 'react';
-import { deleteProject } from '../../../../axios/projects';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  createProject,
+  editProject,
+  listCategories,
+  orderProjectMedia,
+  readProject,
+  removeProjectMedia,
+  uploadProjectMedia,
+} from '../../../../axios/projects';
 import Popup from '../../../utils/Popup';
+import Loader from '../../../utils/Loader';
+import LoadFailed from '../../LoadFailed';
+import DeleteProject from '../DeleteProject';
 import ProgressAndDel from './ProgressAndDel';
-import axios from 'axios';
-import { reqs } from '../../../../axios/requests';
 import ProjectTitles from './ProjectTitles';
 import { editProjIllustration, newProjIllustration } from '../../../../assets';
 import LinksAndTechs from '../ProjectContents/LinksAndTechs';
 import Banner from '../ProjectContents/Banner';
-import Videos from '../ProjectContents/Videos';
-import Thumbnails from '../ProjectContents/Thumbnails';
-import SliderContents from '../ProjectContents/SliderContents';
+import MediaList from '../ProjectContents/MediaList';
 import { useLocation, useNavigate } from 'react-router-dom';
+import useEdits from '../../../../hooks/useEdits';
+import { useHold, useLeaveGuard } from '../../../../hooks/useLeaveGuard';
 import PropTypes from 'prop-types';
+
+const EMPTY = {
+  id: null,
+  title: '',
+  subtitle: '',
+  overview: '',
+  role: [],
+  category: '',
+  date: '',
+  locationYear: '',
+  techStack: [],
+  siteLink: '',
+  designLink: '',
+  codeLink: '',
+  links: [],
+};
+const PARTS = ['text', 'videos', 'thumbnailContents', 'sliderContents'];
 
 const ProjectDetails = ({ mode = 'create', projectId }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const locFormMode = location.state?.formMode;
-  const [formMode, setFormMode] = useState(locFormMode || 'info'); //info||content
-  const [projectData, setProjectData] = useState({
-    id: null,
-    title: '',
-    subtitle: '',
-    overview: '',
-    role: [],
-    category: '',
-    date: '',
-    locationYear: '',
-    videos: [],
-    thumbnailContents: [],
-    sliderContents: [],
-    bannerImg: null,
-    techStack: [],
-    siteLink: '',
-    codeLink: '',
-  });
-  const [popUp, setPopup] = useState({
-    text: '',
-    type: 'normal',
-    state: false,
-  });
-  const [loading, setLoading] = useState(false);
+  const [formMode, setFormMode] = useState(location.state?.formMode || 'info'); //info||content
+  const [projectData, setProjectData] = useState(mode === 'create' ? EMPTY : null);
+  const [failed, setFailed] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [popUp, setPopup] = useState({ text: '', type: 'normal', state: false });
   const [categories, setCategories] = useState([]);
+  // Both forms stay on the page once they were open: a step to the other one
+  // must not take typed text away.
+  const [opened, setOpened] = useState([formMode]);
+  if (!opened.includes(formMode)) setOpened([...opened, formMode]);
 
+  const { value: shown, unsaved, edit, settle } = useEdits(projectData);
+  const hold = useLeaveGuard();
+  useHold(hold, 'text', unsaved);
+
+  const load = useCallback(
+    () =>
+      readProject(projectId).then(
+        (project) => {
+          setProjectData(project);
+          setFailed('');
+        },
+        (error) => setFailed(error.message)
+      ),
+    [projectId]
+  );
   useEffect(() => {
-    if (localStorage.getItem('project')) {
-      const createdProjectInfo = JSON.parse(localStorage.getItem('project'));
-      if (createdProjectInfo.value && createdProjectInfo.id) {
-        localStorage.removeItem('project');
-        navigate(
-          `/admin/edit-project/${createdProjectInfo.value}?id=${createdProjectInfo.id}`,
-          { replace: true, state: { formMode: 'content' } }
-        );
+    // Only suggestions, so they may fail.
+    listCategories().then(setCategories, () => {});
+    if (mode === 'edit') load();
+  }, [mode, load]);
+
+  if (!projectData) {
+    return failed ? <LoadFailed message={failed} onRetry={load} /> : <Loader classes='min-h-60' />;
+  }
+
+  const { id } = projectData;
+  const say = (text, type) => setPopup({ text, type, state: true });
+  const leave = (to, options) => {
+    PARTS.forEach((part) => hold(part, false));
+    navigate(to, options);
+  };
+
+  /** Does it once at a time, and says how it went. Resolves to the answer, or to null. */
+  const run = async (doing, work) => {
+    if (busy) return null;
+    setBusy(true);
+    say(doing, 'normal');
+    try {
+      const answer = await work();
+      say(answer.msg, 'success');
+      return answer;
+    } catch (error) {
+      say(error.message, 'error');
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const hasTitles = ({ title, subtitle }) => {
+    if (title?.trim() && subtitle?.trim()) return true;
+    say('A project needs a title and a subtitle.', 'error');
+    return false;
+  };
+
+  const create = async (data) => {
+    if (!hasTitles(data)) return;
+    const answer = await run('Creating...', () => createProject(data));
+    if (!answer) return;
+    const { id: newId, value } = answer.initialInfos;
+    leave(`/admin/edit-project/${encodeURIComponent(value)}?id=${newId}`, {
+      replace: true,
+      state: { formMode: 'content' },
+    });
+  };
+
+  const save = async (data) => {
+    if ('title' in data && !hasTitles(data)) return;
+    const answer = await run('Saving...', () => editProject(id, data));
+    if (!answer) return;
+    setProjectData((project) => ({ ...project, ...answer.result }));
+    settle(data);
+  };
+
+  const media = {
+    onAdd: async (list, files) => {
+      const answer = await run('Uploading...', () => uploadProjectMedia(id, list, files));
+      if (!answer) return false;
+      const { bannerImg, videos, sliderContents, thumbnailContents } = answer.result;
+      setProjectData((project) => ({ ...project, bannerImg, videos, sliderContents, thumbnailContents }));
+      return true;
+    },
+    onOrder: async (list, order) => {
+      const was = projectData[list];
+      setProjectData((project) => ({
+        ...project,
+        [list]: order.map((itemId) => was.find((item) => item.id === itemId)),
+      }));
+      try {
+        await orderProjectMedia(id, list, order);
+      } catch (error) {
+        setProjectData((project) => ({ ...project, [list]: was }));
+        say(`The new order was not saved. ${error.message}`, 'error');
       }
-    }
-    axios
-      .post(reqs.GET_PROJECT, { mode: 'cat' })
-      .then((res) => {
-        if (res.data.succeed) {
-          setCategories(res.data.result);
-        } else {
-          setPopup({
-            text: res.data.msg,
-            type: 'error',
-            state: true,
-          });
-        }
-      })
-      .catch((err) => {
-        setPopup({
-          text: err.response?.data?.msg || 'An error occurred',
-          type: 'error',
-          state: true,
-        });
-      });
-  }, [navigate]);
-
-  useEffect(() => {
-    if (mode === 'edit') {
-      axios
-        .post(reqs.GET_PROJECT, { mode: 'single', projectId })
-        .then((res) => {
-          if (res.data.succeed) {
-            setProjectData(res.data.result);
-          }
-        })
-        .catch((err) => {
-          setPopup({
-            text: err.response?.data?.msg || 'An error occurred',
-            type: 'error',
-            state: true,
-          });
-        });
-    }
-  }, [mode, projectId]);
-
-  const handleDeleteProject = (projectId, projectName) => {
-    if (mode === 'edit') {
-      deleteProject(projectId, projectName, setLoading, setPopup)
-        .then((data) => {
-          setPopup({
-            text: data.msg,
-            type: 'success',
-            state: true,
-          });
-        })
-        .catch((error) => {
-          setPopup({
-            text: error.msg || 'Something went wrong, please try again.',
-            type: 'error',
-            state: true,
-          });
-        });
-    }
-  };
-
-  const handleCreateProject = (data) => {
-    if (data.title && data.subtitle && mode === 'create') {
-      setLoading(true);
-      setPopup({
-        text: 'Loading...',
-        type: 'normal',
-        state: true,
-      });
-      axios
-        .post(reqs.CREATE_PROJECT, data, { withCredentials: true })
-        .then((res) => {
-          setLoading(false);
-          if (res.data.succeed) {
-            const initInfos = res.data.initialInfos;
-            setProjectData((projectData) => ({
-              ...projectData,
-              ...initInfos,
-            }));
-            setPopup({
-              text: res.data.msg,
-              type: 'success',
-              state: true,
-            });
-            localStorage.setItem(
-              'project',
-              JSON.stringify({ id: initInfos.id, value: initInfos.value })
-            );
-            setFormMode('content');
-          }
-        })
-        .catch((err) => {
-          setLoading(false);
-          setPopup({
-            text: err.response?.data?.msg || 'An error occurred',
-            type: 'error',
-            state: true,
-          });
-        });
-    }
-  };
-  const handleUpdateProjectInfos = (data) => {
-    if (projectData.title && projectData.subtitle && mode === 'edit') {
-      setLoading(true);
-      setPopup({
-        text: 'Updating...',
-        type: 'normal',
-        state: true,
-      });
-      axios
-        .patch(`${reqs.EDIT_PROJECT_INFOS}/${projectData.id}`, data, {
-          withCredentials: true,
-        })
-        .then((res) => {
-          setLoading(false);
-          if (res.data.succeed) {
-            setProjectData((projectData) => ({
-              ...projectData,
-              ...res.data.result,
-            }));
-            setPopup({
-              text: res.data.msg,
-              type: 'success',
-              state: true,
-            });
-          }
-        })
-        .catch((err) => {
-          setLoading(false);
-          setPopup({
-            text: err.response?.data?.msg || 'An error occurred',
-            type: 'error',
-            state: true,
-          });
-        });
-    }
-  };
-
-  const handleUpdateProjectContents = (data) => {
-    if (mode === 'create' && projectData.id) {
-      setLoading(true);
-      setPopup({
-        text: 'Loading...',
-        type: 'normal',
-        state: true,
-      });
-      axios
-        .put(`${reqs.UPDATE_PROJECT_CONTENT}/${projectData.id}`, data, {
-          withCredentials: true,
-        })
-        .then((res) => {
-          setLoading(false);
-          if (res.data.succeed) {
-            setProjectData((projectData) => ({
-              ...projectData,
-              ...res.data.result,
-            }));
-            setPopup({
-              text: res.data.msg,
-              type: 'success',
-              state: true,
-            });
-          }
-        })
-        .catch((err) => {
-          setLoading(false);
-          setPopup({
-            text: err.response?.data?.msg || 'Something wrong happened!',
-            type: 'error',
-            state: true,
-          });
-        });
-    }
-  };
-
-  const handleEditProjectContents = (
-    data, //{bannerImg:{},...}
-    contentMode,
-    contentId = null,
-    replace = false
-  ) => {
-    if (projectData?.id) {
-      const fd = new FormData();
-      fd.append('mode', contentMode);
-      fd.append('contentId', contentId);
-      fd.append('replaceItem', replace);
-      fd.append('title', projectData.title || projectData.id);
-
-      for (let i in data) {
-        if (Array.isArray(data[i])) {
-          data[i].forEach((item) => {
-            fd.append(i, item);
-          });
-        } else {
-          fd.append(i, data[i]);
-        }
-      }
-
-      // for (const entry of fd.entries()) {
-      //   console.log(entry);
-      // }
-
-      setLoading(true);
-      setPopup({
-        text: 'Uploading...',
-        type: 'normal',
-        state: true,
-      });
-      axios
-        .patch(`${reqs.EDIT_PROJECT_CONTENTS}/${projectData.id}`, fd, {
-          withCredentials: true,
-        })
-        .then((res) => {
-          setLoading(false);
-          if (res?.data.succeed) {
-            setPopup({
-              text: res.data.msg,
-              type: 'success',
-              state: true,
-            });
-            const result = res.data.result;
-
-            setProjectData((projectData) => ({
-              ...projectData,
-              videos: result?.videos,
-              sliderContents: result?.sliderContents,
-              thumbnailContents: result?.thumbnailContents,
-            }));
-          }
-        })
-        .catch((err) => {
-          setLoading(false);
-          setPopup({
-            text: err.response?.data?.msg || 'Something wrong happened!',
-            type: 'error',
-            state: true,
-          });
-        });
-    }
-  };
-
-  const handleDeleteProjectContents = (contentMode, contentId) => {
-    if (projectData?.id) {
-      setLoading(true);
-      setPopup({
-        text: 'Deleting...',
-        type: 'normal',
-        state: true,
-      });
-      axios
-        .patch(
-          `${reqs.DELETE_PROJECT_CONTENTS}/${projectData.id}`,
-          { mode: contentMode, contentId },
-          {
-            withCredentials: true,
-          }
-        )
-        .then((res) => {
-          setLoading(false);
-          if (res.data.succeed) {
-            setPopup({
-              text: res.data.msg,
-              type: 'success',
-              state: true,
-            });
-          }
-        })
-        .catch((err) => {
-          setLoading(false);
-          setPopup({
-            text: err.response?.data?.msg || 'Something wrong happened!',
-            type: 'error',
-            state: true,
-          });
-        });
-    }
+    },
+    onRemove: async (list, itemId) => {
+      await removeProjectMedia(id, list, itemId);
+      setProjectData((project) => ({
+        ...project,
+        [list]: list === 'bannerImg' ? null : project[list].filter((item) => item.id !== itemId),
+      }));
+    },
   };
 
   return (
     <div className='w-full h-full grid gap-6 pb-20'>
       <ProgressAndDel
-        handleDelete={handleDeleteProject}
-        mode={mode}
         formMode={formMode}
         setFormMode={setFormMode}
-        projectId={projectData?.id}
-        projectName={projectData?.title}
+        project={mode === 'edit' ? projectData : null}
+        onDelete={() => setDeleting(true)}
+        onHidden={(hidden) => setProjectData((project) => ({ ...project, hidden }))}
+        onWrong={(message) => say(message, 'error')}
       />
-      {formMode === 'info' ? (
-        <div className='w-full h-full grid grid-cols-10 gap-6'>
+      {opened.includes('info') && (
+        <div className={`w-full h-full grid-cols-10 gap-6 ${formMode === 'info' ? 'grid' : 'hidden'}`}>
           <ProjectTitles
-            handleCreateProject={handleCreateProject}
+            handleCreateProject={create}
             mode={mode}
+            busy={busy}
             categories={categories}
             setFormMode={setFormMode}
-            projectData={projectData}
-            handleUpdateProjectInfos={handleUpdateProjectInfos}
+            values={shown}
+            onEdit={edit}
+            unsaved={unsaved}
+            handleUpdateProjectInfos={save}
           />
           <div className='w-full hidden lg:flex pt-10 items-start justify-center h-full col-span-3'>
-            <img
-              className='w-full h-auto'
-              src={
-                mode === 'create' ? newProjIllustration : editProjIllustration
-              }
-              alt='project-create-img'
-            />
+            <img className='w-full h-auto' src={mode === 'create' ? newProjIllustration : editProjIllustration} alt='' />
           </div>
         </div>
-      ) : (
-        <div className='w-full h-full grid grid-cols-10 gap-6'>
+      )}
+      {mode === 'edit' && opened.includes('content') && (
+        <div className={`w-full h-full grid-cols-10 gap-6 ${formMode === 'content' ? 'grid' : 'hidden'}`}>
           <LinksAndTechs
-            mode={mode}
-            projectData={projectData}
-            handleSubmitData={(data) => {
-              mode === 'create'
-                ? handleUpdateProjectContents(data)
-                : handleUpdateProjectInfos(data);
-            }}
+            saved={projectData}
+            values={shown}
+            onEdit={edit}
+            busy={busy}
+            unsaved={unsaved}
+            handleSubmitData={save}
           />
-          <Banner
-            projectData={projectData}
-            handleSubmit={handleEditProjectContents}
-            handleDelete={handleDeleteProjectContents}
-            mode={mode}
+          <Banner url={projectData.bannerImg} {...media} />
+          <MediaList
+            list='videos'
+            title='Videos'
+            hint='mp4, mov, webm or mkv, up to 50 MB each.'
+            video
+            items={projectData.videos}
+            hold={hold}
+            classes='col-span-10 xl:col-span-5'
+            {...media}
           />
-          <Videos
-            projectData={projectData}
-            mode={mode}
-            handleDelete={handleDeleteProjectContents}
-            handleSubmit={handleEditProjectContents}
+          <MediaList
+            list='thumbnailContents'
+            title='Thumbnails'
+            hint='The first one stands for the project in lists.'
+            items={projectData.thumbnailContents}
+            hold={hold}
+            classes='col-span-10 xl:col-span-5'
+            {...media}
           />
-          <Thumbnails
-            projectData={projectData}
-            mode={mode}
-            handleDelete={handleDeleteProjectContents}
-            handleSubmit={handleEditProjectContents}
-          />
-          <SliderContents
-            projectData={projectData}
-            mode={mode}
-            handleDelete={handleDeleteProjectContents}
-            handleSubmit={handleEditProjectContents}
+          <MediaList
+            list='sliderContents'
+            title='Pictures'
+            hint='The pictures on the page of the project.'
+            items={projectData.sliderContents}
+            hold={hold}
+            classes='col-span-10'
+            {...media}
           />
         </div>
       )}
 
-      <Popup
-        setPopup={setPopup}
-        state={popUp.state}
-        loading={loading}
-        text={popUp.text}
-        type={popUp.type}
-      />
+      {deleting && (
+        <DeleteProject
+          id={id}
+          title={projectData.title}
+          onClose={() => setDeleting(false)}
+          onDone={() => leave('/admin/projects', { replace: true })}
+        />
+      )}
+      <Popup setPopup={setPopup} state={popUp.state} loading={busy} text={popUp.text} type={popUp.type} />
     </div>
   );
 };
 
 ProjectDetails.propTypes = {
   mode: PropTypes.string,
-  projectId: PropTypes.number,
+  projectId: PropTypes.string,
 };
 
 export default ProjectDetails;

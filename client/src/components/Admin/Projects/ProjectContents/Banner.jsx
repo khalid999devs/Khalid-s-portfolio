@@ -1,50 +1,68 @@
-import ImgFileUploader from '../../../utils/ImgFileUploader';
-import useSyncedState from '../../../../hooks/useSyncedState';
+import { useState } from 'react';
 import PropTypes from 'prop-types';
+import { useDropzone } from 'react-dropzone';
+import { MdOutlineAddPhotoAlternate, MdOutlineDelete } from 'react-icons/md';
+import { reqFileWrapper } from '../../../../axios/requests';
+import Question from '../../Blog/Question';
 
-const Banner = ({ projectData, handleSubmit, mode, handleDelete }) => {
-  const [banner, setBanner] = useSyncedState(
-    {},
-    () => (projectData?.id && projectData?.bannerImg) || undefined,
-    [mode, projectData]
-  );
+const Banner = ({ url, onAdd, onRemove }) => {
+  const [removing, setRemoving] = useState(false);
+  const { getRootProps, getInputProps, open, isDragActive } = useDropzone({
+    onDropAccepted: (files) => onAdd('bannerImg', files),
+    accept: { 'image/*': ['.png', '.jpg', '.jpeg', '.webp'] },
+    multiple: false,
+    noClick: true,
+    noKeyboard: true,
+  });
 
   return (
-    <div className='box-big-shadow bg-primary-dark rounded-xl min-h-56.25 p-8 col-span-10 lg:col-span-4'>
-      <div className='flex flex-col w-full gap-3 h-full'>
-        <h3 className='text-secondary-light font-medium opacity-90 text-sm h-min'>
-          Project Banner
-        </h3>
-        <div className='h-full w-full'>
-          <ImgFileUploader
-            dragActiveText={'Drop Banner Image here!'}
-            fileImg={banner}
-            onLoad={(file) => {
-              setBanner(file);
-              handleSubmit({ bannerImg: file }, 'bannerImg');
-            }}
-            mode={mode}
-            clearFileImg={() => {
-              handleDelete('bannerImg');
-              setBanner({});
-            }}
-            type='single'
-          />
-        </div>
+    <section
+      {...getRootProps()}
+      className={`col-span-10 grid content-start gap-4 rounded-xl bg-primary-dark p-6 box-big-shadow sm:p-8 lg:col-span-4 ${
+        isDragActive ? 'outline-2 outline-dashed outline-onPrimary-main' : ''
+      }`}
+    >
+      <input {...getInputProps()} />
+      <h3 className='text-sm font-medium'>Project banner</h3>
+      {url ? (
+        <img src={reqFileWrapper(url)} alt='The banner now' className='max-h-80 w-full rounded-lg bg-black/40 object-contain' />
+      ) : (
+        <p className='grid min-h-40 place-items-center rounded-lg border border-dashed border-secondary-main p-4 text-center text-sm text-secondary-light'>
+          No banner yet. Drop a picture here or use the button.
+        </p>
+      )}
+      <div className='flex flex-wrap gap-2'>
+        <button type='button' className='btn' onClick={open}>
+          <MdOutlineAddPhotoAlternate aria-hidden='true' /> {url ? 'Change' : 'Add picture'}
+        </button>
+        {url && (
+          <button type='button' className='btn is-danger' onClick={() => setRemoving(true)}>
+            <MdOutlineDelete aria-hidden='true' /> Remove
+          </button>
+        )}
       </div>
-    </div>
+      {removing && (
+        <Question
+          title='Remove the banner?'
+          yes='Remove'
+          danger
+          onClose={() => setRemoving(false)}
+          onYes={async () => {
+            await onRemove('bannerImg');
+            setRemoving(false);
+          }}
+        >
+          <p>The file is deleted. There is no way back.</p>
+        </Question>
+      )}
+    </section>
   );
 };
 
-
 Banner.propTypes = {
-  projectData: PropTypes.shape({
-    id: PropTypes.number,
-    bannerImg: PropTypes.string,
-  }),
-  handleSubmit: PropTypes.func,
-  mode: PropTypes.string,
-  handleDelete: PropTypes.func,
+  url: PropTypes.string,
+  onAdd: PropTypes.func.isRequired,
+  onRemove: PropTypes.func.isRequired,
 };
 
 export default Banner;

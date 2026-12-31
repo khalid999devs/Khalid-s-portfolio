@@ -1,99 +1,88 @@
-import { MdOutlineDelete } from 'react-icons/md';
-import { MdDragIndicator } from 'react-icons/md';
+import { MdDragIndicator, MdOutlineDelete } from 'react-icons/md';
 import { useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import RoundedIconBtn from '../../Buttons/RoundedIconBtn';
 import PrimaryButton from '../../Buttons/PrimaryButton';
+import Visibility from './Visibility';
 import { projectPlaceholder } from '../../../assets';
+import { reqFileWrapper } from '../../../axios/requests';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
-const ProjectCard = ({
-  id,
-  title,
-  subtitle,
-  img,
-  value = 'project-val',
-  handleDeleteProject,
-}) => {
+const ProjectCard = ({ project, fixed = false, onDelete, onHidden, onWrong }) => {
   const navigate = useNavigate();
-
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging: isSortableDragging,
-  } = useSortable({ id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition: transition || 'transform 200ms ease',
-    opacity: isSortableDragging ? 0.3 : 1,
-    cursor: 'grab',
-    touchAction: 'none',
-  };
+  const { id, title, subtitle, value, hidden, thumbnailContents } = project;
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortable({ id, disabled: fixed });
+  const edit = () => navigate(`/admin/edit-project/${encodeURIComponent(value)}?id=${id}`);
 
   return (
     <div
       ref={setNodeRef}
-      style={style}
-      className='min-h-75 max-w-78 w-full bg-primary-dark rounded-xl box-big-shadow px-2 pt-3 pb-3.5 flex flex-col'
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition: transition || 'transform 200ms ease',
+        opacity: isDragging ? 0.3 : 1,
+      }}
+      className='flex min-h-75 w-full flex-col rounded-xl bg-primary-dark px-2 pt-3 pb-3.5 box-big-shadow sm:max-w-78'
     >
-      <div className='relative rounded-lg overflow-hidden w-full h-47.5 bg-white shrink-0'>
+      <div className='relative h-47.5 w-full shrink-0 overflow-hidden rounded-lg bg-white'>
         <img
-          src={img || projectPlaceholder}
-          className='w-full h-full object-cover'
-          alt='Project Image'
+          src={reqFileWrapper(thumbnailContents[0]?.url) || projectPlaceholder}
+          className={`size-full object-cover ${hidden ? 'opacity-40' : ''}`}
+          loading='lazy'
+          alt=''
         />
-        <div className='absolute right-3 top-3 flex gap-2 items-center'>
+        <div className='absolute top-3 right-3 flex items-center gap-2'>
+          <RoundedIconBtn onClick={edit} label={`Edit ${title}`} classes='hover:bg-green-800!' />
           <RoundedIconBtn
-            onClick={() => navigate(`/admin/edit-project/${value}?id=${id}`)}
-            classes={`hover:bg-green-800!`}
-          />
-          <RoundedIconBtn
-            onClick={() => handleDeleteProject(id, title)}
+            onClick={() => onDelete(project)}
+            label={`Delete ${title}`}
             Icon={MdOutlineDelete}
-            classes={`hover:bg-red-700!`}
+            classes='hover:bg-red-700!'
           />
         </div>
-        <div
-          {...attributes}
-          {...listeners}
-          className='absolute left-3 top-3 bg-black/60 backdrop-blur-sm rounded-lg p-2 cursor-grab active:cursor-grabbing hover:bg-black/80 transition-all duration-200 hover:scale-110'
-          title='Drag to reorder'
-        >
-          <MdDragIndicator className='text-white text-xl' />
-        </div>
+        {!fixed && (
+          <button
+            type='button'
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            aria-label={`Move ${title}`}
+            title='Drag to move. With keys: Space, then the arrows, then Space'
+            className='absolute top-3 left-3 cursor-grab touch-none rounded-lg bg-black/60 p-2.5 backdrop-blur-sm transition-colors duration-200 hover:bg-black/80 active:cursor-grabbing'
+          >
+            <MdDragIndicator className='text-xl text-white' />
+          </button>
+        )}
       </div>
-      <div className='px-3.5 flex-1 flex flex-col justify-between pt-5'>
+      <div className='flex flex-1 flex-col justify-between gap-5 px-3.5 pt-5'>
         <div className='grid gap-3'>
-          <h1 className='text-xl line-clamp-2 leading-tight'>
-            {title || 'Project Title'}
-          </h1>
-          <p className='text-sm text-montreal-mono text-secondary-dark line-clamp-1'>
-            {subtitle || 'Project Subtitle'}
-          </p>
+          <h2 className='line-clamp-2 text-xl leading-tight wrap-anywhere'>{title}</h2>
+          <p className='text-montreal-mono line-clamp-1 text-sm wrap-anywhere text-secondary-dark'>{subtitle}</p>
         </div>
-
-        <PrimaryButton
-          classes={`text-sm! w-full rounded-full! mt-5 mb-1/2`}
-          text={'Details'}
-          onClick={() => navigate(`/admin/edit-project/${value}?id=${id}`)}
-        />
+        <div className='grid gap-3'>
+          <Visibility id={id} hidden={hidden} onChange={(next) => onHidden(id, next)} onWrong={onWrong} />
+          <PrimaryButton classes='text-sm! w-full rounded-full!' text='Details' onClick={edit} />
+        </div>
       </div>
     </div>
   );
 };
 
 ProjectCard.propTypes = {
-  id: PropTypes.number.isRequired,
-  title: PropTypes.string,
-  subtitle: PropTypes.string,
-  img: PropTypes.string,
-  value: PropTypes.string,
-  handleDeleteProject: PropTypes.func.isRequired,
+  project: PropTypes.shape({
+    id: PropTypes.number.isRequired,
+    title: PropTypes.string,
+    subtitle: PropTypes.string,
+    value: PropTypes.string,
+    hidden: PropTypes.bool,
+    thumbnailContents: PropTypes.array,
+  }).isRequired,
+  fixed: PropTypes.bool,
+  onDelete: PropTypes.func.isRequired,
+  onHidden: PropTypes.func.isRequired,
+  onWrong: PropTypes.func.isRequired,
 };
 
 export default ProjectCard;

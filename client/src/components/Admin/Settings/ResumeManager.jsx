@@ -3,7 +3,9 @@ import PropTypes from 'prop-types';
 import { MdUploadFile, MdDelete, MdOpenInNew } from 'react-icons/md';
 import PrimaryButton from '../../Buttons/PrimaryButton';
 import { uploadResume, deleteResume } from '../../../axios/settings';
+import { wordsFor } from '../../../axios/words';
 import { resumeUrl } from '../../../assets';
+import Question from '../Blog/Question';
 
 const MAXIMUM_BYTES = 10 * 1024 * 1024;
 
@@ -21,6 +23,7 @@ const MAXIMUM_BYTES = 10 * 1024 * 1024;
 const ResumeManager = ({ settings, onChange, setPopup }) => {
   const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [dragging, setDragging] = useState(false);
 
   const href = resumeUrl(settings);
@@ -50,10 +53,7 @@ const ResumeManager = ({ settings, onChange, setPopup }) => {
       });
       report(data.msg || 'Resume updated', 'success');
     } catch (error) {
-      report(
-        error.response?.data?.msg || 'Failed to upload the resume',
-        'error'
-      );
+      report(wordsFor(error), 'error');
     } finally {
       setBusy(false);
       // Clearing the input means selecting the same file twice still fires
@@ -63,24 +63,17 @@ const ResumeManager = ({ settings, onChange, setPopup }) => {
   };
 
   const remove = async () => {
-    setBusy(true);
-    report('Removing resume...', 'normal');
     try {
-      const data = await deleteResume();
-      onChange({ resume: null, resumeOriginalName: null });
-      report(data.msg || 'Resume removed', 'success');
+      await deleteResume();
     } catch (error) {
-      report(
-        error.response?.data?.msg || 'Failed to remove the resume',
-        'error'
-      );
-    } finally {
-      setBusy(false);
+      throw new Error(wordsFor(error), { cause: error });
     }
+    setRemoving(false);
+    onChange({ resume: null, resumeOriginalName: null });
   };
 
   return (
-    <div className='col-span-9 box-big-shadow bg-primary-dark rounded-xl p-8 grid gap-6'>
+    <div className='col-span-9 box-big-shadow bg-primary-dark rounded-xl p-6 sm:p-8 grid gap-6'>
       <div className='grid gap-1'>
         <h1 className='text-md'>Resume</h1>
         <p className='text-secondary-light text-sm'>
@@ -107,7 +100,7 @@ const ResumeManager = ({ settings, onChange, setPopup }) => {
           </div>
           <button
             type='button'
-            onClick={remove}
+            onClick={() => setRemoving(true)}
             disabled={busy}
             className='flex items-center justify-center gap-2 px-3 py-2 rounded-md border border-red-600 text-sm transition-all duration-300 hover:bg-red-600 disabled:opacity-50'
           >
@@ -161,6 +154,12 @@ const ResumeManager = ({ settings, onChange, setPopup }) => {
           onClick={() => !busy && inputRef.current?.click()}
         />
       </div>
+
+      {removing && (
+        <Question title='Remove the resume?' yes='Remove' danger onYes={remove} onClose={() => setRemoving(false)}>
+          <p>The file is deleted, and the resume button disappears from the site until you upload another one.</p>
+        </Question>
+      )}
     </div>
   );
 };

@@ -5,65 +5,54 @@ import { handleInputValChange } from '../../../utils/FormValidations/handleValue
 import PrimaryButton from '../../../components/Buttons/PrimaryButton';
 import axios from 'axios';
 import '../../../axios/global.js';
+import { signIn } from '../../../axios/posts';
 import { reqs } from '../../../axios/requests';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 const Login = () => {
   const navigate = useNavigate();
-  const [data, setData] = useState({
-    username: '',
-    password: '',
-  });
-  const [error, setError] = useState({
-    username: '',
-    password: '',
-  });
+  // The page of the panel that was asked for before the sign-in.
+  const next = useLocation().state?.from || '/admin';
+  const [data, setData] = useState({ username: '', password: '' });
+  const [wrong, setWrong] = useState('');
+  const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
 
   useEffect(() => {
     axios
-      .get(reqs.IS_ADMIN_VALID, {
-        withCredentials: true,
-      })
-      .then((res) => {
-        // console.log(res.data);
-
-        if (res.data.succeed) navigate('/admin');
-      })
+      .get(reqs.IS_ADMIN_VALID)
+      .then(() => navigate(next, { replace: true }))
       .catch(() => {});
-  }, [navigate]);
+  }, [navigate, next]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    axios
-      .post(
-        reqs.ADMIN_LOGIN,
-        { userName: data.username, password: data.password },
-        { withCredentials: true }
-      )
-      .then((res) => {
-        if (res.data.succeed) navigate('/admin');
-        else setError((error) => ({ ...error, password: res.data.msg }));
-      })
-      .catch((err) => {
-        setError((error) => ({
-          ...error,
-          password: err.response?.data?.msg || 'Login failed',
-        }));
-      });
+    if (busy) return;
+    setBusy(true);
+    setWrong('');
+    try {
+      await signIn(data.username, data.password);
+      navigate(next, { replace: true });
+    } catch (error) {
+      setWrong(error.message);
+      setBusy(false);
+    }
   };
 
   return (
     <div className='min-h-screen'>
       <AdminBar title={'Admin Login'} loginState={true} />
-      <div className='max-w-120 w-full pt-16 2xl:pt-37.5 m-auto'>
+      <div className='max-w-120 w-full pt-16 2xl:pt-37.5 m-auto px-4'>
         <form className='grid gap-8' onSubmit={handleSubmit}>
-          <div className='bg-primary-dark px-12 py-14 rounded-2xl grid gap-8'>
+          <div className='bg-primary-dark px-6 py-10 sm:px-12 sm:py-14 rounded-2xl grid gap-8'>
             <Input
               label={'Username'}
               size='big'
               inputProps={{
                 name: 'username',
+                autoComplete: 'username',
+                autoCapitalize: 'none',
+                required: true,
                 value: data.username,
                 onChange: (e) => handleInputValChange(e, setData),
               }}
@@ -76,14 +65,16 @@ const Login = () => {
               onShowClick={() => setShow((show) => !show)}
               inputProps={{
                 name: 'password',
+                autoComplete: 'current-password',
+                required: true,
                 value: data.password,
                 onChange: (e) => handleInputValChange(e, setData),
               }}
-              alert={{ msg: error.password, state: 'error' }}
+              alert={{ msg: wrong, state: 'error' }}
             />
           </div>
           <div className='w-full flex items-center justify-center'>
-            <PrimaryButton text={'LOGIN'} type={'submit'} />
+            <PrimaryButton text={busy ? 'SIGNING IN' : 'LOGIN'} type={'submit'} disabled={busy} />
           </div>
         </form>
       </div>

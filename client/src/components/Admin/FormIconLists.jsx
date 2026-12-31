@@ -6,6 +6,7 @@ const FormIconLists = ({
   handleInputSubmit,
   handleRemoveItem,
   name,
+  label,
   items = [],
   containerClasses,
   type = 'verticle',
@@ -19,7 +20,7 @@ const FormIconLists = ({
       }
     >
       <div className='max-w-45 w-full'>
-        <IconedInput name={name} handleSubmit={handleInputSubmit} />
+        <IconedInput name={name} label={label} handleSubmit={handleInputSubmit} />
       </div>
       <div className='flex items-center gap-x-1.5 gap-y-2.5 flex-wrap'>
         {items?.map((item, key) => (
@@ -39,6 +40,7 @@ FormIconLists.propTypes = {
   handleInputSubmit: PropTypes.func,
   handleRemoveItem: PropTypes.func,
   name: PropTypes.string,
+  label: PropTypes.string,
   items: PropTypes.array,
   containerClasses: PropTypes.string,
   type: PropTypes.string,
