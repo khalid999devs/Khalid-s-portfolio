@@ -6,7 +6,7 @@ import State from './State';
 import { dateLine, stateOf } from './when';
 
 /** One post in the list. The whole row opens it, the buttons stand above that. */
-const PostRow = ({ post, onCopy, onTrash, onRestore, onRemove }) => {
+const PostRow = ({ post, busy, onCopy, onTrash, onRestore, onRemove }) => {
   const state = stateOf(post);
   const title = post.title || 'Untitled';
 
@@ -38,7 +38,7 @@ const PostRow = ({ post, onCopy, onTrash, onRestore, onRemove }) => {
         )}
         {state === 'trash' ? (
           <>
-            <button type='button' className='tool' onClick={onRestore} aria-label={`Restore “${title}”`} title='Restore'>
+            <button type='button' className='tool' disabled={busy} onClick={onRestore} aria-label={`Restore “${title}”`} title='Restore'>
               <MdRestore aria-hidden />
             </button>
             <button type='button' className='tool' onClick={onRemove} aria-label={`Delete “${title}” for good`} title='Delete for good'>
@@ -47,7 +47,7 @@ const PostRow = ({ post, onCopy, onTrash, onRestore, onRemove }) => {
           </>
         ) : (
           <>
-            <button type='button' className='tool' onClick={onCopy} aria-label={`Duplicate “${title}”`} title='Duplicate'>
+            <button type='button' className='tool' disabled={busy} onClick={onCopy} aria-label={`Duplicate “${title}”`} title='Duplicate'>
               <MdContentCopy aria-hidden />
             </button>
             <button type='button' className='tool' onClick={onTrash} aria-label={`Move “${title}” to the trash`} title='Move to the trash'>
@@ -62,6 +62,7 @@ const PostRow = ({ post, onCopy, onTrash, onRestore, onRemove }) => {
 
 PostRow.propTypes = {
   post: PropTypes.object.isRequired,
+  busy: PropTypes.bool.isRequired,
   onCopy: PropTypes.func.isRequired,
   onTrash: PropTypes.func.isRequired,
   onRestore: PropTypes.func.isRequired,

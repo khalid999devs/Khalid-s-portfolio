@@ -22,9 +22,10 @@ const Question = ({ title, yes, danger = false, onYes, onClose, children }) => {
     <Dialog
       title={title}
       onClose={onClose}
+      busy={busy}
       actions={
         <>
-          <button type='button' className='btn' onClick={onClose}>Cancel</button>
+          <button type='button' className='btn' disabled={busy} onClick={onClose}>Cancel</button>
           <button type='button' className={`btn ${danger ? 'is-danger' : 'is-main'}`} disabled={busy} onClick={act}>
             {yes}
           </button>

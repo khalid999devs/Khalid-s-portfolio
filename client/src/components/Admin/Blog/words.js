@@ -14,15 +14,18 @@ export const factsOf = (doc) => {
     let opening = '';
     let pictures = 0;
     let withoutAlt = 0;
+    let unfinished = 0;
     doc.forEach((node) => {
       if (node.type.name === 'paragraph') opening += `${node.textContent} `;
     });
     doc.descendants((node) => {
-      if (node.type.name !== 'picture') return;
+      const { type, attrs } = node;
+      if ((type.name === 'video' && !attrs.id) || (type.name === 'button' && !(attrs.label.trim() && attrs.href))) unfinished += 1;
+      if (type.name !== 'picture') return;
       pictures += 1;
-      if (!node.attrs.alt.trim()) withoutAlt += 1;
+      if (!attrs.alt.trim()) withoutAlt += 1;
     });
-    known.set(doc, { words: wordsIn(text), first: (opening.replace(/\s+/g, ' ').trim() || text).slice(0, 180), pictures, withoutAlt });
+    known.set(doc, { words: wordsIn(text), first: (opening.replace(/\s+/g, ' ').trim() || text).slice(0, 180), pictures, withoutAlt, unfinished });
   }
   return known.get(doc);
 };

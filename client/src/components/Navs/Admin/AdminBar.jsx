@@ -14,9 +14,11 @@ const AdminBar = ({ title, loginState = false, searchTerm = '', onSearch }) => {
         </div>
         {!loginState && (
           <div className='flex items-center gap-32'>
-            <div className='hidden md:block'>
-              <Searchinput value={searchTerm} onChange={onSearch} />
-            </div>
+            {onSearch && (
+              <div className='hidden md:block'>
+                <Searchinput value={searchTerm} onChange={onSearch} />
+              </div>
+            )}
             <div className='flex items-center gap-3'>
               <NotificationBell />
               <Avatar />

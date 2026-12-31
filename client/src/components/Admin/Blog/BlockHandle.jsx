@@ -80,21 +80,24 @@ const BlockHandle = ({ editor, onMenu }) => {
       event.stopPropagation();
       setLine(gapAt(elementsOf(editor), event.clientY).y - page.getBoundingClientRect().top);
     };
-    const drop = (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      dropBlock(editor, moved, gapAt(elementsOf(editor), event.clientY).index);
-      editor.view.focus();
-    };
     const end = () => {
       page.removeEventListener('dragover', over, true);
       page.removeEventListener('drop', drop, true);
+      window.removeEventListener('dragend', end);
       setLine(null);
       setBlock(null);
     };
+    // The move takes the handle away, and then no "dragend" comes.
+    const drop = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      end();
+      dropBlock(editor, moved, gapAt(elementsOf(editor), event.clientY).index);
+      editor.view.focus();
+    };
     page.addEventListener('dragover', over, true);
     page.addEventListener('drop', drop, true);
-    window.addEventListener('dragend', end, { once: true });
+    window.addEventListener('dragend', end);
   };
 
   return (

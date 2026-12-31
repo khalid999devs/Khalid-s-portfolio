@@ -5,10 +5,11 @@ import { MdOutlineAddPhotoAlternate, MdOutlineDelete } from 'react-icons/md';
 import { reqFileWrapper } from '../../../../axios/requests';
 import Question from '../../Blog/Question';
 
-const Banner = ({ url, onAdd, onRemove }) => {
+const Banner = ({ url, onAdd, onRefused, onRemove }) => {
   const [removing, setRemoving] = useState(false);
   const { getRootProps, getInputProps, open, isDragActive } = useDropzone({
     onDropAccepted: (files) => onAdd('bannerImg', files),
+    onDropRejected: onRefused,
     accept: { 'image/*': ['.png', '.jpg', '.jpeg', '.webp'] },
     multiple: false,
     noClick: true,
@@ -62,6 +63,7 @@ const Banner = ({ url, onAdd, onRemove }) => {
 Banner.propTypes = {
   url: PropTypes.string,
   onAdd: PropTypes.func.isRequired,
+  onRefused: PropTypes.func.isRequired,
   onRemove: PropTypes.func.isRequired,
 };
 

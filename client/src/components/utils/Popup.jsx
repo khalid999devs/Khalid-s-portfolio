@@ -1,74 +1,29 @@
-import PrimaryButton from '../Buttons/PrimaryButton';
-import { loadingGif } from '../../assets';
+import { useEffect } from 'react';
 import PropTypes from 'prop-types';
 
-const Popup = ({
-  text,
-  classes,
-  textClasses,
-  type = '',
-  state,
-  setPopup,
-  closeText,
-  customButtons,
-  loading,
-  onClose,
-}) => {
-  // Close the alert manually
-  const closePop = () => {
-    setPopup((prev) => ({ ...prev, state: false }));
-    if (onClose) onClose();
-  };
+// Long enough to read, and what went wrong stays until it is closed.
+const SHOWN_FOR = 5000;
+const MARKS = { success: 'bg-[#7fc8a0]', error: 'bg-red-400', normal: 'bg-secondary-light' };
+
+/** How something went, in a line at the bottom of an admin page. */
+const Popup = ({ text, type = 'normal', state, setPopup, loading = false }) => {
+  useEffect(() => {
+    if (!state || loading || type === 'error') return undefined;
+    const timer = setTimeout(() => setPopup((now) => ({ ...now, state: false })), SHOWN_FOR);
+    return () => clearTimeout(timer);
+  }, [state, loading, type, text, setPopup]);
 
   return (
-    <div
-      role={type === 'error' ? 'alert' : 'status'}
-      className={`p-4 px-5 flex flex-col items-center transition-[opacity,scale,visibility] duration-200 ${
-        state ? '' : 'invisible scale-0 opacity-0'
-      } justify-between gap-4 min-h-50 max-w-[min(25rem,calc(100vw-2rem))] w-full ${
-        type === 'success'
-          ? 'bg-green-600'
-          : type === 'error'
-          ? 'bg-red-700'
-          : type === 'warning'
-          ? 'bg-orange-500'
-          : type === 'normal'
-          ? 'bg-secondary-main'
-          : 'bg-text-main'
-      } shadow-lg rounded-xl fixed top-[50%] z-50 left-[50%] ${classes}`}
-      style={{ translate: '-50% -50%' }}
-    >
-      <p
-        className={`w-full max-h-[60vh] overflow-y-auto wrap-anywhere text-lg p-2 text-left ${
-          type === 'warning'
-            ? 'text-text-main'
-            : type === 'normal'
-            ? 'text-tertiary-main'
-            : 'text-primary-main'
-        } ${textClasses}`}
-      >
-        {text || 'Pop up text'}
-      </p>
-
-      {loading ? (
-        <div className='w-full grow flex items-start justify-center'>
-          <img
-            src={loadingGif}
-            className='w-25 h-25'
-            alt='loading img'
-          />
-        </div>
-      ) : (
-        <div className='flex items-center justify-center gap-3 mb-3 w-full'>
-          <PrimaryButton
-            onClick={closePop}
-            text={closeText || 'Ok'}
-            classes={
-              'bg-onPrimary-main text-body-main py-2! border-secondary-main!'
-            }
-            textClasses={'text-xs!'}
-          />
-          {customButtons}
+    <div role='status' className='pointer-events-none fixed inset-x-4 bottom-5 z-50 flex justify-center'>
+      {state && (
+        <div className='pointer-events-auto flex max-w-xl items-center gap-4 rounded-lg border border-secondary-main bg-[#1b1b1d] py-2.5 pr-2.5 pl-4 text-sm box-big-shadow'>
+          <span aria-hidden='true' className={`size-1.75 shrink-0 ${MARKS[type]} ${loading ? 'animate-pulse' : ''}`} />
+          <p className='max-h-[40vh] min-w-0 overflow-y-auto py-1.5 wrap-anywhere'>{text}</p>
+          {!loading && (
+            <button type='button' className='btn is-small' onClick={() => setPopup((now) => ({ ...now, state: false }))}>
+              Close
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -77,16 +32,10 @@ const Popup = ({
 
 Popup.propTypes = {
   text: PropTypes.string,
-  icon: PropTypes.elementType,
-  classes: PropTypes.string,
-  textClasses: PropTypes.string,
-  type: PropTypes.string,
+  type: PropTypes.oneOf(['normal', 'success', 'error']),
   state: PropTypes.bool,
-  setPopup: PropTypes.func,
-  closeText: PropTypes.string,
-  customButtons: PropTypes.array,
+  setPopup: PropTypes.func.isRequired,
   loading: PropTypes.bool,
-  onClose: PropTypes.func,
 };
 
 export default Popup;

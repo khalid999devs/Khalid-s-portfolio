@@ -48,9 +48,8 @@ export const reqs = {
   DELETE_RESUME: '/api/settings/resume', //delete, admin
 
   //projects
-  GET_PROJECT: '/api/projects', //post
+  GET_PROJECT: '/api/projects', //get, post on older servers
   CREATE_PROJECT: '/api/projects/create', //post
-  UPDATE_PROJECT_CONTENT: '/api/projects/update-content', //put
   EDIT_PROJECT_INFOS: '/api/projects/edit-infos', //patch
   EDIT_PROJECT_CONTENTS: '/api/projects/edit-contents', //patch
   DELETE_PROJECT_CONTENTS: '/api/projects/delete-contents', //patch

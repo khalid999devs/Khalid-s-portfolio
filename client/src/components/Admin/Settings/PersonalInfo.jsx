@@ -133,7 +133,11 @@ const PersonalInfo = ({ setPopup, hold, searchTerm = '' }) => {
     setBusy(true);
     try {
       if (isFresh) {
-        await axios.post(reqs.ABOUT_ENTRIES, { section: draft.section, ...sent });
+        const { data } = await axios.post(reqs.ABOUT_ENTRIES, { section: draft.section, ...sent });
+        const { id } = data.result;
+        setGrouped((all) => ({ ...all, [draft.section]: [data.result, ...all[draft.section].filter((entry) => entry.id !== id)] }));
+        // Typed while it was on its way.
+        setEdits((all) => ({ ...all, [id]: settled(all[draft.id] || {}, draft) }));
         drop(draft);
       } else {
         const { data } = await axios.patch(`${reqs.ABOUT_ENTRIES}/${draft.id}`, sent);
@@ -196,7 +200,7 @@ const PersonalInfo = ({ setPopup, hold, searchTerm = '' }) => {
   };
 
   const matches = (entry) => {
-    if (isUnsaved(entry)) return true;
+    if (isUnsaved(entry) || entry.id === fresh[entry.section]?.id) return true;
     if (!searchTerm || !searchTerm.trim()) return true;
     const needle = searchTerm.trim().toLowerCase();
     return [entry.title, entry.subtitle, entry.period]

@@ -30,10 +30,10 @@ export const listCategories = () => call('post', reqs.GET_PROJECT, { mode: 'cat'
 export const createProject = (data) => call('post', reqs.CREATE_PROJECT, data);
 export const editProject = (id, data) => call('patch', `${reqs.EDIT_PROJECT_INFOS}/${id}`, data);
 
-export const uploadProjectMedia = (id, list, files) => {
+export const uploadProjectMedia = (id, list, file) => {
   const data = new FormData();
   data.append('mode', list);
-  files.forEach((file) => data.append(list, file));
+  data.append(list, file);
   return call('patch', `${reqs.EDIT_PROJECT_CONTENTS}/${id}`, data);
 };
 

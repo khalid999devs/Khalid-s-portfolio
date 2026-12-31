@@ -1,3 +1,4 @@
+import { essence } from './copies.js';
 import { stateOf } from './when.js';
 
 // One post while it is being written: what is typed, what the server has, and
@@ -16,6 +17,9 @@ const LONGEST_WAIT = 12000;
 const COPY_PAUSE = 600;
 const RETRIES = [4000, 8000, 15000, 30000];
 
+// Saves that got no answer may have arrived all the same.
+const COMPARED = [...TYPED, 'cover'];
+
 const same = (a, b) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const fieldsOf = (post) => Object.fromEntries(FIELDS.map((field) => [field, post[field]]));
 
@@ -30,7 +34,11 @@ export const createPostSession = ({ post: opened, save, load, copies, now = Date
   let readBody = null;
   let bodyIsStale = false;
   let sending = null;
-  let failed = null;
+  let failed = false;
+  let closed = false;
+  // What came back from an older version, until something is typed.
+  let taken = null;
+  let unanswered = [];
   let tries = 0;
   let firstChange = 0;
   const timers = {};
@@ -55,7 +63,9 @@ export const createPostSession = ({ post: opened, save, load, copies, now = Date
     listeners.forEach((listener) => listener());
   };
 
+  // An answer can arrive after the page was left. It starts nothing any more.
   const later = (name, wait, work) => {
+    if (closed) return;
     clearTimeout(timers[name]);
     timers[name] = setTimeout(work, wait);
   };
@@ -66,6 +76,8 @@ export const createPostSession = ({ post: opened, save, load, copies, now = Date
     bodyIsStale = false;
     fields = { ...fields, body: tidy(readBody()) };
   };
+
+  const isTaken = () => taken !== null && fields.title === taken.title && essence(fields.body) === essence(taken.body);
 
   const keepCopy = () => {
     stop('copy');
@@ -89,16 +101,17 @@ export const createPostSession = ({ post: opened, save, load, copies, now = Date
     later('save', Math.min(PAUSE, left), () => send().catch(() => {}));
   };
 
-  // `failed` is what to do again once the reason is gone.
+  // `failed`: the text goes out again once the reason is gone. What a button
+  // did is asked for again, and a published post keeps its changes until then.
   const report = (error, extra) => {
-    failed = { extra };
+    failed = !extra || !isLive();
     if (error.status === 403 || error.status === 401) return { phase: 'signedOut', message: '' };
     if (error.status === 409) return { phase: 'conflict', message: '' };
     if (error.status && error.status < 500 && error.status !== 429) {
       return { phase: 'error', message: error.message };
     }
-    // Only a draft tries again by itself, publishing is a decision.
-    if (!extra && saves()) {
+    if (extra && (isLive() || !isDirty())) return { phase: 'idle', message: '' };
+    if (saves()) {
       later('save', RETRIES[Math.min(tries, RETRIES.length - 1)], () => send().catch(() => {}));
       tries += 1;
     }
@@ -120,7 +133,20 @@ export const createPostSession = ({ post: opened, save, load, copies, now = Date
     }
   };
 
+  /** The version on the server, if it is one this page sent without hearing back. */
+  const ownVersion = async () => {
+    if (unanswered.length === 0) return false;
+    const latest = await load(post.id);
+    const sent = unanswered.find(({ fields: mine, changes }) =>
+      COMPARED.every((field) => essence(latest[field]) === essence((field in changes ? mine : base)[field]))
+    );
+    unanswered = [];
+    if (sent) accept(latest, sent);
+    return Boolean(sent);
+  };
+
   const transmit = async (extra, only) => {
+    const before = { phase: state.phase, message: state.message };
     stop('save');
     pull();
     const names = only ? [] : changed(isLive() || Boolean(extra?.status));
@@ -135,13 +161,16 @@ export const createPostSession = ({ post: opened, save, load, copies, now = Date
     try {
       accept(await save(post.id, { ...changes, ...extra, updatedAt: post.updatedAt }), sent);
     } catch (error) {
-      if (only) show({ phase: 'idle' });
-      else show(report(error, extra));
+      if (!error.status || error.status >= 500) unanswered.push(sent);
+      if (error.status === 409 && (await ownVersion().catch(() => false))) return transmit(extra, only);
+      show(only ? before : report(error, extra));
       keepCopy();
+      if (only && isDirty()) wait();
       throw error;
     }
 
-    failed = null;
+    failed = false;
+    unanswered = [];
     tries = 0;
     firstChange = 0;
     show({ phase: 'idle', message: '', savedAt: now() });
@@ -169,7 +198,7 @@ export const createPostSession = ({ post: opened, save, load, copies, now = Date
     );
     post = latest;
     base = theirs;
-    failed = null;
+    failed = false;
   };
 
   state = {
@@ -236,11 +265,11 @@ export const createPostSession = ({ post: opened, save, load, copies, now = Date
       await send({ slug }, true);
     },
 
-    /** Again what failed, for example after signing in. */
+    /** Sends the text that did not get through, for example after signing in. */
     retry: () => {
-      if (!failed) return Promise.resolve(post);
+      const again = failed;
       show({ phase: 'idle', message: '' });
-      return send(failed.extra);
+      return again ? send() : Promise.resolve(post);
     },
 
     keepMine: async () => {
@@ -264,19 +293,20 @@ export const createPostSession = ({ post: opened, save, load, copies, now = Date
     restoreCopy: () => {
       const { offered } = state;
       if (!offered) return;
+      pull();
+      const unsent = isDirty() && !isTaken() ? copies.setAside(fields, now()) : null;
       copies.remove(offered);
       fields = { ...fields, ...offered.fields, ...(isLive() ? {} : { slug: fields.slug }) };
-      bodyIsStale = false;
-      show({ offered: null, bodyVersion: state.bodyVersion + 1 });
+      show({ offered: unsent, bodyVersion: state.bodyVersion + 1 });
       wait();
     },
 
     /** An older text comes back. The one that was here is offered as a copy. */
     takeVersion: ({ title, body }) => {
       pull();
-      const offered = copies.setAside(fields, now());
+      const offered = (isTaken() && state.offered) || copies.setAside(fields, now());
       fields = { ...fields, title, body };
-      bodyIsStale = false;
+      taken = { title, body };
       show({ offered, bodyVersion: state.bodyVersion + 1 });
       wait();
     },
@@ -299,6 +329,7 @@ export const createPostSession = ({ post: opened, save, load, copies, now = Date
 
     dispose: () => {
       if (isDirty()) keepCopy();
+      closed = true;
       stop('save', 'copy');
       listeners.clear();
     },

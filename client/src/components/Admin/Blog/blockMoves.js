@@ -231,11 +231,20 @@ export const turnInto = (editor, to) => {
 /** A new line below the whole block, the way out of a table, a list or a box. */
 export const leaveBlock = (editor) => {
   const { state, view } = editor;
-  const { $to } = state.selection;
-  if ($to.depth < 1) return false;
-  const after = $to.after(1);
+  const { $to, to } = state.selection;
+  // A selected card or line is no text, so the cursor stands beside it.
+  const after = $to.depth ? $to.after(1) : to;
   view.dispatch(state.tr.insert(after, state.schema.nodes.paragraph.create()));
   return land(editor, after + 1, 1);
+};
+
+/** For the last field of a card: Enter goes on in the text below it. */
+export const enterLeaves = (editor, getPos) => (event) => {
+  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+  event.preventDefault();
+  editor.commands.setNodeSelection(getPos());
+  leaveBlock(editor);
+  editor.view.focus();
 };
 
 /** Puts pictures behind the one with the cursor. False when it is in no row of pictures. */

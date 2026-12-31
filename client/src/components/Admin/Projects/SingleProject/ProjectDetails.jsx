@@ -21,6 +21,7 @@ import MediaList from '../ProjectContents/MediaList';
 import { useLocation, useNavigate } from 'react-router-dom';
 import useEdits from '../../../../hooks/useEdits';
 import { useHold, useLeaveGuard } from '../../../../hooks/useLeaveGuard';
+import { createOrders, inOrder, uploadEach } from '../../../../utils/lists';
 import PropTypes from 'prop-types';
 
 const EMPTY = {
@@ -38,7 +39,7 @@ const EMPTY = {
   codeLink: '',
   links: [],
 };
-const PARTS = ['text', 'videos', 'thumbnailContents', 'sliderContents'];
+const PARTS = ['text', 'busy', 'videos', 'thumbnailContents', 'sliderContents'];
 
 const ProjectDetails = ({ mode = 'create', projectId }) => {
   const location = useLocation();
@@ -58,6 +59,8 @@ const ProjectDetails = ({ mode = 'create', projectId }) => {
   const { value: shown, unsaved, edit, settle } = useEdits(projectData);
   const hold = useLeaveGuard();
   useHold(hold, 'text', unsaved);
+  useHold(hold, 'busy', busy);
+  const [sendOrder] = useState(() => createOrders((list, order) => orderProjectMedia(projectId, list, order)));
 
   const load = useCallback(
     () =>
@@ -130,23 +133,31 @@ const ProjectDetails = ({ mode = 'create', projectId }) => {
   };
 
   const media = {
+    /** Resolves to the files that did not get through. */
     onAdd: async (list, files) => {
-      const answer = await run('Uploading...', () => uploadProjectMedia(id, list, files));
-      if (!answer) return false;
-      const { bannerImg, videos, sliderContents, thumbnailContents } = answer.result;
-      setProjectData((project) => ({ ...project, bannerImg, videos, sliderContents, thumbnailContents }));
-      return true;
+      let left = files;
+      await run('Uploading...', async () => {
+        const done = await uploadEach(files, async (file, at) => {
+          if (files.length > 1) say(`Uploading ${at + 1} of ${files.length}`, 'normal');
+          const { result } = await uploadProjectMedia(id, list, file);
+          setProjectData((project) => ({ ...project, [list]: result[list] }));
+        });
+        left = done.left;
+        if (done.wrong) throw done.wrong;
+        return { msg: files.length > 1 ? `Added ${files.length} files.` : 'Added.' };
+      });
+      return left;
     },
+    onRefused: (refused) =>
+      say(`Not usable here: ${refused.map(({ file }) => file.name).join(', ')}.${refused.length > 1 && refused[0].errors[0]?.code === 'too-many-files' ? ' Choose one.' : ''}`, 'error'),
     onOrder: async (list, order) => {
-      const was = projectData[list];
-      setProjectData((project) => ({
-        ...project,
-        [list]: order.map((itemId) => was.find((item) => item.id === itemId)),
-      }));
+      const before = projectData[list].map((item) => item.id);
+      const arrange = (ids) => setProjectData((project) => ({ ...project, [list]: inOrder(project[list], ids) }));
+      arrange(order);
       try {
-        await orderProjectMedia(id, list, order);
+        await sendOrder(list, order, before);
       } catch (error) {
-        setProjectData((project) => ({ ...project, [list]: was }));
+        arrange(error.saved);
         say(`The new order was not saved. ${error.message}`, 'error');
       }
     },

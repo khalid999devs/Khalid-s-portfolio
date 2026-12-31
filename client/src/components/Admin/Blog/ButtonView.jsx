@@ -2,14 +2,16 @@ import { useEffect, useId, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { NodeViewWrapper } from '@tiptap/react';
 import { MdDeleteOutline, MdOutlineSmartButton } from 'react-icons/md';
+import { enterLeaves } from './blockMoves';
 import { linkFrom } from './links';
 
 const LABEL_LENGTH = 80;
 
-const ButtonView = ({ node, editor, selected, updateAttributes, deleteNode }) => {
+const ButtonView = ({ node, editor, getPos, selected, updateAttributes, deleteNode }) => {
   const { label, href } = node.attrs;
   const [typed, setTyped] = useState(href.replace(/^mailto:/, ''));
   const labelRef = useRef(null);
+  const linkRef = useRef(null);
   const labelId = useId();
   const linkId = useId();
   const wrong = Boolean(typed.trim()) && !linkFrom(typed);
@@ -38,12 +40,18 @@ const ButtonView = ({ node, editor, selected, updateAttributes, deleteNode }) =>
           maxLength={LABEL_LENGTH}
           readOnly={!editor.isEditable}
           placeholder='See the project'
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            linkRef.current.focus();
+          }}
           onChange={(event) => updateAttributes({ label: event.target.value })}
         />
       </div>
       <div className='field'>
         <label htmlFor={linkId}>Where it goes</label>
         <input
+          ref={linkRef}
           id={linkId}
           type='text'
           inputMode='url'
@@ -55,6 +63,7 @@ const ButtonView = ({ node, editor, selected, updateAttributes, deleteNode }) =>
           placeholder='https://'
           aria-invalid={wrong}
           aria-describedby={wrong ? `${linkId}-wrong` : undefined}
+          onKeyDown={enterLeaves(editor, getPos)}
           onChange={(event) => {
             setTyped(event.target.value);
             updateAttributes({ href: linkFrom(event.target.value) ?? '' });
@@ -62,7 +71,7 @@ const ButtonView = ({ node, editor, selected, updateAttributes, deleteNode }) =>
         />
         {wrong && <p id={`${linkId}-wrong`} role='alert' className='field-wrong'>This is not a link.</p>}
       </div>
-      {!(label.trim() && href) && <p className='field-note'>It shows on the page once it has words and a link.</p>}
+      {!(label.trim() && href) && <p className='field-note'>It is kept once it has words and a link.</p>}
     </NodeViewWrapper>
   );
 };
@@ -70,6 +79,7 @@ const ButtonView = ({ node, editor, selected, updateAttributes, deleteNode }) =>
 ButtonView.propTypes = {
   node: PropTypes.object.isRequired,
   editor: PropTypes.object.isRequired,
+  getPos: PropTypes.func.isRequired,
   selected: PropTypes.bool,
   updateAttributes: PropTypes.func.isRequired,
   deleteNode: PropTypes.func.isRequired,

@@ -1,37 +1,24 @@
 import { MdNotificationsNone } from 'react-icons/md';
 import PropTypes from 'prop-types';
 
-const IconButton = ({ classes, onClick, Icon = MdNotificationsNone, label }) => {
-  return (
-    <div
-      role='button'
-      tabIndex={0}
-      aria-label={label}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onClick?.(e);
-        }
-      }}
-      className={
-        'w-8.25 h-7.75 flex items-center justify-center cursor-pointer text-secondary-light text-xl border-secondary-light border rounded-[10px] hover:bg-secondary-light transition-all duration-300 hover:text-body-main group ' +
-        classes
-      }
-      onClick={onClick}
-    >
-      {
-        <Icon className='group-hover:text-body-main group-hover:transition-all group-hover:duration-300' />
-      }
-    </div>
-  );
-};
-
+/** The bell in the top bar of the admin panel. */
+const IconButton = ({ onClick, label, expanded }) => (
+  <button
+    type='button'
+    aria-label={label}
+    aria-expanded={expanded}
+    title={label}
+    className='relative flex h-7.75 w-8.25 cursor-pointer items-center justify-center rounded-[10px] border border-secondary-light text-xl text-secondary-light transition-colors duration-300 before:absolute before:-inset-1.5 hover:bg-secondary-light hover:text-body-main'
+    onClick={onClick}
+  >
+    <MdNotificationsNone aria-hidden='true' />
+  </button>
+);
 
 IconButton.propTypes = {
-  classes: PropTypes.string,
-  onClick: PropTypes.func,
-  Icon: PropTypes.elementType,
-  label: PropTypes.string,
+  onClick: PropTypes.func.isRequired,
+  label: PropTypes.string.isRequired,
+  expanded: PropTypes.bool.isRequired,
 };
 
 export default IconButton;

@@ -20,7 +20,7 @@ const whenLine = ({ state, publishedAt }) => {
 };
 
 /** Everything about the post that is not its text. */
-const Details = ({ session, now, facts, knownTags, overlay, onClose, onAsk }) => {
+const Details = ({ session, now, facts, knownTags, cover, overlay, onClose, onAsk }) => {
   const { post, fields, state, live } = now;
   const closeRef = useRef(null);
   const summaryId = useId();
@@ -113,7 +113,7 @@ const Details = ({ session, now, facts, knownTags, overlay, onClose, onAsk }) =>
 
       <section>
         <p className='field-name'>Cover</p>
-        <Cover postId={post.id} cover={fields.cover} alt={fields.coverAlt} onChange={session.change} />
+        <Cover upload={cover} cover={fields.cover} alt={fields.coverAlt} onChange={session.change} />
       </section>
 
       <section>
@@ -177,6 +177,7 @@ Details.propTypes = {
   now: PropTypes.object.isRequired,
   facts: PropTypes.object.isRequired,
   knownTags: PropTypes.arrayOf(PropTypes.string).isRequired,
+  cover: PropTypes.object.isRequired,
   overlay: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   onAsk: PropTypes.func.isRequired,

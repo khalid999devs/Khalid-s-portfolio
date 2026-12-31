@@ -92,14 +92,17 @@ const NotificationBell = () => {
   const [open, setOpen] = useState(false);
   // The first check starts with the component.
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const panelRef = useRef(null);
   const buttonRef = useRef(null);
 
   const fetchItems = useCallback(
-    () =>
+    // Quiet: nobody asked for a check that runs by itself, so it asks for no sign-in.
+    (quiet) =>
       axios
-        .get(reqs.GET_NOTIFICATIONS, { withCredentials: true })
+        .get(reqs.GET_NOTIFICATIONS, { quiet })
         .then(({ data }) => {
+          setFailed(false);
           const fresh = data.result || [];
           setItems(fresh);
 
@@ -113,27 +116,24 @@ const NotificationBell = () => {
             return pruned;
           });
         })
-        .catch(() => {
-          // Signed out, or the API is down. The panel simply has nothing to
-          // show; an error toast from a background poll would be noise.
-        })
+        .catch(() => setFailed(true))
         .finally(() => setLoading(false)),
     []
   );
 
-  const load = useCallback(() => {
+  const load = () => {
     setLoading(true);
-    return fetchItems();
-  }, [fetchItems]);
+    fetchItems(false);
+  };
 
   useEffect(() => {
-    fetchItems();
+    fetchItems(true);
     // Slow poll. These conditions change on the scale of deploys and config
     // edits, not seconds, and a tight interval would mean a database round trip
     // every few seconds for the life of the tab.
-    const id = setInterval(load, 5 * 60 * 1000);
+    const id = setInterval(() => fetchItems(true), 5 * 60 * 1000);
     return () => clearInterval(id);
-  }, [fetchItems, load]);
+  }, [fetchItems]);
 
   // Close on an outside click or Escape, the two things people expect from a
   // popover and notice immediately when missing.
@@ -183,14 +183,10 @@ const NotificationBell = () => {
 
   return (
     <div className='relative'>
-      {/*
-        The existing IconButton, unchanged. Only the badge and the ref wrapper
-        are new: the bell already looked right, and restyling it made the header
-        inconsistent with every other control up there.
-      */}
       <div ref={buttonRef} className='relative'>
         <IconButton
-          label={unread > 0 ? `${unread} alerts need attention` : 'Notifications'}
+          expanded={open}
+          label={unread > 0 ? `${unread} ${unread === 1 ? 'alert needs' : 'alerts need'} attention` : 'Alerts'}
           onClick={() => {
             setOpen((v) => !v);
             if (!open) load();
@@ -214,7 +210,7 @@ const NotificationBell = () => {
             <div className='flex items-baseline gap-2.5'>
               <h3 className='text-sm'>Needs attention</h3>
               <span className='text-secondary-light text-[11px] text-montreal-mono'>
-                {items.length === 0 ? 'all clear' : `${items.length} item${items.length === 1 ? '' : 's'}`}
+                {failed ? 'not checked' : items.length === 0 ? 'all clear' : `${items.length} item${items.length === 1 ? '' : 's'}`}
               </span>
             </div>
             <div className='flex items-center gap-1'>
@@ -239,7 +235,12 @@ const NotificationBell = () => {
             </div>
           </div>
 
-          {items.length === 0 ? (
+          {failed && (
+            <p role='status' className='px-5 py-4 text-sm text-orange-300'>
+              This could not be checked just now.{items.length > 0 && ' The list is from before.'}
+            </p>
+          )}
+          {failed && items.length === 0 ? null : items.length === 0 ? (
             <div className='grid place-items-center gap-2 px-5 py-10 text-center'>
               <MdCheckCircleOutline className='text-2xl text-green-500' />
               <p className='text-sm'>Nothing needs your attention.</p>

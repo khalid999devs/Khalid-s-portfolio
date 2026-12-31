@@ -24,6 +24,8 @@ const ResumeManager = ({ settings, onChange, setPopup }) => {
   const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(false);
+  // A file that would take the place of the published one.
+  const [replacing, setReplacing] = useState(null);
   const [dragging, setDragging] = useState(false);
 
   const href = resumeUrl(settings);
@@ -31,8 +33,10 @@ const ResumeManager = ({ settings, onChange, setPopup }) => {
 
   const report = (text, type) => setPopup({ text, type, state: true });
 
-  const submit = async (file) => {
-    if (!file) return;
+  const choose = (file) => {
+    // The same file can be chosen again.
+    inputRef.current.value = '';
+    if (!file || busy) return;
 
     if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
       report('The resume has to be a PDF file.', 'error');
@@ -42,7 +46,11 @@ const ResumeManager = ({ settings, onChange, setPopup }) => {
       report('That PDF is larger than the 10 MB limit.', 'error');
       return;
     }
+    if (href) setReplacing(file);
+    else send(file);
+  };
 
+  const send = async (file) => {
     setBusy(true);
     report('Uploading resume...', 'normal');
     try {
@@ -56,9 +64,6 @@ const ResumeManager = ({ settings, onChange, setPopup }) => {
       report(wordsFor(error), 'error');
     } finally {
       setBusy(false);
-      // Clearing the input means selecting the same file twice still fires
-      // onChange, which it otherwise would not.
-      if (inputRef.current) inputRef.current.value = '';
     }
   };
 
@@ -78,7 +83,7 @@ const ResumeManager = ({ settings, onChange, setPopup }) => {
         <h1 className='text-md'>Resume</h1>
         <p className='text-secondary-light text-sm'>
           A single PDF, shown by the “My Resume” button and served by the
-          download link. Replacing it here takes effect immediately.
+          download link. A new one is on the site at once.
         </p>
       </div>
 
@@ -123,7 +128,7 @@ const ResumeManager = ({ settings, onChange, setPopup }) => {
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          submit(e.dataTransfer.files?.[0]);
+          choose(e.dataTransfer.files?.[0]);
         }}
         onClick={() => !busy && inputRef.current?.click()}
         className={`grid place-items-center gap-2 py-8 px-4 rounded-lg border border-dashed cursor-pointer transition-all duration-300 ${
@@ -144,7 +149,7 @@ const ResumeManager = ({ settings, onChange, setPopup }) => {
           type='file'
           accept='application/pdf,.pdf'
           className='hidden'
-          onChange={(e) => submit(e.target.files?.[0])}
+          onChange={(e) => choose(e.target.files?.[0])}
         />
       </div>
 
@@ -155,6 +160,21 @@ const ResumeManager = ({ settings, onChange, setPopup }) => {
         />
       </div>
 
+      {replacing && (
+        <Question
+          title='Replace the resume?'
+          yes='Replace'
+          onYes={async () => {
+            setReplacing(null);
+            await send(replacing);
+          }}
+          onClose={() => setReplacing(null)}
+        >
+          <p className='wrap-anywhere'>
+            “{replacing.name}” takes the place of “{currentName || 'resume.pdf'}”, which is deleted. The site shows the new one at once.
+          </p>
+        </Question>
+      )}
       {removing && (
         <Question title='Remove the resume?' yes='Remove' danger onYes={remove} onClose={() => setRemoving(false)}>
           <p>The file is deleted, and the resume button disappears from the site until you upload another one.</p>

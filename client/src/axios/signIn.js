@@ -7,21 +7,37 @@ const LATER = 'You are signed out. Sign in and try again.';
 
 let ask = null;
 let waiting = null;
+let giveUp = null;
+const listeners = new Set();
 
 /** `open` shows the sign-in and resolves to true once it worked. Returns the way to take it back. */
 export const onSignedOut = (open) => {
   ask = open;
   return () => {
     ask = null;
+    // A question that is still open has nobody left to answer it.
+    giveUp?.();
   };
+};
+
+/** For what waits without a request of its own. Returns the way to stop listening. */
+export const onSignedIn = (listener) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 };
 
 export const isDenied = (error) => DENIED.includes(error.response?.status);
 
 // Several requests can be refused at once. They wait for the same sign-in.
 const signIn = () => {
-  waiting ??= (ask ? ask() : Promise.resolve(false)).finally(() => {
+  waiting ??= new Promise((done) => {
+    giveUp = () => done(false);
+    if (ask) ask().then(done);
+    else giveUp();
+  }).then((worked) => {
     waiting = null;
+    if (worked) listeners.forEach((listener) => listener());
+    return worked;
   });
   return waiting;
 };

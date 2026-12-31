@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { Link, useBlocker, useNavigate } from 'react-router-dom';
 import { EditorContent, useEditorState } from '@tiptap/react';
 import { MdArrowBack, MdOpenInNew, MdOutlineVisibility, MdTune } from 'react-icons/md';
+import { onSignedIn } from '../../../axios/signIn';
 import { copyPost, readPost, savePost } from '../../../axios/posts';
 import BlockHandle from './BlockHandle';
 import BlockMenu from './BlockMenu';
@@ -20,6 +21,7 @@ import State from './State';
 import Toolbar from './Toolbar';
 import { uploads } from './uploads';
 import Versions from './Versions';
+import { useCover } from './useCover';
 import { landIn, usePostEditor } from './usePostEditor';
 import { isAhead, timeOf } from './when';
 import { factsOf, readingLine } from './words';
@@ -31,12 +33,16 @@ const watchWidth = (listener) => {
   return () => query.removeEventListener('change', listener);
 };
 
-const NOTHING = { words: 0, first: '', pictures: 0, withoutAlt: 0 };
+// A save that takes longer than this no longer holds somebody who wants to leave.
+const PATIENCE = 8000;
+
+const NOTHING = { words: 0, first: '', pictures: 0, withoutAlt: 0, unfinished: 0 };
 
 const openSession = (post) =>
   createPostSession({
     post,
-    save: savePost,
+    // Quiet: this page has its own way to say that the session ended.
+    save: (id, fields) => savePost(id, fields, { quiet: true }),
     load: readPost,
     copies: createCopies(window.localStorage, post.id, Math.random().toString(36).slice(2)),
   });
@@ -44,7 +50,7 @@ const openSession = (post) =>
 const saveLine = ({ phase, dirty, live, savedAt, state }) => {
   if (state === 'trash') return '';
   if (phase === 'saving') return live ? 'Sending' : 'Saving';
-  if (phase === 'offline') return live ? 'Not sent' : 'No connection, trying again';
+  if (phase === 'offline') return live ? 'Not sent' : 'Not saved, trying again';
   if (phase === 'signedOut' || phase === 'conflict' || phase === 'error') return 'Not saved';
   if (dirty) return live ? 'Changes not sent' : 'Not saved yet';
   if (savedAt) return `${live ? 'Updated' : 'Saved'} ${timeOf(savedAt)}`;
@@ -58,6 +64,8 @@ const Writer = ({ post: opened, knownTags }) => {
   const now = useSyncExternalStore(session.subscribe, session.get);
   const { fields, post, state, live, dirty, phase } = now;
   const sum = useSyncExternalStore(uploads.subscribe, uploads.sum);
+  const cover = useCover(post.id, session.change);
+  const going = sum.going + Number(cover.busy);
   const wide = useSyncExternalStore(watchWidth, () => window.matchMedia(WIDE).matches);
 
   const [linking, setLinking] = useState(false);
@@ -97,18 +105,26 @@ const Writer = ({ post: opened, knownTags }) => {
     editor?.setEditable(editable, false);
   }, [editor, editable]);
 
-  const unsafe = dirty || sum.going > 0;
+  const unsafe = dirty || going > 0 || sum.failed > 0;
   const blocker = useBlocker(unsafe);
   const leaves = blocker.state === 'blocked';
   // A draft is saved on the way out. Only what cannot be saved needs a question.
-  const savesItself = leaves && !live && sum.going === 0 && !stuck;
+  const savesItself = leaves && !live && going === 0 && sum.failed === 0 && !(stuck && dirty);
 
   useEffect(() => {
-    if (!savesItself) return;
-    session.save().then(
-      () => blocker.proceed(),
-      () => setStuck(true)
-    );
+    if (!savesItself) return undefined;
+    let over = false;
+    const giveUp = () => {
+      if (!over) setStuck(true);
+    };
+    const timer = setTimeout(giveUp, PATIENCE);
+    session.save().then(() => {
+      if (!over) blocker.proceed();
+    }, giveUp);
+    return () => {
+      over = true;
+      clearTimeout(timer);
+    };
   }, [savesItself, session, blocker]);
 
   useEffect(() => {
@@ -143,6 +159,14 @@ const Writer = ({ post: opened, knownTags }) => {
     };
   }, [session]);
 
+  useEffect(
+    () =>
+      onSignedIn(() => {
+        if (session.get().phase === 'signedOut') session.retry().catch(() => {});
+      }),
+    [session]
+  );
+
   // Saving by hand, out of habit.
   useEffect(() => {
     const save = (event) => {
@@ -165,17 +189,21 @@ const Writer = ({ post: opened, knownTags }) => {
     await session.act(changes);
     then();
   };
-  const waiting = sum.going > 0;
+  const waiting = going > 0;
   const primary = () => {
-    if (state === 'trash') return { label: 'Restore', act: () => session.act({ status: 'draft' }).catch(() => {}) };
+    if (state === 'trash') return { label: 'Restore', act: () => session.act({ status: 'draft' }).catch((error) => setProblem(error.message)) };
     if (live) return { label: 'Update', off: !dirty || waiting, act: () => session.save().catch(() => {}) };
     const label = isAhead(fields.publishedAt) ? 'Schedule' : 'Publish';
     return { label, off: waiting, act: () => setAsked('publish') };
   };
   const main = primary();
   const overlay = details && !wide;
+  const lost = dirty && (live || stuck);
+  let leavingTitle = 'Leave without the missing pictures?';
+  if (waiting) leavingTitle = 'Pictures are still uploading';
+  else if (lost) leavingTitle = live ? 'These changes are not on the site yet' : 'The last changes could not be saved';
 
-  const line = waiting ? `Uploading ${sum.going}` : saveLine(now);
+  const line = waiting ? `Uploading ${going}` : saveLine(now);
 
   return (
     <div className='write'>
@@ -219,7 +247,7 @@ const Writer = ({ post: opened, knownTags }) => {
               <span>Details</span>
             </button>
           )}
-          <button type='button' className='btn is-main' disabled={main.off || (live && phase === 'saving')} onClick={main.act}>
+          <button type='button' className='btn is-main' disabled={main.off || (state !== 'draft' && phase === 'saving')} onClick={main.act}>
             {main.label}
           </button>
         </div>
@@ -230,8 +258,12 @@ const Writer = ({ post: opened, knownTags }) => {
           <Notices
             session={session}
             now={now}
-            problem={problem}
-            onProblemSeen={() => setProblem('')}
+            // The details say it themselves while they are open.
+            problem={problem || (details ? '' : cover.wrong)}
+            onProblemSeen={() => {
+              setProblem('');
+              cover.forget();
+            }}
             onSignIn={() => setAsked('signIn')}
           />
           <div className='write-title' data-text={`${fields.title} `}>
@@ -290,6 +322,7 @@ const Writer = ({ post: opened, knownTags }) => {
             now={now}
             facts={facts}
             knownTags={knownTags}
+            cover={cover}
             overlay={overlay}
             onClose={() => setChosen(false)}
             onAsk={setAsked}
@@ -298,7 +331,7 @@ const Writer = ({ post: opened, knownTags }) => {
       </div>
 
       {asked === 'publish' && (
-        <PublishQuestion fields={fields} facts={facts} onYes={act({ status: 'published' })} onClose={close} />
+        <PublishQuestion fields={fields} facts={facts} lost={sum.failed} onYes={act({ status: 'published' })} onClose={close} />
       )}
       {asked === 'draft' && (
         <Question title='Take it off the site?' yes='Back to draft' onYes={act({ status: 'draft' })} onClose={close}>
@@ -355,14 +388,14 @@ const Writer = ({ post: opened, knownTags }) => {
       )}
       {leaves && !savesItself && (
         <Dialog
-          title={waiting ? 'Pictures are still uploading' : live ? 'These changes are not on the site yet' : 'The last changes could not be saved'}
+          title={leavingTitle}
           onClose={() => {
             setStuck(false);
             blocker.reset();
           }}
           actions={
             <>
-              {live && !waiting && (
+              {live && lost && !waiting && (
                 <button
                   type='button'
                   className='btn is-danger'
@@ -379,6 +412,7 @@ const Writer = ({ post: opened, knownTags }) => {
                 className='btn'
                 onClick={() => {
                   session.keepCopy();
+                  if (!live) session.save().catch(() => {});
                   blocker.proceed();
                 }}
               >
@@ -397,11 +431,9 @@ const Writer = ({ post: opened, knownTags }) => {
             </>
           }
         >
-          <p>
-            {waiting
-              ? 'If you leave now they are missing in the text.'
-              : 'If you leave, they are kept on this device and offered when you open the post again.'}
-          </p>
+          {waiting && <p>If you leave now they are missing in the text.</p>}
+          {lost && !waiting && <p>If you leave, they are kept on this device and offered when you open the post again.</p>}
+          {sum.failed > 0 && <p>{sum.failed === 1 ? 'One picture did not arrive. It stays missing in the text.' : `${sum.failed} pictures did not arrive. They stay missing in the text.`}</p>}
         </Dialog>
       )}
     </div>

@@ -58,7 +58,7 @@ const Input = ({
             {...said}
             {...inputProps}
             className={
-              `p-3.5 py-2.5 text-sm border border-secondary-main/50 outline-none focus:border-onPrimary-main rounded-lg w-full bg-transparent placeholder:text-secondary-main placeholder:opacity-80 placeholder:font-extralight text-text-main ${inputClasses || ''}`
+              `p-3.5 py-2.5 text-sm border border-secondary-main/50 outline-none focus:border-onPrimary-main rounded-lg w-full bg-transparent placeholder:text-secondary-main placeholder:opacity-80 placeholder:font-extralight ${inputClasses || ''}`
             }
           ></textarea>
         )}
@@ -82,7 +82,7 @@ const Input = ({
             alert.state === 'error'
               ? 'text-red-400'
               : alert.state === 'none'
-              ? 'text-tertiary-main'
+              ? ''
               : 'text-orange-300'
           } text-xs ml-1 -mt-1.5 wrap-anywhere`}
         >

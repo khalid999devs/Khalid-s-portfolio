@@ -2,35 +2,15 @@ import { useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { MdOutlineImage } from 'react-icons/md';
 import { reqFileWrapper } from '../../../axios/requests';
-import { uploadCover } from '../../../axios/posts';
-import { PICTURE_TYPES, pictureProblem, shrinkPicture } from './shrink';
+import { PICTURE_TYPES } from './shrink';
 
 const STILL = PICTURE_TYPES.filter((type) => type !== 'image/gif').join(',');
 
 /** The picture of the post in lists and in shared links. */
-const Cover = ({ postId, cover, alt, onChange }) => {
+const Cover = ({ upload, cover, alt, onChange }) => {
+  const { progress, busy, wrong, take } = upload;
   const fileRef = useRef(null);
-  const [progress, setProgress] = useState(null);
-  const [wrong, setWrong] = useState('');
   const [over, setOver] = useState(false);
-  const busy = progress !== null;
-
-  const take = async (file) => {
-    if (!file || busy) return;
-    const problem = pictureProblem(file, { still: true });
-    setWrong(problem);
-    if (problem) return;
-    setProgress(0);
-    try {
-      const ready = await shrinkPicture(file);
-      const { cover: stored } = await uploadCover(postId, ready, setProgress);
-      onChange({ cover: stored });
-    } catch (error) {
-      setWrong(error.status === 403 ? 'You are signed out. Sign in again and repeat this.' : error.message);
-    } finally {
-      setProgress(null);
-    }
-  };
 
   const choose = () => fileRef.current?.click();
 
@@ -98,7 +78,7 @@ const Cover = ({ postId, cover, alt, onChange }) => {
 };
 
 Cover.propTypes = {
-  postId: PropTypes.number.isRequired,
+  upload: PropTypes.object.isRequired,
   cover: PropTypes.string,
   alt: PropTypes.string.isRequired,
   onChange: PropTypes.func.isRequired,

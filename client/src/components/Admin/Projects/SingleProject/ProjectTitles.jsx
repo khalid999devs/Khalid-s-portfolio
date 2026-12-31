@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useId } from 'react';
 import { IoArrowUp } from 'react-icons/io5';
 import Input from '../../../Forms/Input';
 import { handleInputValChange } from '../../../../utils/FormValidations/handleValueChange';
@@ -28,29 +28,7 @@ const ProjectTitles = ({
     date: values.date,
     locationYear: values.locationYear,
   };
-  const [isSuggestion, setIsSuggestion] = useState(false);
-  const formRef = useRef(null);
-
-  const filteredCategories = useMemo(() => {
-    if (!categories?.length) return [];
-    const typed = titlesData.category?.toLowerCase();
-    return typed
-      ? categories.filter((item) => item.toLowerCase().includes(typed))
-      : categories;
-  }, [categories, titlesData.category]);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (formRef.current && !formRef.current.contains(event.target)) {
-        setIsSuggestion(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
+  const categoriesId = useId();
 
   const handleInputSubmit = (e, name, value) => {
     onEdit((titlesData) => ({
@@ -127,72 +105,22 @@ const ProjectTitles = ({
                   name: 'locationYear',
                 }}
               />
-              <form
-                className='relative'
-                ref={formRef}
-                onSubmit={(e) => {
-                  e.preventDefault();
-
-                  if (filteredCategories.length > 0) {
-                    onEdit((titlesData) => ({
-                      ...titlesData,
-                      category: filteredCategories[0],
-                    }));
-                    setIsSuggestion(false);
-                  }
+              <Input
+                label={'Category'}
+                inputProps={{
+                  value: titlesData.category,
+                  name: 'category',
+                  autoComplete: 'off',
+                  placeholder: 'Website',
+                  list: categoriesId,
+                  onChange: (e) => handleInputValChange(e, onEdit),
                 }}
-              >
-                <Input
-                  label={'Category'}
-                  inputProps={{
-                    value: titlesData.category,
-                    name: 'category',
-                    autoComplete: 'off',
-                    placeholder: 'Website',
-                    onChange: (e) => {
-                      !isSuggestion && setIsSuggestion(true);
-                      e.target.value === '' && setIsSuggestion(false);
-                      if (
-                        e.target.value?.toLowerCase() ===
-                        filteredCategories[0]?.toLowerCase()
-                      ) {
-                        onEdit((titlesData) => ({
-                          ...titlesData,
-                          category: filteredCategories[0],
-                        }));
-                      } else handleInputValChange(e, onEdit);
-                    },
-                  }}
-                />
-                {isSuggestion && (
-                  <div
-                    id='tooltip'
-                    className='absolute top-[102%] left-0 w-full bg-secondary-main rounded-lg grid max-h-37.5 h-auto overflow-auto z-20'
-                  >
-                    {filteredCategories.map((item, key) => {
-                      return (
-                        <div
-                          key={key}
-                          className={`w-full py-3 px-3 ${
-                            key + 1 != filteredCategories.length
-                              ? 'border-b border-b-primary-main/30'
-                              : ''
-                          } capitalize cursor-pointer transition-all duration-300 hover:bg-neutral-700 text-sm`}
-                          onClick={() => {
-                            onEdit((titlesData) => ({
-                              ...titlesData,
-                              category: item,
-                            }));
-                            setIsSuggestion(false);
-                          }}
-                        >
-                          {item}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </form>
+              />
+              <datalist id={categoriesId}>
+                {categories.map((category) => (
+                  <option key={category} value={category} />
+                ))}
+              </datalist>
             </div>
 
             <div className='grid gap-8 w-full md:grid-cols-2'>
@@ -215,11 +143,9 @@ const ProjectTitles = ({
             <p className='text-sm text-secondary-light'>Unsaved changes</p>
           )}
           <PrimaryButton
-            // state='small'
             text={mode === 'create' ? 'Create Project' : 'NEXT PAGE'}
             disabled={mode === 'create' && busy}
             Icon={mode === 'create' ? MdDone : null}
-            classes={``}
             onClick={() =>
               mode === 'create'
                 ? handleCreateProject(titlesData)
@@ -228,12 +154,10 @@ const ProjectTitles = ({
           />
           {mode === 'edit' && (
             <PrimaryButton
-              // state='small'
-              text={'UPDATE'}
+                text={'UPDATE'}
               disabled={busy}
               Icon={IoArrowUp}
-              classes={``}
-              onClick={() => handleUpdateProjectInfos(titlesData)}
+                onClick={() => handleUpdateProjectInfos(titlesData)}
             />
           )}
         </div>
@@ -249,14 +173,7 @@ ProjectTitles.propTypes = {
   onEdit: PropTypes.func.isRequired,
   unsaved: PropTypes.bool,
   setFormMode: PropTypes.func,
-  categories: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.number,
-      name: PropTypes.string,
-      length: PropTypes.number,
-      filter: PropTypes.func,
-    })
-  ),
+  categories: PropTypes.arrayOf(PropTypes.string).isRequired,
   handleCreateProject: PropTypes.func,
   handleUpdateProjectInfos: PropTypes.func,
 };

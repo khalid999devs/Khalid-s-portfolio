@@ -152,6 +152,11 @@ const setUp = (t, changes = {}, storage = memory()) => {
   const save = async (id, { updatedAt, ...fields }) => {
     server.requests.push(fields);
     if (server.refuse) throw server.refuse;
+    if (server.losesAnswer) {
+      server.losesAnswer = false;
+      server.write({ ...fields, ...server.rewrites });
+      throw problem(0, 'No connection');
+    }
     if (updatedAt !== server.post.updatedAt) throw problem(409);
     server.write(fields);
     return server.post;
@@ -192,6 +197,32 @@ test('someone who never pauses is saved too', async (t) => {
     await wait(1000);
   }
   assert.ok(server.requests.length >= 1);
+});
+
+test('a save whose answer got lost is not mistaken for another window', async (t) => {
+  const { server, session, type, wait } = setUp(t);
+  server.losesAnswer = true;
+  server.rewrites = { slug: 'one-more', body: '<p>saved </p>' };
+  session.change({ title: 'One more ' });
+  type('<p>saved</p>');
+  await wait(2000);
+  assert.equal(session.get().phase, 'offline');
+  type('<p>saved and more</p>');
+  await wait(60000);
+  assert.equal(session.get().phase, 'idle');
+  assert.equal(server.post.body, '<p>saved and more</p>');
+  assert.equal(session.get().fields.slug, 'one-more');
+});
+
+test('another window is still noticed after a lost answer', async (t) => {
+  const { server, session, type, wait } = setUp(t);
+  server.losesAnswer = true;
+  type('<p>mine</p>');
+  await wait(2000);
+  server.write({ summary: 'Theirs' });
+  await wait(60000);
+  assert.equal(session.get().phase, 'conflict');
+  assert.equal(server.post.summary, 'Theirs');
 });
 
 test('a published post waits for its button, a copy stays in the browser', async (t) => {
@@ -320,6 +351,85 @@ test('an older version comes back and the text it replaces is offered', async (t
   session.restoreCopy();
   assert.equal(session.get().fields.body, '<p>new words</p>');
   assert.equal(session.get().fields.title, 'One');
+});
+
+test('publishing that did not work is never repeated by itself, the text is', async (t) => {
+  const { server, session, type, wait } = setUp(t);
+  for (const refusal of [problem(0, 'No connection'), problem(403)]) {
+    server.refuse = refusal;
+    type(`<p>${refusal.status}</p>`);
+    await assert.rejects(session.act({ status: 'published' }));
+    server.refuse = null;
+    await session.retry();
+    await wait(60000);
+    assert.equal(server.post.status, 'draft');
+    assert.equal(server.post.body, `<p>${refusal.status}</p>`);
+    assert.equal(session.get().phase, 'idle');
+  }
+});
+
+test('changes of a published post do not go out after a failed "Back to draft"', async (t) => {
+  const { server, session, type, wait } = setUp(t, { status: 'published', publishedAt: '2026-01-01T00:00:00.000Z' });
+  server.refuse = problem(0, 'No connection');
+  type('<p>half a thought</p>');
+  await assert.rejects(session.act({ status: 'draft' }));
+  server.refuse = null;
+  await session.retry();
+  await wait(60000);
+  assert.equal(server.post.body, '<p>a</p>');
+  assert.equal(server.post.status, 'published');
+  assert.equal(session.get().dirty, true);
+});
+
+test('a page that was left sends nothing more', async (t) => {
+  const { server, session, type, wait, storage } = setUp(t);
+  server.refuse = problem(0, 'No connection');
+  type('<p>left</p>');
+  mock.timers.tick(1600);
+  session.dispose();
+  await settle();
+  const sent = server.requests.length;
+  session.change({ cover: 'late.png' });
+  await wait(600000);
+  assert.equal(server.requests.length, sent);
+  assert.equal(storage.length, 1);
+});
+
+test('a refused address leaves what waits and what is wrong as they were', async (t) => {
+  const { server, session, type, wait } = setUp(t);
+  type('<p>waits</p>');
+  server.refuse = problem(400, 'Taken');
+  await assert.rejects(session.setAddress('other'));
+  server.refuse = null;
+  await wait(2000);
+  assert.equal(server.post.body, '<p>waits</p>');
+
+  server.write({ title: 'Theirs' });
+  type('<p>mine</p>');
+  await wait(2000);
+  assert.equal(session.get().phase, 'conflict');
+  await assert.rejects(session.setAddress('third'));
+  assert.equal(session.get().phase, 'conflict');
+});
+
+test('looking through older versions keeps the text that was typed', async (t) => {
+  const { session, type } = setUp(t, { status: 'published', publishedAt: '2026-01-01T00:00:00.000Z' });
+  type('<p>typed</p>');
+  session.takeVersion({ title: 'Before', body: '<p>old</p>' });
+  session.takeVersion({ title: 'Long before', body: '<p>older</p>' });
+  assert.equal(session.get().offered.fields.body, '<p>typed</p>');
+});
+
+test('taking a copy back sets aside what was written since', async (t) => {
+  const { session, type } = setUp(t, { status: 'published', publishedAt: '2026-01-01T00:00:00.000Z' });
+  type('<p>typed</p>');
+  session.takeVersion({ title: 'Before', body: '<p>old</p>' });
+  type('<p>old and new words</p>');
+  session.restoreCopy();
+  assert.equal(session.get().fields.body, '<p>typed</p>');
+  assert.equal(session.get().offered.fields.body, '<p>old and new words</p>');
+  session.restoreCopy();
+  assert.equal(session.get().fields.body, '<p>old and new words</p>');
 });
 
 test('the list is searched, narrowed to a tag and put in order', () => {

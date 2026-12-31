@@ -1,17 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import PropTypes from 'prop-types';
 import { MdDelete, MdDeleteSweep } from 'react-icons/md';
 import { reqs } from '../../axios/requests';
+import { wordsFor } from '../../axios/words';
+import Question from './Blog/Question';
 
-// The delivery log table. Lives under the composer on the Mail & SMS page,
-// pinned to the channel of the tab in view.
+// What was sent, under the composer of the Mail & SMS page.
 
-const CHANNELS = [
-  { value: '', label: 'All channels' },
-  { value: 'email', label: 'Email' },
-  { value: 'sms', label: 'SMS' },
-];
+const PAGE_SIZE = 10;
 
 const STATUSES = [
   { value: '', label: 'All statuses' },
@@ -38,35 +35,24 @@ const selectClass =
 
 const cell = 'py-3.5 pr-8';
 
-const DeliveryTable = ({
-  title,
-  searchTerm = '',
-  lockedChannel = null,
-  showFilters = true,
-  pageSize = 25,
-  refreshToken = 0,
-  onChanged,
-  setPopup,
-}) => {
+const entries = (count) => `${count} ${count === 1 ? 'entry' : 'entries'}`;
+
+/** `channel` is 'email' or 'sms'. A new `refreshToken` reads the list again, after a send above. */
+const DeliveryTable = ({ title, channel, searchTerm, refreshToken, setPopup }) => {
   const [rows, setRows] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, pages: 1, matched: 0 });
   const [totals, setTotals] = useState({ all: 0, failed: 0 });
-  const [channel, setChannel] = useState(lockedChannel || '');
   const [status, setStatus] = useState('');
   const [kind, setKind] = useState('');
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState(() => new Set());
-
-  // The Mail & SMS page switches tabs, which changes the pinned channel.
-  const [seenLocked, setSeenLocked] = useState(lockedChannel);
-  if (lockedChannel !== seenLocked) {
-    setSeenLocked(lockedChannel);
-    if (lockedChannel !== null) setChannel(lockedChannel);
-  }
+  // What is about to be deleted: the request and the words for the question.
+  const [asked, setAsked] = useState(null);
+  const latest = useRef(0);
 
   // A filter change invalidates the page number.
-  const filters = JSON.stringify([searchTerm, channel, status, kind]);
+  const filters = JSON.stringify([searchTerm, status, kind]);
   const [seenFilters, setSeenFilters] = useState(filters);
   if (filters !== seenFilters) {
     setSeenFilters(filters);
@@ -74,36 +60,35 @@ const DeliveryTable = ({
   }
 
   const load = useCallback(async () => {
+    const turn = ++latest.current;
     setLoading(true);
     try {
       const { data } = await axios.get(reqs.GET_LOGS, {
-        withCredentials: true,
         params: {
           q: searchTerm || undefined,
-          channel: channel || undefined,
+          channel,
           status: status || undefined,
           kind: kind || undefined,
           page,
-          pageSize,
+          pageSize: PAGE_SIZE,
         },
       });
-      setRows(data.result || []);
-      setPagination(data.pagination || { page: 1, pages: 1, matched: 0 });
-      setTotals(data.totals || { all: 0, failed: 0 });
+      if (turn !== latest.current) return;
+      setRows(data.result);
+      setPagination(data.pagination);
+      setTotals(data.totals);
       // Per page: holding offscreen ids would delete rows you cannot see.
       setSelected(new Set());
+      // The last page is gone once its rows are deleted.
+      if (page > data.pagination.pages) setPage(data.pagination.pages);
     } catch (error) {
-      setPopup?.({
-        text: error.response?.data?.msg || 'Could not load the delivery log',
-        type: 'error',
-        state: true,
-      });
+      if (turn === latest.current) setPopup({ text: wordsFor(error), type: 'error', state: true });
     } finally {
-      setLoading(false);
+      if (turn === latest.current) setLoading(false);
     }
-    // refreshToken is depended on, not read: the page bumps it after a send.
+    // refreshToken is depended on, not read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTerm, channel, status, kind, page, pageSize, refreshToken, setPopup]);
+  }, [searchTerm, channel, status, kind, page, refreshToken, setPopup]);
 
   useEffect(() => {
     // Debounced: one request per keystroke would not scale.
@@ -126,74 +111,30 @@ const DeliveryTable = ({
       allOnPageSelected ? new Set() : new Set([...current, ...rows.map((r) => r.id)])
     );
 
-  const runDelete = async (body, confirmation) => {
-    if (!window.confirm(confirmation)) return;
-    setLoading(true);
+  const remove = async () => {
     try {
-      const { data } = await axios.delete(reqs.GET_LOGS, {
-        withCredentials: true,
-        data: body,
-      });
-      setPopup?.({ text: data.msg, type: 'success', state: true });
-      await load();
-      onChanged?.();
+      const { data } = await axios.delete(reqs.GET_LOGS, { data: asked.body });
+      setPopup({ text: data.msg, type: 'success', state: true });
     } catch (error) {
-      setPopup?.({
-        text: error.response?.data?.msg || 'Could not delete',
-        type: 'error',
-        state: true,
-      });
-    } finally {
-      setLoading(false);
+      throw new Error(wordsFor(error), { cause: error });
     }
+    setAsked(null);
+    await load();
   };
 
-  const removeSelected = () =>
-    runDelete(
-      { ids: [...selected] },
-      `Delete ${selected.size} entr${selected.size === 1 ? 'y' : 'ies'}?`
-    );
+  const removeSelected = () => setAsked({ body: { ids: [...selected] }, text: `Delete ${entries(selected.size)}?` });
 
   const removeOne = (row) =>
-    runDelete(
-      { ids: [row.id] },
-      `Delete the ${row.channel} entry for ${row.recipient || 'this recipient'}?`
-    );
+    setAsked({ body: { ids: [row.id] }, text: `Delete the entry for ${row.recipient || 'this recipient'}?` });
 
   /** Everything matching the current filter, not only the visible page. */
-  const removeAllMatching = () => {
-    const scope = [
-      channel && `channel ${channel}`,
-      status && `status ${status}`,
-      kind && `${kind} sends`,
-      searchTerm && `matching "${searchTerm}"`,
-    ]
-      .filter(Boolean)
-      .join(', ');
+  const removeAllMatching = () =>
+    setAsked({
+      body: { all: true, channel, status: status || undefined, kind: kind || undefined, q: searchTerm || undefined },
+      text: `Delete ${isNarrowed ? 'the' : 'all'} ${entries(pagination.matched)}${isNarrowed ? ' that match' : ` of ${channel === 'sms' ? 'SMS' : 'email'}`}?`,
+    });
 
-    if (!scope) {
-      setPopup?.({
-        text: 'Narrow the list with a channel, a status or a search before clearing it.',
-        type: 'error',
-        state: true,
-      });
-      return;
-    }
-
-    return runDelete(
-      {
-        all: true,
-        channel: channel || undefined,
-        status: status || undefined,
-        kind: kind || undefined,
-        q: searchTerm || undefined,
-      },
-      `Delete all ${pagination.matched} entries with ${scope}? This cannot be undone.`
-    );
-  };
-
-  const canClearMatching =
-    (channel || status || kind || searchTerm) && pagination.matched > 0;
+  const isNarrowed = Boolean(status || kind || searchTerm);
 
   return (
     <div className='box-big-shadow bg-primary-dark rounded-xl p-6 grid gap-4'>
@@ -219,7 +160,7 @@ const DeliveryTable = ({
               <MdDelete /> Delete {selected.size} selected
             </button>
           )}
-          {canClearMatching && (
+          {pagination.matched > 0 && (
             <button
               type='button'
               onClick={removeAllMatching}
@@ -227,28 +168,13 @@ const DeliveryTable = ({
               title='Deletes every entry matching the current filter, not just this page'
               className='flex items-center gap-2 text-sm px-3 py-2 rounded-md border border-secondary-main/50 text-secondary-light transition-all duration-300 hover:border-red-600 hover:text-red-400 disabled:opacity-40'
             >
-              <MdDeleteSweep /> Clear {pagination.matched} matching
+              <MdDeleteSweep /> Delete {isNarrowed ? 'the' : 'all'} {pagination.matched}
             </button>
           )}
 
-          {showFilters && (
-            <>
-              {/* The channel select is pointless when a tab already pins it. */}
-              {!lockedChannel && (
-                <select
-                  className={selectClass}
-                  value={channel}
-                  onChange={(e) => setChannel(e.target.value)}
-                >
-                  {CHANNELS.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              )}
               <select
                 className={selectClass}
+                aria-label='Single or bulk'
                 value={kind}
                 onChange={(e) => setKind(e.target.value)}
               >
@@ -260,6 +186,7 @@ const DeliveryTable = ({
               </select>
               <select
                 className={selectClass}
+                aria-label='Status'
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
               >
@@ -269,8 +196,6 @@ const DeliveryTable = ({
                   </option>
                 ))}
               </select>
-            </>
-          )}
         </div>
       </div>
 
@@ -284,19 +209,17 @@ const DeliveryTable = ({
                   checked={allOnPageSelected}
                   onChange={toggleAllOnPage}
                   disabled={rows.length === 0}
+                  aria-label='Select everything on this page'
                   title='Select everything on this page'
                   className='accent-onPrimary-main cursor-pointer'
                 />
               </th>
               <th className={`text-left font-normal ${cell}`}>When</th>
-              {!lockedChannel && (
-                <th className={`text-left font-normal ${cell}`}>Channel</th>
-              )}
               <th className={`text-left font-normal ${cell}`}>
-                {lockedChannel === 'sms' ? 'Number' : 'Recipient'}
+                {channel === 'sms' ? 'Number' : 'Recipient'}
               </th>
               <th className={`text-left font-normal ${cell}`}>
-                {lockedChannel === 'sms' ? 'Length' : 'Subject'}
+                {channel === 'sms' ? 'Length' : 'Subject'}
               </th>
               <th className={`text-left font-normal ${cell}`}>Status</th>
               <th className={`text-left font-normal ${cell}`}>Detail</th>
@@ -306,7 +229,7 @@ const DeliveryTable = ({
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={8} className='py-8 text-secondary-light text-center'>
+                <td colSpan={7} className='py-8 text-secondary-light text-center'>
                   {loading ? 'Loading...' : 'Nothing to show.'}
                 </td>
               </tr>
@@ -329,6 +252,7 @@ const DeliveryTable = ({
                     <input
                       type='checkbox'
                       checked={selected.has(row.id)}
+                      aria-label={`Select the entry for ${row.recipient || 'nobody'}`}
                       onChange={() => toggleRow(row.id)}
                       className='accent-onPrimary-main cursor-pointer'
                     />
@@ -336,11 +260,6 @@ const DeliveryTable = ({
                   <td className={`${cell} whitespace-nowrap text-secondary-light text-xs`}>
                     {new Date(row.createdAt).toLocaleString()}
                   </td>
-                  {!lockedChannel && (
-                    <td className={`${cell} uppercase text-xs text-montreal-mono`}>
-                      {row.channel}
-                    </td>
-                  )}
                   <td className={`${cell} break-all`}>
                     {/* No wrap: the count must stay beside the badge. */}
                     <span className='flex items-center gap-2 whitespace-nowrap'>
@@ -383,6 +302,7 @@ const DeliveryTable = ({
                       type='button'
                       onClick={() => removeOne(row)}
                       disabled={loading}
+                      aria-label='Delete this entry'
                       title='Delete this entry'
                       className='p-1.5 rounded text-secondary-light transition-all duration-300 hover:text-red-400 hover:bg-body-main/60 disabled:opacity-30'
                     >
@@ -421,20 +341,22 @@ const DeliveryTable = ({
           </div>
         </div>
       )}
+
+      {asked && (
+        <Question title={asked.text} yes='Delete' danger onYes={remove} onClose={() => setAsked(null)}>
+          <p>Only the record of it. There is no way back.</p>
+        </Question>
+      )}
     </div>
   );
 };
 
 DeliveryTable.propTypes = {
   title: PropTypes.string.isRequired,
-  searchTerm: PropTypes.string,
-  lockedChannel: PropTypes.string,
-  showFilters: PropTypes.bool,
-  pageSize: PropTypes.number,
-  /** Increment to force a reload, e.g. after a send on the page above. */
-  refreshToken: PropTypes.number,
-  onChanged: PropTypes.func,
-  setPopup: PropTypes.func,
+  channel: PropTypes.oneOf(['email', 'sms']).isRequired,
+  searchTerm: PropTypes.string.isRequired,
+  refreshToken: PropTypes.number.isRequired,
+  setPopup: PropTypes.func.isRequired,
 };
 
 export default DeliveryTable;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import axios from 'axios';
-import { onSignedOut, repeatAfterSignIn } from '../src/axios/signIn.js';
+import { onSignedIn, onSignedOut, repeatAfterSignIn } from '../src/axios/signIn.js';
 
 const AUTH = '/api/admin/auth';
 
@@ -50,5 +50,27 @@ test('a wrong password and a quiet request ask for nothing', async () => {
   await assert.rejects(http.get('/a', { quiet: true }), (error) => error.response.data.msg === 'said by the server');
   server.signedIn = true;
   await assert.rejects(http.get('/password'), (error) => error.response.status === 401);
+  stop();
+});
+
+test('leaving the panel while it asks ends the question, and the next page can ask again', async () => {
+  const { server, http } = panel();
+  const leave = onSignedOut(() => new Promise(() => {}));
+  const refused = http.get('/a');
+  await new Promise((done) => setTimeout(done, 5));
+  leave();
+  await assert.rejects(refused, (error) => /signed out/.test(error.response.data.msg));
+
+  let told = 0;
+  const forget = onSignedIn(() => {
+    told += 1;
+  });
+  const stop = onSignedOut(async () => {
+    server.signedIn = true;
+    return true;
+  });
+  assert.equal((await http.get('/a')).status, 200);
+  assert.equal(told, 1);
+  forget();
   stop();
 });

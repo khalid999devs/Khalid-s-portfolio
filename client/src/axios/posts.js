@@ -3,6 +3,8 @@ import { reqs } from './requests';
 import { wordsFor } from './words';
 
 const POSTS = '/api/posts';
+// A laptop that slept can leave a request open for good.
+const LONGEST_WAIT = 60000;
 
 /** What went wrong, in words for the person writing. `status` is 0 without an answer. */
 export class PostError extends Error {
@@ -16,7 +18,7 @@ export class PostError extends Error {
 
 const call = async (method, path = '', { data, ...options } = {}) => {
   try {
-    const answer = await axios({ method, url: `${POSTS}${path}`, data, ...options });
+    const answer = await axios({ method, url: `${POSTS}${path}`, data, timeout: LONGEST_WAIT, ...options });
     return answer.data.result;
   } catch (error) {
     throw new PostError(error);
@@ -28,6 +30,8 @@ const upload = (path, field, file, onProgress) => {
   data.append(field, file, file.name || 'picture');
   return call('post', path, {
     data,
+    // A long picture on a slow line shows its progress instead.
+    timeout: 0,
     onUploadProgress: ({ loaded, total }) => onProgress?.(total ? loaded / total : 0),
   });
 };
@@ -35,8 +39,7 @@ const upload = (path, field, file, onProgress) => {
 export const listPosts = () => call('get', '/admin');
 export const readPost = (id) => call('get', `/admin/${id}`);
 export const createPost = () => call('post', '', { data: {} });
-/** Quiet: the writing page has its own way to say that the session ended. */
-export const savePost = (id, fields) => call('patch', `/${id}`, { data: fields, quiet: true });
+export const savePost = (id, fields, options) => call('patch', `/${id}`, { data: fields, ...options });
 export const trashPost = (id) => call('delete', `/${id}`);
 export const deletePostForGood = (id) => call('delete', `/${id}?forever=1`);
 
@@ -56,7 +59,8 @@ export const uploadPicture = async (id, file, onProgress) => {
 
 export const signIn = async (userName, password) => {
   try {
-    await axios.post(reqs.ADMIN_LOGIN, { userName, password });
+    // Quiet: a wrong password must not open the sign-in this comes from.
+    await axios.post(reqs.ADMIN_LOGIN, { userName, password }, { quiet: true, timeout: LONGEST_WAIT });
   } catch (error) {
     throw new PostError(error);
   }

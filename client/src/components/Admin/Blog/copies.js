@@ -43,7 +43,7 @@ export const createCopies = (storage, id, tab) => {
     },
     /** Kept until somebody decides, also when this tab saves something else. */
     setAside: (fields, at) => {
-      const key = `${own}:aside`;
+      const key = `${own}:aside:${at}`;
       try {
         storage.setItem(key, JSON.stringify({ fields, at }));
       } catch {
