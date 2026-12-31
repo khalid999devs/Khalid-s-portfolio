@@ -51,7 +51,7 @@ const Video = ({ video, title }) => {
       src={`${reqFileWrapper(video.url)}${FIRST_FRAME}`}
       width={video.width}
       height={video.height}
-      aria-label={`${title}, a short film without sound`}
+      aria-label={`${title}, a short film, the sound is off`}
       tabIndex={0}
       className={`max-w-full bg-white/5 ${upright ? 'mx-auto h-[86svh] w-auto object-cover' : 'h-auto max-h-[88svh] w-full object-contain'}`}
       style={ratio ? { aspectRatio: ratio } : undefined}

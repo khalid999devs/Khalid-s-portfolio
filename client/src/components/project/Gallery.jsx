@@ -35,9 +35,12 @@ const Gallery = ({ slides: listed, title }) => {
   const more = (first) => slides.length > first;
 
   if (!slides.length) return null;
+  // The older projects have wider pictures, and all of one project are alike.
+  const [{ width, height }] = slides;
+  const shape = width && height ? Math.min(1.8, Math.max(1.2, width / height)) : undefined;
   return (
     <section aria-label={`Pictures of ${title}`} className='story-frame pointer-all'>
-      <ul ref={list} className='gallery'>
+      <ul ref={list} className='gallery' style={{ '--shape': shape }}>
         {slides.map((slide, i) => (
           <li
             key={slide.id ?? i}

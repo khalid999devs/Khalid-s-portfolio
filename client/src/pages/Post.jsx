@@ -113,6 +113,7 @@ Post.propTypes = { post: PropTypes.object.isRequired, posts: PropTypes.array.isR
 
 const Missing = () => (
   <div className='story-frame pointer-all'>
+    <MetaCard title="This post isn't here" />
     <meta name='robots' content='noindex' />
     <h1 className='fit-room'>
       <span className='type-title block'>This post</span> <Loud>isn&apos;t here</Loud>

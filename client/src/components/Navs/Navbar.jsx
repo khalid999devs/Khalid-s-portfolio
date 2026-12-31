@@ -8,9 +8,9 @@ import { upworkedSocialLinks } from '../../Constants';
 import { resumeUrl } from '../../assets';
 import { useAppContext } from '../../hooks/useAppContext';
 
-// The CV is underlined from the start, so the page you are on is only brighter.
+// The CV is underlined from the start, so the page you are on has the small square of the menu.
 const link =
-  'text-onPrimary-main underline-offset-[0.4em] transition-colors hover:text-white hover:underline aria-[current=page]:text-white';
+  'bar-link text-onPrimary-main underline-offset-[0.4em] transition-colors hover:text-white hover:underline aria-[current=page]:text-white';
 
 const Navbar = () => {
   const opener = useRef(null);

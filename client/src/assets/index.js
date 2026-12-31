@@ -7,7 +7,7 @@ export { default as newProjIllustration } from '/Images/newProject.png';
 export { default as editProjIllustration } from '/Images/editProject.png';
 
 //About sec
-export { default as myPic } from '/Images/About/myPic.webp';
+export { default as myPic } from '/Images/About/khalid.webp';
 
 /**
  * Builds the public URL for the resume from the path stored in settings.

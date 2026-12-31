@@ -141,7 +141,10 @@ const Index = ({ projects }) => {
               <h2 className='text-[clamp(1.75rem,1.3rem+2vw,3.1rem)] leading-[1.02] tracking-[-0.03em] wrap-anywhere transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-3'>
                 {project.title}
               </h2>
-              <span className='type-note'>{yearOf(project.date)}</span>
+              <span className='type-note'>
+                {project.siteLink && <span className='list-live'>Live</span>}
+                {yearOf(project.date)}
+              </span>
               {project.subtitle && (
                 <span className='col-span-2 type-note wrap-anywhere text-onPrimary-dark'>{project.subtitle}</span>
               )}

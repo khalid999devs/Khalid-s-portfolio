@@ -13,7 +13,7 @@ const gathers = () => !isStill() && levelNow() > LIGHT;
 const showing = (id) => (layers) => layers.map((layer) => (layer.id === id ? { ...layer, there: true } : layer));
 
 /** One image. It says when it can be painted, and stays unseen until it is `there`. */
-const Layer = ({ picture, there, fades, zoom, onReady, ...rest }) => {
+const Layer = ({ picture, there, fades, onReady, ...rest }) => {
   const { src, srcSet, sizes, wide } = picture;
   const image = useRef(null);
   const ready = useEffectEvent(onReady);
@@ -44,10 +44,7 @@ const Layer = ({ picture, there, fades, zoom, onReady, ...rest }) => {
       decoding='async'
       draggable={false}
       className={`absolute inset-0 h-full w-full object-cover ${there ? '' : 'opacity-0'}`}
-      style={{
-        transition: fades ? `opacity ${FADE_MS}ms` : undefined,
-        ...(zoom > 1 && { clipPath: `inset(${50 - 50 / zoom}%)`, scale: String(zoom) }),
-      }}
+      style={{ transition: fades ? `opacity ${FADE_MS}ms` : undefined }}
       {...rest}
     />
   );
@@ -64,7 +61,6 @@ Layer.propTypes = {
   picture: PropTypes.object.isRequired,
   there: PropTypes.bool.isRequired,
   fades: PropTypes.bool.isRequired,
-  zoom: PropTypes.number.isRequired,
   onReady: PropTypes.func.isRequired,
 };
 
@@ -73,7 +69,7 @@ Layer.propTypes = {
  * plain image from then on. When `src` changes, the next one fades in over it.
  * The frame's size comes from `className`.
  */
-const Picture = ({ src, srcSet, sizes, wide, alt, eager = false, zoom = 1, className = '', style, ...rest }) => {
+const Picture = ({ src, srcSet, sizes, wide, alt, eager = false, className = '', style, ...rest }) => {
   const frame = useRef(null);
   const canvas = useRef(null);
   const first = useRef(null);
@@ -100,7 +96,7 @@ const Picture = ({ src, srcSet, sizes, wide, alt, eager = false, zoom = 1, class
     const begin = () => {
       if (!image || !near || stop) return;
       const { clientWidth: width, clientHeight: height } = frame.current;
-      stop = gather(canvas.current, image, { width, height, zoom, onDone: () => setLayers(showing(0)) });
+      stop = gather(canvas.current, image, { width, height, onDone: () => setLayers(showing(0)) });
     };
     const view = new IntersectionObserver((entries) => {
       near = entries[entries.length - 1].isIntersecting;
@@ -118,7 +114,7 @@ const Picture = ({ src, srcSet, sizes, wide, alt, eager = false, zoom = 1, class
       view.disconnect();
       stop?.();
     };
-  }, [zoom]);
+  }, []);
 
   const onReady = (id, image) => {
     if (id === 0 && gathers()) {
@@ -138,7 +134,6 @@ const Picture = ({ src, srcSet, sizes, wide, alt, eager = false, zoom = 1, class
           picture={picture}
           there={there}
           fades={id > 0 || !gathers()}
-          zoom={zoom}
           alt={id === top.id ? alt : ''}
           loading={eager ? 'eager' : 'lazy'}
           fetchPriority={eager ? 'high' : undefined}
@@ -170,8 +165,6 @@ Picture.propTypes = {
   wide: PropTypes.shape({ src: PropTypes.string, srcSet: PropTypes.string, sizes: PropTypes.string }),
   alt: PropTypes.string.isRequired,
   eager: PropTypes.bool,
-  /** Cuts the edges of the image off. */
-  zoom: PropTypes.number,
   className: PropTypes.string,
   style: PropTypes.object,
 };

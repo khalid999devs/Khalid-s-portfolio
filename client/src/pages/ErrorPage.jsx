@@ -4,6 +4,7 @@ import { arrive } from '../animations/passage';
 import Dotted from '../components/Squares/Dotted';
 import Logo from '../components/Logo/Logo';
 import Loud from '../components/Text/Loud';
+import { isUpwork } from '../config';
 
 const link = 'type-body story-button';
 
@@ -50,6 +51,7 @@ const ErrorPage = () => {
                 )}
                 <a href='/' className={link} data-line={broke || undefined}>Home</a>
                 <a href='/projects' className={link} data-line>See my projects</a>
+                {!isUpwork && <a href='/contact' className={link} data-line>Write to me</a>}
               </div>
             </div>
           </div>

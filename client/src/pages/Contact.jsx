@@ -20,7 +20,7 @@ const Contact = () => {
   const [params, setParams] = useSearchParams();
   const asked = doorOf(params.get('for'));
   const [kept] = useState(keptDraft);
-  const [kind, setKind] = useState(asked || doorOf(kept?.kind) || 'other');
+  const [kind, setKind] = useState(asked || doorOf(kept?.kind) || 'role');
   const [draft, setDraft] = useState(kept?.draft || EMPTY);
   const calm = useDeferredValue(draft);
   const [sent, setSent] = useState(false);

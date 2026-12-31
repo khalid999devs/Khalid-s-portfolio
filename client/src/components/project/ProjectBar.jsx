@@ -86,7 +86,7 @@ const ProjectBar = ({ links, title, from, until }) => {
       inert={!there}
       onFocus={(event) => setHeld(event.target.matches(':focus-visible'))}
       onBlur={(event) => !bar.current.contains(event.relatedTarget) && setHeld(false)}
-      className={`type-note text-shadow-none fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-30 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 rounded-full border border-white/20 bg-[rgb(11_11_12/0.94)] p-1.5 text-white transition-[opacity,translate,visibility] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-all print:hidden ${
+      className={`type-note text-shadow-none fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-30 [@media(max-height:30rem)]:right-4 [@media(max-height:30rem)]:left-auto [@media(max-height:30rem)]:translate-x-0 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 rounded-full border border-white/20 bg-[rgb(11_11_12/0.94)] p-1.5 text-white transition-[opacity,translate,visibility] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-all print:hidden ${
         there ? '' : 'invisible opacity-0 motion-safe:translate-y-[calc(100%+2rem)]'
       }`}
     >

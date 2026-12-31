@@ -15,7 +15,7 @@ const clamp = (x) => Math.min(1, Math.max(0, x));
 const fit = (_, view) => {
   const gone = clamp(scrollY / (view.height * 0.9));
   const left = document.documentElement.scrollHeight - scrollY - view.height;
-  const wide = view.width > 900;
+  const wide = view.width > 1100;
   return [
     view.width * (wide ? 0.78 + 0.06 * gone : 0.92),
     view.height * (wide ? 0.4 : 0.165) - view.height * 0.3 * gone,

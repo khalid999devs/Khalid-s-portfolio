@@ -750,7 +750,7 @@
     gap: clamp(0.75rem, 1.4vw, 1.25rem);
   }
   .gallery > * {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: var(--shape, 4 / 3);
   }
   @media (min-width: 768px) {
     .gallery {
@@ -922,6 +922,43 @@
     padding-block: 1.25rem 2rem;
     border-top: 1px solid rgb(255 255 255 / 0.2);
     animation: face-in 0.5s ease-out 0.45s backwards;
+  }
+  /* A phone on its side: the links and what is below them fit one screen. */
+  @media (max-height: 30rem) {
+    .menu-link {
+      --size: clamp(1.5rem, 8.4svh, 2.25rem);
+      padding-block: 0.12em;
+    }
+    .menu-foot {
+      margin-top: 0.75rem;
+      padding-block: 0.75rem 1rem;
+    }
+  }
+  /* The same square marks the page you are on in the bar. */
+  .bar-link {
+    position: relative;
+    &[aria-current='page']::before {
+      content: '';
+      position: absolute;
+      top: calc(50% - 0.17em);
+      left: -0.8em;
+      width: 0.36em;
+      height: 0.36em;
+      background: #f5c542;
+    }
+  }
+  .list-live {
+    margin-right: 0.9em;
+    color: #fff;
+    &::before {
+      content: '';
+      display: inline-block;
+      width: 0.36em;
+      height: 0.36em;
+      margin-right: 0.5em;
+      translate: 0 -0.12em;
+      background: #f5c542;
+    }
   }
 
   .row-in {

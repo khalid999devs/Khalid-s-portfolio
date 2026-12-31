@@ -1,5 +1,5 @@
 // How many pictures stand on the page before somebody asks for all.
-export const FIRST = { phone: 6, wide: 15 };
+export const FIRST = { phone: 6, wide: 6 };
 
 /**
  * The place of each picture in the gallery. Three fill a block, a large one with

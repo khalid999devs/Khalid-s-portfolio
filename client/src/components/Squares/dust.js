@@ -18,23 +18,23 @@ const arrival = (x, y, seed) =>
   Math.min(1, Math.max(0, 0.36 + 0.3 * (x - y) + 0.09 * Math.sin(5 * x + 3 * y) + 0.07 * Math.cos(7 * y - 2 * x) + 0.36 * (seed - 0.5)));
 
 /** The picture as large as the frame, cut like object-fit: cover. */
-const cut = (image, width, height, zoom) => {
+const cut = (image, width, height) => {
   const sheet = Object.assign(document.createElement('canvas'), { width, height });
   const pen = sheet.getContext('2d');
   pen.imageSmoothingQuality = 'high';
-  const scale = zoom * Math.max(width / image.naturalWidth, height / image.naturalHeight);
+  const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
   const [w, h] = [image.naturalWidth * scale, image.naturalHeight * scale];
   pen.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
   return sheet;
 };
 
 /** Draws `image` on `canvas` until it is whole, then calls `onDone`. Gives back a way to stop. */
-export const gather = (canvas, image, { width, height, zoom = 1, onDone }) => {
+export const gather = (canvas, image, { width, height, onDone }) => {
   const pen = canvas.getContext('2d');
   const full = [width + 2 * ROOM, height + 2 * ROOM];
   const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MOST_PIXELS / (full[0] * full[1])));
   [canvas.width, canvas.height] = full.map((side) => Math.round(side * ratio));
-  const sheet = cut(image, Math.round(width * ratio), Math.round(height * ratio), zoom);
+  const sheet = cut(image, Math.round(width * ratio), Math.round(height * ratio));
 
   const cell = cellOf(width);
   const [cols, rows] = [Math.ceil(width / cell), Math.ceil(height / cell)];
