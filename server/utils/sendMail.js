@@ -36,7 +36,7 @@ const deliver = async (data, mode) => {
     // The real plain-text alternative. Sending HTML here, as this used to, both
     // shows markup in text-only clients and reads as spam.
     text,
-    replyTo: process.env.MAIL_REPLY_TO || undefined,
+    replyTo: data?.replyTo || process.env.MAIL_REPLY_TO || undefined,
   };
 
   const startedAt = Date.now();
@@ -79,7 +79,9 @@ const mailer = async (data, mode) => {
   });
 
   // Generic on purpose. The reason is in the admin-only log table.
-  if (!outcome.ok) throw new Error('email sending failed. something went wrong');
+  if (!outcome.ok) {
+    throw Object.assign(new Error('email sending failed. something went wrong'), { detail: outcome.detail });
+  }
 
   return 'success';
 };

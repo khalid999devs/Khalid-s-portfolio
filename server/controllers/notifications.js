@@ -3,7 +3,7 @@
 const { Op } = require('sequelize');
 const { existsSync, readdirSync } = require('fs');
 const { join } = require('path');
-const { DeliveryLog, settings, Admin, projects } = require('../models');
+const { DeliveryLog, settings, Admin, projects, Message } = require('../models');
 const { resolveStoredUploadPath } = require('../utils/uploadPaths');
 const { getRetentionDays } = require('../utils/visitTracker');
 const { readLast, INTERVAL_DAYS } = require('../utils/scheduledAudit');
@@ -154,6 +154,16 @@ const getNotifications = async (req, res) => {
       `${recentFailures} delivery failure${recentFailures === 1 ? '' : 's'} this week`,
       'Messages did not reach their recipient. The provider error is recorded against each one.',
       'messaging'
+    );
+  }
+
+  const unmailed = await Message.count({ where: { mailState: 'failed' } }).catch(() => 0);
+  if (unmailed > 0) {
+    add(
+      'warning',
+      `${unmailed} message${unmailed === 1 ? '' : 's'} never reached your mailbox`,
+      'Somebody wrote to you on the contact page and the mail server did not take it. The text is safe under Messages.',
+      'messages'
     );
   }
 

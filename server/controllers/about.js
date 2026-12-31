@@ -3,6 +3,7 @@
 const { Op } = require('sequelize');
 const { AboutEntry } = require('../models');
 const { BadRequestError, NotFoundError } = require('../errors');
+const { oneLine, isBlank } = require('../utils/plainText');
 
 const SECTIONS = Object.freeze(['experience', 'education', 'achievement']);
 
@@ -14,15 +15,37 @@ const SECTIONS = Object.freeze(['experience', 'education', 'achievement']);
  */
 const EDITABLE_FIELDS = Object.freeze(['title', 'subtitle', 'period', 'link']);
 
+// The columns of server/models/AboutEntry.js.
+const MOST_CHARACTERS = Object.freeze({ title: 255, subtitle: 255, period: 128, link: 512 });
+
+const assertFits = (value, field) => {
+  const name = field[0].toUpperCase() + field.slice(1);
+  if (value !== null && typeof value !== 'string') {
+    throw new BadRequestError(`${name} must be text.`);
+  }
+  if (value !== null && [...value].length > MOST_CHARACTERS[field]) {
+    throw new BadRequestError(`${name} must be at most ${MOST_CHARACTERS[field]} characters.`);
+  }
+};
+
 const pick = (body) => {
   const out = {};
   for (const key of EDITABLE_FIELDS) {
     if (Object.prototype.hasOwnProperty.call(body ?? {}, key)) {
-      const value = body[key];
+      const typed = body[key] ?? null;
+      const value = typeof typed === 'string' ? oneLine(typed) : typed;
+      assertFits(value, key);
       out[key] = value === '' ? null : value;
     }
   }
   return out;
+};
+
+// An older link of another kind may stay as long as nobody changes it.
+const assertLink = (link, before = null) => {
+  if (link && link !== before && !/^https?:\/\/[^\s/]/i.test(link)) {
+    throw new BadRequestError('The link has to start with https://');
+  }
 };
 
 const assertSection = (section) => {
@@ -34,11 +57,8 @@ const assertSection = (section) => {
 };
 
 const assertTitle = (title) => {
-  if (typeof title !== 'string' || title.trim() === '') {
+  if (typeof title !== 'string' || isBlank(title)) {
     throw new BadRequestError('A title is required.');
-  }
-  if (title.length > 255) {
-    throw new BadRequestError('Title must be at most 255 characters.');
   }
 };
 
@@ -66,9 +86,11 @@ const getAboutEntries = async (req, res) => {
 };
 
 const createAboutEntry = async (req, res) => {
-  const { section, title } = req.body ?? {};
+  const { section } = req.body ?? {};
   assertSection(section);
-  assertTitle(title);
+  const fields = pick(req.body);
+  assertTitle(fields.title);
+  assertLink(fields.link);
 
   /**
    * Inserted at the top of its own section, not the bottom.
@@ -92,8 +114,7 @@ const createAboutEntry = async (req, res) => {
       {
         section,
         displayOrder: 0,
-        ...pick(req.body),
-        title: title.trim(),
+        ...fields,
       },
       { transaction }
     );
@@ -118,8 +139,8 @@ const editAboutEntry = async (req, res) => {
   const changes = pick(req.body);
   if (Object.prototype.hasOwnProperty.call(changes, 'title')) {
     assertTitle(changes.title);
-    changes.title = changes.title.trim();
   }
+  assertLink(changes.link, entry.link);
   if (Object.keys(changes).length === 0) {
     throw new BadRequestError('Nothing to update.');
   }

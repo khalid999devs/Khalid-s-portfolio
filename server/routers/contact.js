@@ -8,8 +8,7 @@ const {
 } = require('../controllers/contact');
 const adminValidate = require('../middlewares/adminTokenVerify');
 
-// Outbound only. The inbound contact form and its message store are gone;
-// nothing ever posted to them and the delivery log is the wanted history.
+// Outbound only. What visitors write arrives in routers/messages.js.
 router.post('/emailToClient/:mode', adminValidate, sendEmailToClient);
 router.post('/smsToClient/:mode', adminValidate, smsToClient);
 

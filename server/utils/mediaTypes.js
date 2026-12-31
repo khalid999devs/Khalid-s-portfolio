@@ -41,6 +41,13 @@ const SIGNATURES = [
       b.toString('ascii', 8, 12) === 'WEBP',
   },
   {
+    type: 'image/gif',
+    extension: 'gif',
+    // A kind of its own: only the pictures of a blog post may move.
+    kind: 'animation',
+    test: (b) => b.length >= 6 && /^GIF8[79]a$/.test(b.toString('latin1', 0, 6)),
+  },
+  {
     type: 'video/mp4',
     extension: 'mp4',
     kind: 'video',
@@ -94,8 +101,18 @@ const PROJECT_FIELD_RULES = Object.freeze({
   videos: Object.freeze(['video', 'audio']),
 });
 
+// Written to posts/<id>/ by their own multer instance, for the same reason.
+const POST_COVER_FIELD = 'postCover';
+const POST_PICTURE_FIELD = 'postPicture';
+
+const POST_FIELD_RULES = Object.freeze({
+  [POST_COVER_FIELD]: Object.freeze(['image']),
+  [POST_PICTURE_FIELD]: Object.freeze(['image', 'animation']),
+});
+
 const FIELD_RULES = Object.freeze({
   ...PROJECT_FIELD_RULES,
+  ...POST_FIELD_RULES,
   resume: Object.freeze(['document']),
 });
 
@@ -134,6 +151,8 @@ module.exports = {
   PROJECT_FIELD_RULES,
   UPLOAD_FIELDS,
   RESUME_FIELD,
+  POST_COVER_FIELD,
+  POST_PICTURE_FIELD,
   detectFileType,
   isTypeAllowedForField,
 };

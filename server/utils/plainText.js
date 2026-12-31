@@ -1,0 +1,25 @@
+'use strict';
+
+// Text that a person typed into a plain field, in the form it is stored.
+
+// Control characters, and marks that nobody sees or that turn the direction of
+// a text around. The joiner inside an emoji of several people stays.
+const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
+
+const oneLine = (value) => value.normalize('NFC').replace(/\s+/g, ' ').replace(HIDDEN, '').trim();
+
+const manyLines = (value) =>
+  value
+    .normalize('NFC')
+    .replace(/\r\n?|[\u2028\u2029]/g, '\n')
+    .replace(HIDDEN, '')
+    .replace(/[^\S\n]+$/gm, '')
+    .replace(/\n{4,}/g, '\n\n\n')
+    .trim();
+
+// Blanks, joiners and marks alone, and the letters that are drawn as nothing.
+const VISIBLE = /[^\p{C}\p{Z}\p{M}\u115f\u1160\u2800\u3164\uffa0]/u;
+
+const isBlank = (text) => !VISIBLE.test(text);
+
+module.exports = { oneLine, manyLines, isBlank };

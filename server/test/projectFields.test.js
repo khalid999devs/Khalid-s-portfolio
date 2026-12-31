@@ -91,3 +91,74 @@ test('the content route is narrower than the info route', () => {
   rejects({ title: 'x' }, EDITABLE_CONTENT_FIELDS);
   assert.ok(EDITABLE_CONTENT_FIELDS.every((f) => EDITABLE_INFO_FIELDS.includes(f)));
 });
+
+const linksOf = (links, allowed = EDITABLE_INFO_FIELDS) => pickProjectFields({ links }, allowed).links;
+
+test('more links are cleaned and stored in their order', () => {
+  for (const allowed of [EDITABLE_INFO_FIELDS, EDITABLE_CONTENT_FIELDS]) {
+    assert.deepEqual(
+      JSON.parse(
+        linksOf(
+          [
+            { url: ' youtube.com/watch?v=1 ', label: ' The demo ' },
+            { url: 'https://www.facebook.com/page', label: '' },
+            { url: 'HTTPS://Example.com/A', label: null },
+          ],
+          allowed
+        )
+      ),
+      [
+        { url: 'https://youtube.com/watch?v=1', label: 'The demo' },
+        { url: 'https://www.facebook.com/page' },
+        { url: 'HTTPS://Example.com/A' },
+      ]
+    );
+  }
+  assert.equal(linksOf('[{"url":"https://a.com"}]'), '[{"url":"https://a.com"}]');
+  assert.equal(linksOf([]), null);
+  assert.equal(linksOf(null), null);
+});
+
+test('more links hold at most eight https addresses, each once, and nothing else', () => {
+  const some = (count) => Array.from({ length: count }, (_, i) => ({ url: `https://a.com/${i}` }));
+  assert.equal(JSON.parse(linksOf(some(8))).length, 8);
+
+  for (const links of [
+    some(9),
+    'https://a.com',
+    { url: 'https://a.com' },
+    ['https://a.com'],
+    [null],
+    [{}],
+    [{ url: '' }],
+    [{ url: 7 }],
+    [{ url: 'http://a.com' }],
+    [{ url: 'javascript:alert(1)' }],
+    [{ url: 'mailto:a@b.com' }],
+    [{ url: '//a.com' }],
+    [{ url: 'https://' }],
+    [{ url: 'https://youtube.com@evil.com' }],
+    [{ url: 'coming soon' }],
+    [{ url: 'https://a.com/two words' }],
+    [{ url: `https://a.com/${'x'.repeat(500)}` }],
+    [{ url: 'https://a.com', label: 'x'.repeat(41) }],
+    [{ url: 'https://a.com', label: 7 }],
+    [{ url: 'https://a.com', icon: 'x' }],
+    [{ url: 'https://a.com' }, { url: 'a.com' }],
+  ]) {
+    rejects({ links });
+  }
+});
+
+test('one-line fields stay on one line, without characters nobody can see', () => {
+  const odd = pickProjectFields(
+    { title: ' A\r\ntitle\u0000 \u202eback\u200b ', overview: 'One\r\ntwo\u0000', role: ['Dev\nops'] },
+    EDITABLE_INFO_FIELDS
+  );
+  assert.deepEqual(odd, { title: 'A title back', overview: 'One\ntwo', role: '["Dev ops"]' });
+  rejects({ title: '\u200b\u2060' });
+  rejects({ role: ['\u200b'] });
+  // Bengali, and an emoji of several people, are kept whole.
+  const names = 'প্রকল্প 👩‍👩‍👧';
+  assert.equal(pickProjectFields({ title: names }, EDITABLE_INFO_FIELDS).title, names.normalize('NFC'));
+});

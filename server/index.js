@@ -23,6 +23,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const compression = require('compression');
 const { UPLOADS_ROOT } = require('./utils/uploadPaths');
+const { stayAwake } = require('./utils/stayAwake');
 const {
   apiLimiter,
   adminLoginLimiter,
@@ -102,6 +103,9 @@ app.use(
 //middlewares
 // Was unbounded on both. Express defaults to 100kb for json, but urlencoded
 // with `extended: true` and no limit let a single request allocate freely.
+// Ahead of the general limit: whichever parser runs first decides.
+app.use('/api/posts', express.json({ limit: env.postBodyLimit }));
+app.use('/api/messages', express.json({ limit: env.messageBodyLimit }));
 app.use(express.json({ limit: env.jsonBodyLimit }));
 app.use(
   express.urlencoded({ extended: true, limit: env.urlEncodedBodyLimit, parameterLimit: 200 })
@@ -120,7 +124,7 @@ app.use(cookieParser(env.cookieSecret));
  * safe to treat that way -- a re-upload under the same title could in principle
  * collide -- so they revalidate with an ETag instead.
  */
-const IMMUTABLE_MEDIA_NAME = /^(bannerImg|videos|thumbnailContents|sliderContents|resume)_[0-9a-f]{32}\.[a-z0-9]+$/;
+const IMMUTABLE_MEDIA_NAME = /^(bannerImg|videos|thumbnailContents|sliderContents|resume|postCover|postPicture)_[0-9a-f]{32}\.[a-z0-9]+$/;
 
 app.use(
   '/uploads',
@@ -161,6 +165,8 @@ const statsRouter = require('./routers/stats');
 const visitsRouter = require('./routers/visits');
 const notificationsRouter = require('./routers/notifications');
 const clientErrorsRouter = require('./routers/clientErrors');
+const postsRouter = require('./routers/posts');
+const messagesRouter = require('./routers/messages');
 
 app.use('/api/admin/login', adminLoginLimiter);
 app.use('/api/admin', adminRouter);
@@ -173,6 +179,8 @@ app.use('/api/stats', statsRouter);
 app.use('/api/visits', visitsRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/client-errors', clientErrorsRouter);
+app.use('/api/posts', postsRouter);
+app.use('/api/messages', messagesRouter);
 
 //notfound and errors
 const errorHandlerMiddleWare = require('./middlewares/errorHandler');
@@ -198,6 +206,9 @@ db.sequelize
     // Background dependency audit, so a newly disclosed advisory shows up in
     // the panel without anybody remembering to check.
     require('./utils/scheduledAudit').start();
+    // Messages the mail server did not take.
+    require('./utils/messageMail').start();
+    stayAwake();
     app.listen(PORT, () => {
       console.log(`server is running on port ${PORT}...`);
     });

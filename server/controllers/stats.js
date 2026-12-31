@@ -1,7 +1,7 @@
 'use strict';
 
 const { fn, col, literal, Op } = require('sequelize');
-const { projects, DeliveryLog, AboutEntry, Admin } = require('../models');
+const { projects, DeliveryLog, AboutEntry, Admin, Post, Message } = require('../models');
 
 /**
  * Numbers for the admin dashboard.
@@ -30,6 +30,11 @@ const getStats = async (req, res) => {
     deliveryByStatus,
     deliveryByDay,
     mediaTotals,
+    hiddenProjects,
+    shownPosts,
+    waitingPosts,
+    draftPosts,
+    unreadMessages,
   ] = await Promise.all([
     projects.count(),
     Admin.count(),
@@ -67,6 +72,12 @@ const getStats = async (req, res) => {
       attributes: ['thumbnailContents', 'sliderContents', 'videos'],
       raw: true,
     }),
+
+    projects.count({ where: { hidden: true } }),
+    Post.count({ where: { status: 'published', publishedAt: { [Op.lte]: new Date() } } }),
+    Post.count({ where: { status: 'published', publishedAt: { [Op.gt]: new Date() } } }),
+    Post.count({ where: { status: 'draft' } }),
+    Message.count({ where: { box: 'inbox', readAt: null } }),
   ]);
 
   const countJson = (value) => {
@@ -111,6 +122,9 @@ const getStats = async (req, res) => {
     result: {
       counts: {
         projects: projectCount,
+        hiddenProjects,
+        posts: { shown: shownPosts, waiting: waitingPosts, drafts: draftPosts },
+        unreadMessages,
         admins: adminCount,
         about: aboutBySection.reduce(
           (acc, row) => ({ ...acc, [row.section]: Number(row.count) }),

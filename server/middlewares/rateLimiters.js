@@ -75,9 +75,17 @@ const clientErrorLimiter = rateLimit({
   limit: 30,
 });
 
+// The contact form. A person sends one or two, a script sends hundreds.
+const messageLimiter = rateLimit({
+  ...shared,
+  windowMs: WINDOW_MS,
+  limit: 8,
+});
+
 module.exports = {
   apiLimiter,
   adminLoginLimiter,
   adminAccountLimiter,
   clientErrorLimiter,
+  messageLimiter,
 };

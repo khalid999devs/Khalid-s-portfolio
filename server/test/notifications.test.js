@@ -21,6 +21,7 @@ const quietDatabase = (t) => {
   t.mock.method(db.Admin, 'count', async () => 2);
   t.mock.method(db.projects, 'findAll', async () => []);
   t.mock.method(db.DeliveryLog, 'count', async () => 0);
+  t.mock.method(db.Message, 'count', async () => 0);
   t.mock.method(db.AppSetting, 'findByPk', async () => null);
   t.mock.method(db.sequelize, 'query', async () => [[]]);
 };

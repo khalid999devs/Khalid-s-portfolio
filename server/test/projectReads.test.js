@@ -86,6 +86,7 @@ const ROWS = [
     displayOrder: 0,
     createdAt: new Date('2025-11-20T19:49:11.000Z'),
     updatedAt: new Date('2025-11-20T19:49:11.000Z'),
+    hidden: false,
   },
   {
     id: 4,
@@ -108,6 +109,7 @@ const ROWS = [
     displayOrder: 1,
     createdAt: new Date('2025-11-21T10:00:00.000Z'),
     updatedAt: new Date('2025-11-21T10:00:00.000Z'),
+    hidden: false,
   },
 ];
 
@@ -119,17 +121,18 @@ const instance = (row, attributes) => {
   return db.projects.build(picked, { isNewRecord: false });
 };
 
-db.projects.findAll = async ({ attributes } = {}) =>
-  ROWS.map((row) => instance(row, attributes));
+const isShown = (row, where) => where?.hidden === undefined || where.hidden === Boolean(row.hidden);
+db.projects.findAll = async ({ attributes, where } = {}) =>
+  ROWS.filter((row) => isShown(row, where)).map((row) => instance(row, attributes));
 db.projects.findOne = async ({ where }) => {
-  const row = ROWS.find((candidate) => String(candidate.id) === String(where.id));
+  const row = ROWS.find((candidate) => String(candidate.id) === String(where.id) && isShown(candidate, where));
   return row ? instance(row) : null;
 };
 
 /** Sends one request through the router. `handled` is false if no route took it. */
-const send = (method, url, body) =>
+const send = (method, url, body, signedCookies = {}) =>
   new Promise((resolve) => {
-    const req = { method, url, body, headers: {}, signedCookies: {} };
+    const req = { method, url, body, headers: {}, signedCookies };
     const res = {
       json: (payload) =>
         resolve({ handled: true, payload: JSON.parse(JSON.stringify(payload)) }),
@@ -257,4 +260,34 @@ test('the read routes are public and reach no upload or admin middleware', () =>
     reads.map((route) => route.stack.map((layer) => layer.name)),
     [['getAllProjects'], ['numericId', 'getProjectById']]
   );
+});
+
+test('a hidden project is there for the admin and for nobody else', async () => {
+  const { sign } = require('jsonwebtoken');
+  const env = require('../config/env');
+  const token = (secret) => ({ token: sign({ id: 1, role: 'admin' }, secret, { algorithm: 'HS256' }) });
+  const own = token(env.adminSecret);
+  const forged = token('another secret that is long enough');
+
+  ROWS[1].hidden = true;
+  try {
+    for (const cookies of [{}, forged]) {
+      for (const [method, url, body] of [['GET', '/'], ['POST', '/', { mode: 'all' }]]) {
+        const { payload } = await send(method, url, body, cookies);
+        assert.deepEqual(payload.result.map(({ id }) => id), [3]);
+        assert.ok(!('hidden' in payload.result[0]));
+      }
+      assert.equal((await send('GET', '/4', undefined, cookies)).error.statusCode, 404);
+      assert.equal((await send('POST', '/', { mode: 'single', projectId: 4 }, cookies)).error.statusCode, 404);
+      assert.deepEqual((await send('POST', '/', { mode: 'cat' }, cookies)).payload.result, ['WebApp']);
+    }
+
+    const all = await send('POST', '/', { mode: 'all' }, own);
+    assert.deepEqual(all.payload.result.map(({ hidden }) => hidden), [false, true]);
+    assert.equal((await send('POST', '/', { mode: 'single', projectId: 4 }, own)).payload.result.id, 4);
+    // Also signed in, the address of the site itself answers what visitors get.
+    assert.deepEqual((await send('GET', '/', undefined, own)).payload.result.map(({ id }) => id), [3]);
+  } finally {
+    ROWS[1].hidden = false;
+  }
 });

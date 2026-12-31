@@ -6,6 +6,7 @@ const {
   updateProjectContents,
   editProjectInfos,
   editProjectContents,
+  orderProjectContents,
   deleteProjectContents,
   deleteProject,
   reorderProjects,
@@ -57,6 +58,7 @@ router.put(
 );
 
 router.patch('/edit-infos/:id', adminValidate, wellFormedId, editProjectInfos);
+router.patch('/order-contents/:id', adminValidate, wellFormedId, orderProjectContents);
 router.patch('/reorder', adminValidate, reorderProjects);
 router.patch(
   '/edit-contents/:id',

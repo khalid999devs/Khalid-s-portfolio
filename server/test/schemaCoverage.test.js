@@ -86,3 +86,7 @@ test('no migration uses a destructive statement', () => {
     );
   }
 });
+
+test('the additive project columns have a migration', () => {
+  assert.match(migrationSql(), /ALTER TABLE projects ADD COLUMN links TEXT NULL/);
+});

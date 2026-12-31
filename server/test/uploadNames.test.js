@@ -23,11 +23,12 @@ const validateUploads = require('../middlewares/validateUploads');
 const errorHandler = require('../middlewares/errorHandler');
 const { uploadResumeFile, downloadResume } = require('../controllers/settings');
 const { RESUME_FIELD } = require('../utils/mediaTypes');
+const { fileNameFrom } = require('./support/contentDisposition');
 
 // A file's name, from the upload to the name its download is saved under.
 // The real middlewares and controllers over a real socket, because the name
 // travels as header bytes in both directions. Only the settings row is a
-// stand-in, and the download header is read by the client's own reader.
+// stand-in, and the download header is read the way a browser reads it.
 
 const row = {
   resume: null,
@@ -56,10 +57,8 @@ PNG.write('IHDR', 12, 'ascii');
 
 let server;
 let base;
-let fileNameFrom;
 
 test.before(async () => {
-  ({ fileNameFrom } = await import('../../client/src/utils/contentDisposition.js'));
   server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${server.address().port}`;

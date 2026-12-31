@@ -2,6 +2,15 @@ const { verify } = require('jsonwebtoken');
 const { UnauthorizedError } = require('../errors');
 const env = require('../config/env');
 
+/** Whether the request comes from the admin. For routes that anybody may call. */
+const isAdmin = (req) => {
+  try {
+    return verify(req.signedCookies?.token, env.adminSecret, { algorithms: ['HS256'] }).role === 'admin';
+  } catch {
+    return false;
+  }
+};
+
 const adminValidate = (req, res, next) => {
   const { token } = req.signedCookies;
   if (!token) {
@@ -32,3 +41,4 @@ const adminValidate = (req, res, next) => {
 };
 
 module.exports = adminValidate;
+module.exports.isAdmin = isAdmin;

@@ -94,6 +94,12 @@ const SESSION_MINUTES = 60;
 /** Enough for a project description with base64 nothing; uploads go multipart. */
 const BODY_LIMIT = '256kb';
 
+/** A long blog post, in any script. utils/postFields.js limits the text itself. */
+const POST_BODY_LIMIT = '1mb';
+
+/** One message from the contact form. utils/messageFields.js limits the text itself. */
+const MESSAGE_BODY_LIMIT = '32kb';
+
 /**
  * Number of reverse-proxy hops to trust for the client address.
  *
@@ -121,6 +127,8 @@ module.exports = {
   trustProxyHops,
   jsonBodyLimit: BODY_LIMIT,
   urlEncodedBodyLimit: BODY_LIMIT,
+  postBodyLimit: POST_BODY_LIMIT,
+  messageBodyLimit: MESSAGE_BODY_LIMIT,
   allowedOrigins: allowedOriginsRaw
     .split(',')
     .map((origin) => origin.trim())

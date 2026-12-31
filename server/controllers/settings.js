@@ -1,15 +1,43 @@
 const { settings } = require('../models');
-const { BadRequestError, NotFoundError } = require('../errors');
+const { BadRequestError, ConflictError, NotFoundError } = require('../errors');
 const { existsSync, unlinkSync } = require('fs');
 const { resolveStoredUploadPath } = require('../utils/uploadPaths');
 
-const addSettings = async (req, res) => {
-  let data = req.body;
-  if (!data.technologies)
-    throw new BadRequestError('Please add technologies data of yours');
+const MOST_BYTES = 65_535; // a TEXT column
 
-  data.technologies = JSON.stringify(data.technologies);
-  let result = await settings.create(data);
+/**
+ * The groups of technologies for storage, each a list of names. Blank names are
+ * left out: a public page cannot draw them. The others stay as they are.
+ */
+const encodeTechnologies = (groups) => {
+  if (!groups || typeof groups !== 'object' || Array.isArray(groups)) {
+    throw new BadRequestError('Technologies must be lists of names, one per group.');
+  }
+
+  const kept = Object.entries(groups).map(([group, names]) => {
+    if (!Array.isArray(names) || names.some((name) => name !== null && typeof name !== 'string')) {
+      throw new BadRequestError(`"${group}" must be a list of names.`);
+    }
+    return [group, names.filter((name) => name?.trim())];
+  });
+
+  const encoded = JSON.stringify(Object.fromEntries(kept));
+  if (Buffer.byteLength(encoded) > MOST_BYTES) {
+    throw new BadRequestError('These are too many technologies to store.');
+  }
+  return encoded;
+};
+
+const addSettings = async (req, res) => {
+  if (!req.body?.technologies) {
+    throw new BadRequestError('Please add technologies data of yours');
+  }
+  const data = { technologies: encodeTechnologies(req.body.technologies) };
+  // The site reads one row. A second tab, or a double click, must not add another.
+  if (await settings.count()) {
+    throw new ConflictError('The settings exist already. Load the page again to change them.');
+  }
+  const result = await settings.create(data);
 
   result.dataValues.technologies = JSON.parse(result.dataValues.technologies);
 
@@ -21,15 +49,13 @@ const addSettings = async (req, res) => {
 };
 
 const editSettings = async (req, res) => {
-  const id = req.params.id;
+  // Only `technologies` is editable here. The resume columns belong to the
+  // upload route, which checks the file and removes the old one.
+  const data = { technologies: encodeTechnologies(req.body?.technologies) };
 
-  // Only `technologies` is editable here. This used to spread the whole body
-  // into the update, which now includes the resume columns -- a settings edit
-  // could point `resume` at any stored path, or blank it, without going through
-  // the upload route that verifies the file is a PDF and cleans up the old one.
-  const data = { technologies: JSON.stringify(req.body.technologies) };
-
-  await settings.update(data, { where: { id } });
+  const row = await settings.findByPk(req.params.id);
+  if (!row) throw new NotFoundError('These settings do not exist any more. Load the page again.');
+  await row.update(data);
 
   res.json({
     succeed: true,

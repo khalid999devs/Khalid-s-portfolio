@@ -1,5 +1,5 @@
 const { projects } = require('../models');
-const { BadRequestError, NotFoundError } = require('../errors');
+const { BadRequestError, NotFoundError, UnauthorizedError } = require('../errors');
 const deleteFile = require('../utils/deleteFile');
 const {
   EDITABLE_INFO_FIELDS,
@@ -10,6 +10,8 @@ const {
 const { UPLOAD_FIELDS } = require('../utils/mediaTypes');
 const { storedImageSize } = require('../utils/imageSize');
 const { storedVideoSize } = require('../utils/videoSize');
+const projectValue = require('../utils/projectValue');
+const { isAdmin } = require('../middlewares/adminTokenVerify');
 
 /**
  * Restores the array fields to arrays for the response body.
@@ -48,10 +50,17 @@ const decodeArrayFields = (data) => {
       decoded[field] = JSON.parse(decoded[field]);
     }
   }
+  if ('links' in decoded) decoded.links = JSON.parse(decoded.links) || [];
   return decoded;
 };
 
-const MEDIA_LIST_FIELDS = ['videos', 'sliderContents', 'thumbnailContents'];
+// Each media list, and where its items keep what multer said about the file.
+const UPLOAD_KEYS = {
+  videos: 'serverVid',
+  sliderContents: 'serverContent',
+  thumbnailContents: 'serverThumb',
+};
+const MEDIA_LIST_FIELDS = Object.keys(UPLOAD_KEYS);
 
 // The stored paths one media column holds: the banner's own, or one per item.
 const mediaPaths = (project, field) => {
@@ -81,12 +90,13 @@ const removeReplaced = (paths) => {
 };
 
 const createProject = async (req, res) => {
-  const { title, subtitle, overview, role, date, category, locationYear } =
-    req.body;
-  if (!title || !subtitle || !overview || !role || !locationYear || !date)
-    throw new BadRequestError(
-      'Data for all the necessary fields must be provided'
-    );
+  // The title and the subtitle make a project. It starts hidden, so the rest can wait.
+  const { title = null, subtitle = null, overview = '', role = [], date = '', category, locationYear = '' } =
+    req.body ?? {};
+  const infos = pickProjectFields(
+    { title, subtitle, overview, role, date, locationYear, category: category || 'all' },
+    EDITABLE_INFO_FIELDS
+  );
 
   // Get the highest displayOrder to set the new project at the end
   const maxOrderProject = await projects.findOne({
@@ -98,20 +108,10 @@ const createProject = async (req, res) => {
     : 0;
 
   let initialInfos = await projects.create({
-    title,
-    value: title
-      .split(' ')
-      .map((word) => word.toLowerCase())
-      .join('-'),
-    category: category || 'all',
-    subtitle,
-    overview,
-    // Was `JSON.stringify(role)` on whatever arrived. That is how rows with
-    // `role: [""]` were written -- values this route's own reader treats as
-    // invalid. Validated to a non-empty array of non-empty strings.
-    ...pickProjectFields({ role }, ['role']),
-    date,
-    locationYear,
+    ...infos,
+    value: projectValue(infos.title),
+    // It has no pictures yet. The owner shows it when it is ready.
+    hidden: true,
     displayOrder: nextDisplayOrder,
   });
 
@@ -228,7 +228,7 @@ const editProjectInfos = async (req, res) => {
 
 const editProjectContents = async (req, res) => {
   const projectId = req.params.id;
-  const { mode, contentId } = req.body;
+  const { mode, contentId } = req.body ?? {};
 
   // `mode` selects which media column to write. It was never validated, so a
   // request that omitted it -- or misspelled it -- fell through every branch,
@@ -243,104 +243,50 @@ const editProjectContents = async (req, res) => {
   // `JSON.parse(replaceItem)` threw a SyntaxError -- surfacing as a 500 --
   // whenever the field was absent or sent as a bare form value like `false`
   // rather than JSON.
-  const replaceItem = parseBooleanish(req.body.replaceItem);
+  const replaceItem = parseBooleanish(req.body?.replaceItem);
 
   let project = await projects.findOne({ where: { id: projectId } });
   if (!project)
     throw new BadRequestError('Please Enter the correct project Id!');
 
-  if (req.files) {
-    const uploadedFiles = req.files;
+  const files = req.files[mode];
+  const replaced = [];
 
-    if (mode === 'bannerImg' && uploadedFiles.bannerImg?.length > 0) {
-      // Was `project.img`, a column that does not exist, so this was always
-      // undefined and the replaced banner was never removed from disk. Every
-      // banner replacement since has left an orphan file.
-      if (project.bannerImg) deleteFile(project.bannerImg);
-      project.bannerImg = uploadedFiles.bannerImg[0].path;
-    } else if (mode === 'videos' && uploadedFiles.videos?.length > 0) {
-      let dataVideos = JSON.parse(project.videos);
+  if (mode === 'bannerImg') {
+    replaced.push(project.bannerImg);
+    project.bannerImg = files[0].path;
+  } else {
+    const items = JSON.parse(project[mode]);
 
-      if (!replaceItem) {
-        uploadedFiles.videos.forEach((item, index) => {
-          dataVideos.push({
-            id: `${dataVideos?.length + 1}@${Date.now()}`,
-            url: item.path,
-            serverVid: item,
-          });
+    if (replaceItem) {
+      const item = items.find(({ id }) => id === contentId);
+      if (!item) throw new BadRequestError('That item does not exist any more.');
+      replaced.push(item.url);
+      item.url = files[0].path;
+      item[UPLOAD_KEYS[mode]] = files[0];
+    } else {
+      files.forEach((file) => {
+        items.push({
+          id: `${items.length + 1}@${Date.now()}`,
+          url: file.path,
+          [UPLOAD_KEYS[mode]]: file,
         });
-      } else {
-        dataVideos.forEach((item, index) => {
-          if (contentId === item.id) {
-            if (item.url) deleteFile(item.url);
-
-            item.url = uploadedFiles.videos[0].path;
-            item.serverVid = uploadedFiles.videos[0];
-          }
-        });
-      }
-
-      project.videos = JSON.stringify(dataVideos);
-    } else if (
-      mode === 'sliderContents' &&
-      uploadedFiles.sliderContents?.length > 0
-    ) {
-      let dataSliderContents = JSON.parse(project.sliderContents);
-
-      if (!replaceItem) {
-        uploadedFiles.sliderContents.forEach((item, index) => {
-          dataSliderContents.push({
-            id: `${dataSliderContents?.length + 1}@${Date.now()}`,
-            url: item.path,
-            serverContent: item,
-          });
-        });
-      } else {
-        dataSliderContents.forEach((item, index) => {
-          if (contentId === item.id) {
-            if (item.url) deleteFile(item.url);
-            item.url = uploadedFiles.sliderContents[0].path;
-            item.serverContent = uploadedFiles.sliderContents[0];
-          }
-        });
-      }
-      project.sliderContents = JSON.stringify(dataSliderContents);
-    } else if (
-      mode === 'thumbnailContents' &&
-      uploadedFiles.thumbnailContents?.length > 0
-    ) {
-      let dataThumbnailContents = JSON.parse(project.thumbnailContents);
-
-      if (!replaceItem) {
-        uploadedFiles.thumbnailContents.forEach((item, index) => {
-          dataThumbnailContents.push({
-            id: `${dataThumbnailContents?.length + 1}@${Date.now()}`,
-            url: item.path,
-            serverThumb: item,
-          });
-        });
-      } else {
-        dataThumbnailContents.forEach((item, index) => {
-          if (contentId === item.id) {
-            if (item.url) deleteFile(item.url);
-            item.url = uploadedFiles.thumbnailContents[0].path;
-            item.serverThumb = uploadedFiles.thumbnailContents[0];
-          }
-        });
-      }
-      project.thumbnailContents = JSON.stringify(dataThumbnailContents);
+      });
     }
+
+    project[mode] = JSON.stringify(items);
   }
 
-  await project.save();
+  // Read before the save: once the row points at the uploads, an error here
+  // would have the error handler discard them.
+  const lists = Object.fromEntries(
+    MEDIA_LIST_FIELDS.map((field) => [field, JSON.parse(project[field])])
+  );
 
-  project.dataValues.videos = JSON.parse(project.dataValues.videos);
-  project.dataValues.sliderContents = JSON.parse(
-    project.dataValues.sliderContents
-  );
-  project.dataValues.thumbnailContents = JSON.parse(
-    project.dataValues.thumbnailContents
-  );
+  await project.save();
+  removeReplaced(replaced);
+
+  Object.assign(project.dataValues, lists);
   // project.dataValues.techStack = JSON.parse(project.dataValues.techStack);
 
   res.json({
@@ -350,9 +296,28 @@ const editProjectContents = async (req, res) => {
   });
 };
 
+/** Puts the items of one media list into the order of `order`, their ids. */
+const orderProjectContents = async (req, res) => {
+  const { mode, order } = req.body ?? {};
+  if (!MEDIA_LIST_FIELDS.includes(mode)) {
+    throw new BadRequestError(`"mode" must be one of: ${MEDIA_LIST_FIELDS.join(', ')}.`);
+  }
+
+  const project = await projects.findOne({ where: { id: req.params.id } });
+  if (!project) throw new BadRequestError('Please Enter the correct project Id!');
+
+  const items = new Map(JSON.parse(project[mode]).map((item) => [item.id, item]));
+  if (!Array.isArray(order) || order.length !== items.size || new Set(order).size !== items.size || !order.every((id) => items.has(id))) {
+    throw new BadRequestError('The pictures or videos changed meanwhile. Load the page again.');
+  }
+  const next = order.map((id) => items.get(id));
+  await projects.update({ [mode]: JSON.stringify(next) }, { where: { id: project.id } });
+  res.json({ succeed: true, msg: 'Saved the order', result: next });
+};
+
 const deleteProjectContents = async (req, res) => {
   const projectId = req.params.id;
-  const { mode, contentId } = req.body;
+  const { mode, contentId } = req.body ?? {};
 
   let project = await projects.findOne({
     attributes: [
@@ -372,42 +337,19 @@ const deleteProjectContents = async (req, res) => {
   // still answered "Successfully deleted!" having deleted nothing.
   assertMediaMode(mode);
 
+  const removed = [];
+
   if (mode === 'bannerImg') {
-    if (project.bannerImg) deleteFile(project.bannerImg);
+    removed.push(project.bannerImg);
     project.bannerImg = null;
-  } else if (mode === 'videos') {
-    let dataVideos = JSON.parse(project.videos);
-    let filteredVideos = [];
-    dataVideos.forEach((item) => {
-      if (item.id === contentId) {
-        if (item.url) deleteFile(item.url);
-        item.serverVid = {};
-      } else filteredVideos.push(item);
-    });
-    project.videos = JSON.stringify(filteredVideos);
-  } else if (mode === 'sliderContents') {
-    let dataSliderContents = JSON.parse(project.sliderContents);
-    let filteredSliderContents = [];
-    dataSliderContents.forEach((item) => {
-      if (item.id === contentId) {
-        if (item.url) deleteFile(item.url);
-        item.serverContent = {};
-      } else filteredSliderContents.push(item);
-    });
-    project.sliderContents = JSON.stringify(filteredSliderContents);
-  } else if (mode === 'thumbnailContents') {
-    let dataThumbnailContents = JSON.parse(project.thumbnailContents);
-    let filteredThumbnailContents = [];
-    dataThumbnailContents.forEach((item) => {
-      if (item.id === contentId) {
-        if (item.url) deleteFile(item.url);
-        item.serverThumb = {};
-      } else filteredThumbnailContents.push(item);
-    });
-    project.thumbnailContents = JSON.stringify(filteredThumbnailContents);
+  } else {
+    const items = JSON.parse(project[mode]);
+    removed.push(...items.filter(({ id }) => id === contentId).map(({ url }) => url));
+    project[mode] = JSON.stringify(items.filter(({ id }) => id !== contentId));
   }
 
   await project.save();
+  removeReplaced(removed);
 
   res.json({
     succeed: true,
@@ -424,24 +366,15 @@ const deleteProject = async (req, res) => {
   if (!project)
     throw new BadRequestError('Please Enter the correct project Id!');
 
-  if (project.bannerImg) deleteFile(project.bannerImg);
+  const name = req.body?.name;
+  if (typeof name !== 'string' || !name.trim() || name.trim() !== project.title.trim()) {
+    throw new BadRequestError('Type the exact title of the project to delete it.');
+  }
 
-  const projVideos = JSON.parse(project.videos);
-  projVideos.forEach((item) => {
-    if (item.url) deleteFile(item.url);
-  });
-
-  const projSliderContents = JSON.parse(project.sliderContents);
-  projSliderContents.forEach((item) => {
-    if (item.url) deleteFile(item.url);
-  });
-
-  const projThumbContents = JSON.parse(project.thumbnailContents);
-  projThumbContents.forEach((item) => {
-    if (item.url) deleteFile(item.url);
-  });
+  const paths = ['bannerImg', ...MEDIA_LIST_FIELDS].flatMap((field) => mediaPaths(project, field));
 
   await project.destroy();
+  removeReplaced(paths);
 
   res.json({
     succeed: true,
@@ -474,8 +407,9 @@ const addMediaSizes = async (project) => {
 };
 
 // Every project read goes through here: the POST route and the plain GETs.
-const readProjects = async ({ mode, projectId }) => {
+const readProjects = async ({ mode, projectId } = {}, withHidden = false) => {
   let result;
+  const visible = withHidden ? {} : { hidden: false };
 
   if (mode === 'all') {
     result = await projects.findAll({
@@ -493,7 +427,9 @@ const readProjects = async ({ mode, projectId }) => {
         'thumbnailContents',
         'displayOrder',
         'createdAt',
+        ...(withHidden ? ['hidden'] : []),
       ],
+      where: visible,
       order: [['displayOrder', 'ASC']],
     });
     result.forEach((item) => {
@@ -505,7 +441,7 @@ const readProjects = async ({ mode, projectId }) => {
     await Promise.all(result.map(addMediaSizes));
   } else if (mode === 'single') {
     if (!projectId) throw new BadRequestError('Project Id must be provided!');
-    result = await projects.findOne({ where: { id: projectId } });
+    result = await projects.findOne({ where: { id: projectId, ...visible } });
 
     // `findOne` returns null when nothing matches, and the parsing below
     // dereferenced it unguarded -- so asking for a project that does not exist
@@ -528,6 +464,7 @@ const readProjects = async ({ mode, projectId }) => {
   } else if (mode === 'cat') {
     result = await projects.findAll({
       attributes: ['id', 'title', 'category'],
+      where: visible,
     });
     result = [...new Set(result.map((item) => item.dataValues.category))];
   }
@@ -544,7 +481,10 @@ const sendProjects = (res, result) => {
 };
 
 const getProjects = async (req, res) => {
-  sendProjects(res, await readProjects(req.body));
+  const admin = isAdmin(req);
+  // The panel would otherwise get a list that silently lacks the hidden ones.
+  if (req.body?.withHidden && !admin) throw new UnauthorizedError('admin not logged in');
+  sendProjects(res, await readProjects(req.body, admin));
 };
 
 const getAllProjects = async (req, res) => {
@@ -558,8 +498,10 @@ const getProjectById = async (req, res) => {
   );
 };
 
+const MOST_ORDER = 2 ** 31 - 1; // an INTEGER column
+
 const reorderProjects = async (req, res) => {
-  const { projectOrders } = req.body;
+  const { projectOrders } = req.body ?? {};
 
   if (!projectOrders || !Array.isArray(projectOrders)) {
     throw new BadRequestError('Project orders must be provided as an array');
@@ -574,7 +516,7 @@ const reorderProjects = async (req, res) => {
     if (!Number.isSafeInteger(id) || id < 1) {
       throw new BadRequestError('Each entry needs a positive integer "id".');
     }
-    if (!Number.isSafeInteger(displayOrder) || displayOrder < 0) {
+    if (!Number.isSafeInteger(displayOrder) || displayOrder < 0 || displayOrder > MOST_ORDER) {
       throw new BadRequestError(
         'Each entry needs a non-negative integer "displayOrder".'
       );
@@ -601,6 +543,7 @@ module.exports = {
   updateProjectContents,
   editProjectInfos,
   editProjectContents,
+  orderProjectContents,
   deleteProjectContents,
   deleteProject,
   getProjects,

@@ -31,8 +31,8 @@ const ABSENT_ACCOUNT_HASH =
   '$2b$12$fvC1r4RRInqd6GWah3U8nebMq5KTn5KDd.dmFvlDA6VuYwz5JWjZy';
 
 const adminLogin = async (req, res) => {
-  const { userName, password } = req.body;
-  if (!userName || !password) {
+  const { userName, password } = req.body ?? {};
+  if (typeof userName !== 'string' || typeof password !== 'string' || !userName || !password) {
     throw new BadRequestError('Username or Password should not be empty');
   }
   const admin = await Admin.findOne({ where: { userName: userName } });

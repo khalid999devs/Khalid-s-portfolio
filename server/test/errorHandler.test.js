@@ -106,3 +106,17 @@ test('error responses are never cached', () => {
   const { headers } = respond(new BadRequestError('nope'));
   assert.equal(headers['cache-control'], 'no-store');
 });
+
+test('a request that cannot be read is the fault of the request', () => {
+  const unread = [
+    [Object.assign(new Error('unsupported charset "FOO"'), { status: 415, statusCode: 415, expose: true, type: 'charset.unsupported' }), 415],
+    [Object.assign(new Error('incorrect header check'), { status: 400, statusCode: 400, expose: true, code: 'Z_DATA_ERROR' }), 400],
+    [Object.assign(new URIError("Failed to decode param '%E0'"), { status: 400 }), 400],
+    [Object.assign(new Error('request aborted'), { status: 400, statusCode: 400, expose: true, type: 'request.aborted' }), 400],
+  ];
+  for (const [error, wanted] of unread) {
+    const { status, payload } = respond(error);
+    assert.equal(status, wanted, error.message);
+    assert.equal(payload.msg, 'The server could not read this request.');
+  }
+});

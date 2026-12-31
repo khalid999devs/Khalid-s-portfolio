@@ -60,6 +60,10 @@ const errorHandlerMiddleware = (err, req, res, next) => {
   } else if (err.type === 'entity.parse.failed') {
     statusCode = StatusCodes.BAD_REQUEST;
     message = 'Request body is not valid JSON.';
+  } else if ((err.expose || err instanceof URIError) && err.status < 500) {
+    // Raised by Express or a body parser: an odd charset, broken gzip, a broken address.
+    statusCode = err.status;
+    message = 'The server could not read this request.';
   }
 
   // Log the real error server-side. 4xx are the caller's problem and are noise
