@@ -119,10 +119,10 @@ const About = () => {
                   wordSpacing: '0.15rem',
                 }}
               >
-                I build software end to end, from database schemas and
-                infrastructure through to the interfaces people actually touch.
-                What interests me most is architecture, and the details nobody
-                is ever meant to notice.
+                I take ideas all the way to live products. FocusBond, TieProof
+                and Piccove each began as an empty folder. I build the whole
+                thing, from the database to the part people touch, and I care
+                about the details nobody is ever meant to notice.
               </p>
               <div className='w-full justify-start flex md:justify-end items-end pr-1'>
                 <OutlinedBigIcon

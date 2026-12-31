@@ -30,7 +30,7 @@ function MetaCard({ title, description, image }) {
         name='description'
         content={
           description ||
-          'Khalid Ahammed is a software engineer working remotely with a team in Montreal. He builds web and mobile products in TypeScript, Swift, React and Node.'
+          'Khalid Ahammed is a software engineer who takes web, mobile and AI products from idea to live. Maker of FocusBond, co-builder of TieProof. Open to remote roles.'
         }
       />
 
@@ -43,7 +43,7 @@ function MetaCard({ title, description, image }) {
         property='og:description'
         content={
           description ||
-          'Khalid Ahammed is a software engineer working remotely with a team in Montreal. He builds web and mobile products in TypeScript, Swift, React and Node.'
+          'Khalid Ahammed is a software engineer who takes web, mobile and AI products from idea to live. Maker of FocusBond, co-builder of TieProof. Open to remote roles.'
         }
       />
       <meta
@@ -63,7 +63,7 @@ function MetaCard({ title, description, image }) {
         name='twitter:description'
         content={
           description ||
-          'Khalid Ahammed is a software engineer working remotely with a team in Montreal. He builds web and mobile products in TypeScript, Swift, React and Node.'
+          'Khalid Ahammed is a software engineer who takes web, mobile and AI products from idea to live. Maker of FocusBond, co-builder of TieProof. Open to remote roles.'
         }
       />
       <meta

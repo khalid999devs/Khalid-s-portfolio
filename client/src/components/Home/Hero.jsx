@@ -105,7 +105,7 @@ const Hero = () => {
           ref={countryRef}
           className='hidden sm:inline sm:text-[10px] md:text-xs text-montreal-mono text-secondary-light uppercase pointer-all'
         >
-          Based in Bangladesh
+          Working remotely, worldwide
         </p>
         <div
           className='flex absolute left-1/2 w-25 items-center justify-center flex-col gap-5 z-40'
@@ -139,7 +139,7 @@ const Hero = () => {
           ref={passionRef}
           className='hidden sm:inline sm:text-[11px] text-xs text-montreal-mono text-secondary-light uppercase pointer-all'
         >
-          Passionate Programmer
+          {isUpwork ? 'Available for projects' : 'Open to remote roles'}
         </p>
       </div>
 
