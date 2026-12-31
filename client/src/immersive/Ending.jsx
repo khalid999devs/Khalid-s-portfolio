@@ -1,0 +1,67 @@
+import { useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { isUpwork } from '../config';
+import { useAppContext } from '../hooks/useAppContext';
+import { resumeUrl } from '../assets';
+import Address from '../components/Contact/Address';
+import { KIND } from './engine/shaders';
+import { useNear, useScene, useStage } from './stageContext';
+
+const fit = (rect, view) => [
+  rect.left + rect.width / 2,
+  rect.top - view.top + rect.height / 2,
+  Math.min(rect.width * 1.05, rect.height * 1.36),
+  1,
+];
+
+/** Fills the screen together with the footer below it, so the page ends on the whole robot. */
+const Ending = () => {
+  const stage = useStage();
+  const { settings } = useAppContext();
+  const section = useRef(null);
+  const anchor = useRef(null);
+  const resume = resumeUrl(settings);
+  useScene(section, anchor, { order: 11, kind: KIND.robot, fit });
+  useNear(section, () => stage?.robot().catch((error) => console.error(error)), '150%');
+
+  return (
+    <section
+      ref={section}
+      className='relative flex min-h-[calc(100svh-15.5rem)] w-full flex-col story-frame pt-20 lg:min-h-[calc(100svh-10.25rem)] side:pt-16'
+    >
+      <button
+        ref={anchor}
+        type='button'
+        aria-label='Touch the robot'
+        onClick={() => stage?.poke()}
+        className='needs-dots mx-auto block min-h-56 w-full max-w-2xl grow cursor-pointer pointer-all'
+      />
+      <h2 className='relative z-1 mt-2 pb-[0.12em] text-center text-rox-italic text-[clamp(3.6rem,min(17vw,18svh),14rem)] leading-[0.9] tracking-[-0.03em] text-balance'>
+        {isUpwork ? 'Tell me about your project' : 'Come say hi'}
+      </h2>
+      <div className='story-calm mx-auto mt-3 flex w-full max-w-3xl flex-col items-center text-center pointer-all'>
+        <p className='type-lead max-w-[34rem] text-onPrimary-dark'>
+          I can build the app, the website and the AI inside. I design the interface too, so you can
+          come to me with just an idea. {isUpwork ? 'Send me a message on Upwork.' : "I'm also open to remote roles."}
+        </p>
+        {!isUpwork && (
+          <>
+            <Address className='mt-6 justify-center' />
+            <div className='mt-7 flex flex-wrap justify-center gap-3'>
+              <Link className='story-button' to='/contact?for=project'>Start a project</Link>
+              <Link className='story-button' data-line to='/contact?for=role'>
+                <i aria-hidden='true' className='size-[0.5em] bg-[#f5c542]' />
+                Hire me
+              </Link>
+              {resume && (
+                <a className='story-button' data-line href={resume} target='_blank' rel='noopener noreferrer'>My CV</a>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+};
+
+export default Ending;
