@@ -10,12 +10,6 @@ const LINE = 0.05; // metres above the ground that count as "in the air"
 export const flightOf = (height) => Math.sqrt((8 * height) / G);
 export const heightOf = (flight) => (G * flight * flight) / 8;
 
-/** How far off the height is when a jump is timed one picture wrong. */
-export const onePictureOff = (height, fps) => {
-  const t = flightOf(height);
-  return heightOf(t + 1 / fps) - height;
-};
-
 export const createRandom = (seed) => {
   let s = seed | 0;
   return () => {

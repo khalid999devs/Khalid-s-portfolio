@@ -64,9 +64,6 @@ export const fromText = (text) => {
   return bits;
 };
 
-export const wordAt = (bits, row) =>
-  bits.slice(row * WIDE, (row + 1) * WIDE).reduce((value, bit) => value * 2 + bit, 0);
-
 /** The cells on the straight way from one to another, without the first. A quick stroke skips some. */
 export const lineOf = (from, to, wide = WIDE) => {
   const [x, y] = [from % wide, Math.floor(from / wide)];
