@@ -19,9 +19,9 @@ const TALL = 2.72; // metres the stage of the body shows
 const SAYS = {
   armed: 'Hold it tight and jump',
   throw: 'That was a throw, not a jump',
-  none: "I didn't feel a jump",
-  refused: "Your browser won't let me use the motion sensor",
-  silent: "This phone doesn't share its motion",
+  none: 'I didn’t feel a jump',
+  refused: 'Your browser won’t let me use the motion sensor',
+  silent: 'This phone doesn’t share its motion',
 };
 
 const fit = (rect, view) => [
@@ -198,7 +198,7 @@ const Jump = () => {
             out when you jump. I&nbsp;did this at Liftoff for their iOS app Jump&nbsp;AI,
             rated&nbsp;4.7.
           </p>
-          <div className='mt-7 flex flex-wrap items-center gap-3'>
+          <div className='mt-7 story-pair'>
             <a href={STORE} target='_blank' rel='noopener noreferrer' className='story-button' data-line>
               <FaAppStoreIos aria-hidden='true' className='size-[1.25em]' />
               See Jump AI
@@ -220,7 +220,7 @@ const Jump = () => {
               </p>
             )}
           </div>
-          <div className='relative z-1 mt-3 flex flex-wrap items-center justify-center gap-3'>
+          <div className='relative z-1 mt-3 story-pair justify-center'>
             <button
               type='button'
               aria-label='Hold, then let go to make the figure jump'
@@ -277,24 +277,26 @@ const Jump = () => {
             role='img'
             aria-label='Chart of the height of the feet in each camera picture'
           />
-          <fieldset className='mt-5 flex flex-wrap items-center gap-1 type-note'>
+          <fieldset className='mt-4 flex items-center justify-between gap-3 border-t border-white/15 pt-3 type-note'>
             <legend className='sr-only'>Pictures a second</legend>
-            {RATES.map((rate) => (
-              <label
-                key={rate}
-                className='cursor-pointer rounded-full border border-transparent px-3 py-1.5 text-onPrimary-dark has-checked:border-white/60 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-white'
-              >
-                <input
-                  type='radio'
-                  name='rate'
-                  className='sr-only'
-                  checked={fps === rate}
-                  onChange={() => setFps(rate)}
-                />
-                {rate}
-              </label>
-            ))}
-            <span className='ml-1 text-onPrimary-dark'>pictures a second from a pretend camera</span>
+            <span aria-hidden='true' className='text-balance text-onPrimary-main'>Pictures a second from a pretend camera</span>
+            <span className='flex shrink-0'>
+              {RATES.map((rate) => (
+                <label
+                  key={rate}
+                  className='cursor-pointer rounded-full border border-transparent px-3 py-2.5 text-secondary-light has-checked:border-white/60 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-white'
+                >
+                  <input
+                    type='radio'
+                    name='rate'
+                    className='sr-only'
+                    checked={fps === rate}
+                    onChange={() => setFps(rate)}
+                  />
+                  {rate}
+                </label>
+              ))}
+            </span>
           </fieldset>
         </div>
       </div>

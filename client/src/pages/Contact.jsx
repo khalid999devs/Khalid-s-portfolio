@@ -111,7 +111,7 @@ const Contact = () => {
                 )}
               </h1>
               <p className='row-in mt-8 max-w-2xl type-item wrap-anywhere md:mt-10' style={{ '--wait': after(200) }}>
-                I have your message and I&apos;ll write back to {draft.email.trim()}.
+                I have your message and I&rsquo;ll write back to {draft.email.trim()}.
               </p>
               <div className='type-lead row-in mt-8 flex flex-wrap gap-x-10 gap-y-3 text-onPrimary-main' style={{ '--wait': after(400) }}>
                 <button type='button' className='story-link' onClick={() => openAgain(draft, 'email')}>That address is wrong</button>
@@ -150,7 +150,7 @@ const Contact = () => {
                 onSent={onSent}
               />
               <div data-no-ink className='mt-16 border-t border-white/20 pt-8 md:mt-20'>
-                <p className='type-lead text-onPrimary-main'>If you don&apos;t like forms you can mail me instead.</p>
+                <p className='type-lead text-onPrimary-main'>If you don&rsquo;t like forms you can mail me instead.</p>
                 <Address className='mt-4' />
               </div>
             </div>

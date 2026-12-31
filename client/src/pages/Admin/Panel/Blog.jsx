@@ -127,6 +127,7 @@ const Blog = () => {
       <input
         type='search'
         className='posts-search md:hidden'
+        maxLength={200}
         value={searchTerm}
         aria-label='Search posts'
         placeholder='Search title, summary or tag'

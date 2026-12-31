@@ -80,67 +80,76 @@ const ProjectBar = ({ links, title, from, until }) => {
   const hidden = others.slice(shown.length);
 
   return (
-    <nav
-      ref={bar}
-      aria-label='Links of this project'
-      inert={!there}
-      onFocus={(event) => setHeld(event.target.matches(':focus-visible'))}
-      onBlur={(event) => !bar.current.contains(event.relatedTarget) && setHeld(false)}
-      className={`type-note text-shadow-none fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-30 [@media(max-height:30rem)]:right-4 [@media(max-height:30rem)]:left-auto [@media(max-height:30rem)]:translate-x-0 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 rounded-full border border-white/20 bg-[rgb(11_11_12/0.94)] p-1.5 text-white transition-[opacity,translate,visibility] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-all print:hidden ${
-        there ? '' : 'invisible opacity-0 motion-safe:translate-y-[calc(100%+2rem)]'
-      }`}
-    >
-      <p className='max-w-56 truncate pr-4 pl-4 max-lg:hidden xl:max-w-72'>{title}</p>
-      <a
-        href={first.url}
-        target='_blank'
-        rel='noopener noreferrer'
-        className='flex h-11 min-w-0 items-center gap-2 rounded-full bg-white px-4.5 text-body-main transition-transform active:scale-95'
+    <>
+      {/* On a phone the text fades out before it passes below the links. */}
+      <div
+        aria-hidden='true'
+        className={`pointer-none fixed inset-x-0 bottom-0 z-30 h-[calc(8.75rem+env(safe-area-inset-bottom))] bg-linear-to-t from-body-main from-25% to-transparent transition-opacity duration-500 md:hidden print:hidden ${
+          there ? '' : 'opacity-0'
+        }`}
+      />
+      <nav
+        ref={bar}
+        aria-label='Links of this project'
+        inert={!there}
+        onFocus={(event) => setHeld(event.target.matches(':focus-visible'))}
+        onBlur={(event) => !bar.current.contains(event.relatedTarget) && setHeld(false)}
+        className={`type-note text-shadow-none fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-30 [@media(max-height:30rem)]:right-4 [@media(max-height:30rem)]:left-auto [@media(max-height:30rem)]:translate-x-0 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 rounded-full border border-white/20 bg-[rgb(11_11_12/0.94)] p-1.5 text-white transition-[opacity,translate,visibility] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-all print:hidden ${
+          there ? '' : 'invisible opacity-0 motion-safe:translate-y-[calc(100%+2rem)]'
+        }`}
       >
-        <PlaceIcon kind={first.kind} />
-        <span className='truncate'>{first.name}</span>
-      </a>
-      {shown.map(({ url, kind, short }) => (
-        <a key={url} href={url} target='_blank' rel='noopener noreferrer' className={`${round} shrink-0 lg:shrink lg:px-3.5`}>
-          <PlaceIcon kind={kind} className='max-lg:size-5' />
-          <span className='max-w-40 truncate max-lg:sr-only'>{short}</span>
-          <span className='lg:hidden'><Tip>{short}</Tip></span>
+        <p className='max-w-56 truncate pr-4 pl-4 max-lg:hidden xl:max-w-72'>{title}</p>
+        <a
+          href={first.url}
+          target='_blank'
+          rel='noopener noreferrer'
+          className='flex h-11 min-w-0 items-center gap-2 rounded-full bg-white px-4.5 text-body-main transition-transform active:scale-95'
+        >
+          <PlaceIcon kind={first.kind} />
+          <span className='truncate'>{first.name}</span>
         </a>
-      ))}
-      {hidden.length > 0 && (
-        <>
-          <button
-            type='button'
-            aria-expanded={more}
-            aria-controls={list}
-            className={`${round} shrink-0 cursor-pointer`}
-            onClick={() => setMore(!more)}
-          >
-            <FaEllipsis aria-hidden='true' className='size-5' />
-            <span className='sr-only'>More links</span>
-          </button>
-          <ul
-            id={list}
-            hidden={!more}
-            className='absolute right-0 bottom-full mb-2 min-w-52 rounded-3xl border border-white/20 bg-body-main p-1.5'
-          >
-            {hidden.map(({ url, kind, short }) => (
-              <li key={url}>
-                <a
-                  href={url}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='flex h-11 max-w-72 items-center gap-3 rounded-full px-4 transition-colors hover:bg-white/15'
-                >
-                  <PlaceIcon kind={kind} />
-                  <span className='truncate'>{short}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </nav>
+        {shown.map(({ url, kind, short }) => (
+          <a key={url} href={url} target='_blank' rel='noopener noreferrer' className={`${round} shrink-0 lg:shrink lg:px-3.5`}>
+            <PlaceIcon kind={kind} className='max-lg:size-5' />
+            <span className='max-w-40 truncate max-lg:sr-only'>{short}</span>
+            <span className='lg:hidden'><Tip>{short}</Tip></span>
+          </a>
+        ))}
+        {hidden.length > 0 && (
+          <>
+            <button
+              type='button'
+              aria-expanded={more}
+              aria-controls={list}
+              className={`${round} shrink-0 cursor-pointer`}
+              onClick={() => setMore(!more)}
+            >
+              <FaEllipsis aria-hidden='true' className='size-5' />
+              <span className='sr-only'>More links</span>
+            </button>
+            <ul
+              id={list}
+              hidden={!more}
+              className='absolute right-0 bottom-full mb-2 min-w-52 rounded-3xl border border-white/20 bg-body-main p-1.5'
+            >
+              {hidden.map(({ url, kind, short }) => (
+                <li key={url}>
+                  <a
+                    href={url}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className='flex h-11 max-w-72 items-center gap-3 rounded-full px-4 transition-colors hover:bg-white/15'
+                  >
+                    <PlaceIcon kind={kind} />
+                    <span className='truncate'>{short}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </nav>
+    </>
   );
 };
 

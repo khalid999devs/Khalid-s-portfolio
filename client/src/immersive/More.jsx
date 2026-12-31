@@ -39,8 +39,8 @@ const More = () => {
             <li key={id}>
               <Link to={link(id)} className={`floats-row ${id === at ? 'is-shown' : ''}`} {...rowProps(id, () => onPoint(id))}>
                 <span className='type-item floats-name'>{name}</span>
-                <span className={`type-body transition-colors ${on && id === at ? 'text-white' : 'text-onPrimary-dark'}`}>{line}</span>
-                <span className='type-note text-secondary-light whitespace-nowrap tabular-nums md:text-right'>{year}</span>
+                <span className={`type-body transition-colors ${on && id === at ? 'text-white' : 'text-onPrimary-main'}`}>{line}</span>
+                <span className='type-note text-secondary-light whitespace-nowrap md:text-right'>{year}</span>
                 {thumb.src && (
                   <img {...thumb} width={undefined} height={undefined} alt='' loading='lazy' decoding='async' className='floats-thumb' />
                 )}

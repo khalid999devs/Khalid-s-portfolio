@@ -59,8 +59,8 @@ const Product = ({ product, layer }) => {
         <div className='story-calm pointer-all lg:col-span-5 lg:pl-6 side:col-span-6'>
           <h3 className='text-rox-italic text-[min(17.2vw,clamp(3.4rem,2.4rem+3.4vw,6rem))] leading-[0.9] tracking-[-0.03em] lg:text-[min(40px+3.6vw,clamp(3.4rem,2.4rem+3.4vw,6rem))] side:text-[2.75rem]'>{product.name}</h3>
           <p className='type-item mt-5'>{product.line}</p>
-          <p className='type-lead mt-4 text-onPrimary-dark'>{product.detail}</p>
-          <div className='mt-8 flex flex-wrap items-center gap-x-8 gap-y-4'>
+          <p className='type-lead mt-4 text-onPrimary-main'>{product.detail}</p>
+          <div className='mt-8 story-pair'>
             <a href={product.href} target='_blank' rel='noopener noreferrer' className='story-button'>
               {product.open}
             </a>

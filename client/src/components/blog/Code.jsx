@@ -19,7 +19,7 @@ const Code = ({ text, language, file, marks = NONE }) => {
   const copy = () =>
     Promise.resolve(navigator.clipboard?.writeText(text) ?? Promise.reject()).then(
       () => setSaid('Copied'),
-      () => setSaid("It didn't work")
+      () => setSaid('It didn’t work')
     );
 
   return (

@@ -17,7 +17,7 @@ const Invitation = () => {
     <div className='story-frame pt-[clamp(6rem,16svh,11rem)] pb-20 md:pb-28'>
       <h2 className='fit-room'>
         <span className='type-title block'>Tell me what</span>{' '}
-        <Loud>you&apos;re building</Loud>
+        <Loud>you&rsquo;re building</Loud>
       </h2>
       <div className='page-grid mt-10 gap-y-8 md:mt-14'>
         <div className='page-text'>
@@ -28,11 +28,11 @@ const Invitation = () => {
           ) : (
             <>
               <p className='type-lead max-w-lg text-onPrimary-main'>
-                I&apos;m open to remote roles and to projects. My day overlaps with US Eastern and UK hours,
+                I&rsquo;m open to remote roles and to projects. My day overlaps with US Eastern and UK hours,
                 so we can talk live too.
               </p>
               <Address className='mt-8' />
-              <div className='mt-8 flex flex-wrap gap-3'>
+              <div className='mt-8 story-pair'>
                 <Link to='/contact?for=project' className='story-button'>Start a project</Link>
                 <Link to='/contact?for=role' className='story-button' data-line>
                   <i aria-hidden='true' className='size-[0.5em] bg-[#f5c542]' />
@@ -56,7 +56,7 @@ const Footer = ({ pathname }) => {
     <footer className='foot relative w-full pointer-all'>
       {pathname !== '/' && pathname !== '/contact' && <Invitation />}
       <div className='story-frame'>
-        <div className='page-grid items-center gap-y-6 border-t border-white/20 py-8 type-note text-onPrimary-dark'>
+        <div className='page-grid items-center gap-y-6 border-t border-white/20 py-8 type-note text-onPrimary-main'>
           <div className='page-label flex items-center gap-4'>
             <Link to='/' aria-label='Home' className='-m-3 p-3'><Logo /></Link>
             <p>© {new Date().getFullYear()} Khalid Ahammed</p>

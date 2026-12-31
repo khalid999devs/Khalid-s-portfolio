@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types';
+import { curved } from '../../utils/present';
 import { roomOf, shiftOf, splitOf } from './fit';
 
 // A line longer than this would be small on one line, so it takes two.
@@ -10,7 +11,7 @@ const LONG_ON_PHONE = 5;
  * the class `fit-room`.
  */
 const Loud = ({ as: Tag = 'span', children, className = '', most }) => {
-  const text = String(children).trim();
+  const text = curved(children).trim();
   const lines = splitOf(text);
   const [one, two] = [roomOf(text), Math.max(...lines.map(roomOf))];
   const split = lines.length < 2 || one <= LONG_ON_PHONE ? 'never' : one <= LONG ? 'phone' : 'always';

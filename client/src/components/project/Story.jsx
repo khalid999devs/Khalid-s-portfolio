@@ -1,6 +1,6 @@
 import { Fragment, useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { HARD_PART, MEASURED, partsOf, textOf } from '../../utils/present';
+import { curved, HARD_PART, MEASURED, partsOf, textOf } from '../../utils/present';
 import { outside } from '../Contact/contact';
 import Loud from '../Text/Loud';
 import Part from '../Text/Part';
@@ -17,9 +17,9 @@ const LOOKS = {
 
 // Only known tags are drawn, and nothing from the API is run.
 const drawn = (node, key) => {
-  if (typeof node === 'string') return node;
+  if (typeof node === 'string') return curved(node);
   if (node.tag === 'br') return <br key={key} />;
-  const children = node.children.map(drawn);
+  const children = node.tag === 'code' ? textOf(node) : node.children.map(drawn);
   const href = node.tag === 'a' && outside(node.href);
   if (href) {
     return <a key={key} href={href} target='_blank' rel='noopener noreferrer' className='text-white story-link'>{children}</a>;
@@ -56,7 +56,7 @@ const Story = ({ id, overview, picture, children }) => {
               <p aria-hidden='true' className='fit-room mb-8 md:-mt-3'><Loud most='13rem'>{number}</Loud></p>
             )}
             {opening && (
-              <p className={`text-pretty wrap-anywhere ${opening.length > LONG ? 'type-item' : 'type-part'}`}>{opening}</p>
+              <p className={`wrap-anywhere ${opening.length > LONG ? 'type-item text-pretty' : 'type-part'}`}>{curved(opening)}</p>
             )}
             {rest.length > 0 && (
               <div className={`grid max-w-2xl gap-5 type-lead wrap-anywhere text-onPrimary-main ${opening ? 'mt-8' : ''}`}>

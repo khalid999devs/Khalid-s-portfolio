@@ -11,13 +11,13 @@ import { projectPath } from '../Constants/routes';
 import { usePageScroll } from '../hooks/usePageScroll';
 import { useProjects } from '../hooks/useProjects';
 import { projectCover } from '../utils/projectMedia';
-import { askedKind, KIND_NAMES, kindOf, yearOf } from '../utils/present';
+import { askedKind, curved, KIND_NAMES, kindOf, yearOf } from '../utils/present';
 
 // How wide the picture beside the names is.
 const SHOWN = '(min-width: 768px) 48vw, 100vw';
 
 const filterLook =
-  'cursor-pointer py-1 underline-offset-[0.4em] transition-colors hover:text-white aria-pressed:text-white aria-pressed:underline';
+  '-mx-1 -my-1.5 cursor-pointer px-1 py-2.5 underline-offset-[0.4em] transition-colors hover:text-white aria-pressed:text-white aria-pressed:underline';
 
 const Filters = ({ projects, kind, onChange }) => {
   const kinds = useMemo(() => {
@@ -34,7 +34,7 @@ const Filters = ({ projects, kind, onChange }) => {
       {kinds.map(([name, count]) => (
         <button key={name} type='button' aria-pressed={kind === name} className={filterLook} onClick={() => onChange(name)}>
           {KIND_NAMES[name] || 'All'}{' '}
-          <span className='text-montreal-mono text-[0.7em]'>{count}</span>
+          <span className='type-code'>{count}</span>
         </button>
       ))}
     </div>
@@ -138,15 +138,15 @@ const Index = ({ projects }) => {
                 setAt(i);
               }}
             >
-              <h2 className='text-[clamp(1.75rem,1.3rem+2vw,3.1rem)] leading-[1.02] tracking-[-0.03em] wrap-anywhere transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-3'>
-                {project.title}
+              <h2 className='type-part wrap-anywhere transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-3'>
+                {curved(project.title)}
               </h2>
               <span className='type-note'>
                 {project.siteLink && <span className='list-live'>Live</span>}
                 {yearOf(project.date)}
               </span>
               {project.subtitle && (
-                <span className='col-span-2 type-note wrap-anywhere text-onPrimary-dark'>{project.subtitle}</span>
+                <span className='col-span-2 type-note wrap-anywhere text-onPrimary-main'>{project.subtitle}</span>
               )}
             </Link>
           </li>
@@ -179,12 +179,12 @@ const Projects = () => {
       <MetaCard title='Projects' />
       <div className='story-frame'>
         <h1 className='fit-room pointer-all'>
-          <span className='type-title block'>Here&apos;s what</span> <Loud>I&apos;ve built</Loud>
+          <span className='type-title block'>Here&rsquo;s what</span> <Loud>I&rsquo;ve built</Loud>
         </h1>
         <div className='page-grid mt-10 md:mt-14'>
           <div className='page-text pointer-all'>
             <p className='type-lead max-w-lg text-onPrimary-main'>
-              Some of these are live and you can use them today. Open any of them and I&apos;ll show you what it
+              Some of these are live and you can use them today. Open any of them and I&rsquo;ll show you what it
               does and which part of it was mine.
             </p>
             <div className='mt-8'>
@@ -199,7 +199,7 @@ const Projects = () => {
           <div className='mt-20'>
             <Trouble onRetry={retry}>
               {state === 'down'
-                ? "I can't reach my project list right now. Please try again in a minute."
+                ? 'I can’t reach my project list right now. Please try again in a minute.'
                 : 'There is nothing in this list yet.'}
             </Trouble>
           </div>

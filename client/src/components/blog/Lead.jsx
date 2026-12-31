@@ -22,7 +22,7 @@ const Lead = ({ post, label, eager = false }) => {
         <Picture {...cover} alt='' eager={eager} className='lead-cover' style={frameOf(post.coverSize)} />
       )}
       <div className={`lead-words ${cover.src ? '' : 'is-alone'}`}>
-        {label && <p className='type-lead mb-5 text-onPrimary-dark'>{label}</p>}
+        {label && <p className='type-lead mb-5 text-onPrimary-main'>{label}</p>}
         <div className='fit-room'>
           <Headline most={wide ? '9rem' : '10rem'}>{post.title}</Headline>
         </div>

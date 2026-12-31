@@ -39,17 +39,17 @@ const Navbar = () => {
       <header
         className={`bar pointer-none fixed top-0 left-0 z-60 w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] has-focus-visible:translate-y-0 ${
           away ? '-translate-y-[calc(100%+1.5rem)]' : ''
-        } ${menu ? 'opacity-0' : ''}`}
+        }`}
       >
         {/* Solid behind the links, soft only below them. */}
         <div
-          className={`absolute inset-x-0 top-0 h-24 bg-linear-to-b from-body-main from-75% to-transparent transition-opacity duration-300 ${
+          className={`absolute inset-x-0 top-0 h-28 bg-linear-to-b from-body-main from-50% to-transparent transition-opacity duration-300 ${
             lifted ? 'opacity-100' : 'opacity-0'
           }`}
         />
         <div className='relative flex h-18 items-center justify-between gap-6 story-frame'>
           <NavLogo />
-          <div className='flex items-center gap-8 type-note pointer-all'>
+          <div className='flex items-center gap-8 type-note pointer-all transition-opacity delay-500 duration-700 starting:opacity-0'>
             <nav aria-label='Pages' className='hidden gap-8 sm:flex'>
               {!isUpwork && resume && (
                 <a href={resume} target='_blank' rel='noopener noreferrer' className={`${link} text-white! underline decoration-white/50 hover:decoration-white`}>

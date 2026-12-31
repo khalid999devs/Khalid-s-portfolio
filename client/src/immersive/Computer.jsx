@@ -77,9 +77,9 @@ Cells.propTypes = { bits: PropTypes.number, rows: PropTypes.number };
 
 /** The name and the value of a row, left of it, or above it where there is less room. */
 const Side = ({ name, children }) => (
-  <div className='absolute flex items-baseline justify-between gap-x-4 max-lg:inset-x-[0.6%] max-lg:bottom-full max-lg:pb-1 lg:top-1/2 lg:right-full lg:w-(--side) lg:-translate-y-1/2 lg:flex-col lg:justify-start'>
+  <div className='absolute flex items-baseline justify-between gap-x-4 max-md:inset-x-[1.2%] max-lg:bottom-full md:max-lg:inset-x-[0.6%] max-lg:pb-1 lg:top-1/2 lg:right-full lg:w-(--side) lg:-translate-y-1/2 lg:flex-col lg:justify-start'>
     <span className='type-note text-secondary-light'>{name}</span>
-    <span className='text-montreal-mono text-[clamp(1.25rem,0.9rem+1vw,1.75rem)] leading-tight whitespace-nowrap'>{children}</span>
+    <span className='type-lead text-montreal-mono leading-tight whitespace-nowrap'>{children}</span>
   </div>
 );
 Side.propTypes = { name: PropTypes.string, children: PropTypes.node };
@@ -148,14 +148,14 @@ const Computer = () => {
     >
       <div className='flex flex-wrap items-end justify-between gap-x-8 gap-y-6 pointer-all'>
         <Title loud='down to the gates'>22 bits,</Title>
-        <p className='type-lead story-aside text-onPrimary-dark'>
+        <p className='type-lead story-aside text-onPrimary-main'>
           I designed a whole computer out of logic gates in a simulator. This
           is the part that adds. Flip any box and watch the answer.
         </p>
       </div>
 
       <div className='mt-22 pointer-all [--side:11.5rem] lg:mt-16 lg:pl-(--side)'>
-        <div ref={anchor} data-still>
+        <div ref={anchor} data-still className='max-md:mx-[-1.2%] md:mr-[-0.6%] md:max-lg:ml-[-0.6%]'>
           <div className='relative' style={line}>
             <Side name='First number'>{number.format(signed(a))}</Side>
             <Switches name='First number' bits={a} onFlip={flip('a')} rows={rows} />
@@ -167,7 +167,7 @@ const Computer = () => {
                 type='button'
                 aria-label={minus ? 'Switch to plus' : 'Switch to minus'}
                 onClick={() => setInput((input) => ({ ...input, minus: !input.minus }))}
-                className='mr-[0.35em] inline-grid size-[1.4em] cursor-pointer place-items-center rounded-full border border-dashed border-white/50 leading-none hover:border-solid hover:border-white'
+                className='relative mr-[0.35em] inline-grid size-[1.4em] cursor-pointer place-items-center after:absolute after:-inset-2 rounded-full border border-dashed border-white/50 leading-none hover:border-solid hover:border-white'
               >
                 {minus ? '−' : '+'}
               </button>
@@ -188,7 +188,7 @@ const Computer = () => {
       </div>
 
       <div className='mt-10 flex flex-wrap items-center justify-between gap-x-10 gap-y-6 pointer-all'>
-        <div className='flex flex-wrap items-center gap-3'>
+        <div className='story-pair [--half:15rem]'>
           <button
             type='button'
             onClick={() => setInput(lamps.overflow ? START : { a: MOST, b: bitsOf(1), minus: false })}
@@ -207,7 +207,7 @@ const Computer = () => {
             See the whole computer
           </a>
         </div>
-        <ul className='flex flex-wrap gap-x-6 gap-y-2 text-montreal-mono text-sm max-md:order-first'>
+        <ul className='flex flex-wrap gap-x-3 gap-y-2 type-code max-md:order-first max-md:w-full max-md:justify-between md:gap-x-6'>
           <Lamp on={lamps.negative}>negative</Lamp>
           <Lamp on={lamps.zero}>zero</Lamp>
           <Lamp on={lamps.carry}>carry</Lamp>

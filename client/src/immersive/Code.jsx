@@ -164,14 +164,14 @@ const Panel = ({ kind, engine, leaves, onClose, onGone }) => {
       className='code-panel fixed inset-x-0 bottom-0 z-40 flex h-[46svh] flex-col border-t border-white/20 bg-[#0b0b0c]/95 pb-[env(safe-area-inset-bottom)] outline-none pointer-all md:inset-x-auto md:right-6 md:bottom-6 md:h-[min(60svh,38rem)] md:w-[min(44rem,48vw)] md:border side:right-2 side:bottom-2 side:h-[calc(100svh-5.25rem)]'
     >
       <div className='flex items-start justify-between gap-6 px-5 pt-4 pb-3'>
-        <p className='type-note text-onPrimary-dark'>
+        <p className='type-note text-onPrimary-main'>
           This is the code drawing what you see. <span className='text-white'>Drag any number.</span>
         </p>
         <button type='button' onClick={onClose} className='story-link type-note shrink-0'>
           Close
         </button>
       </div>
-      <pre className='min-h-0 flex-1 overflow-auto overscroll-contain px-5 pb-5 text-montreal-mono text-[0.8125rem] leading-6 text-onPrimary-dark'>
+      <pre className='min-h-0 flex-1 overflow-auto overscroll-contain px-5 pb-5 type-code text-secondary-light'>
         <Listing key={`${kind} ${turn}`} kind={kind} />
       </pre>
       <div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-white/20 px-5 py-3 type-note'>
@@ -186,7 +186,7 @@ const Panel = ({ kind, engine, leaves, onClose, onGone }) => {
             {copied ? 'Copied' : 'Share yours'}
           </button>
         </span>
-        <span className='text-montreal-mono text-xs text-secondary-light'>
+        <span className='type-code text-secondary-light'>
           {number.format(engine.dots)} dots
         </span>
       </div>
@@ -214,7 +214,8 @@ const useScrolling = () => {
       if (scrollY > innerHeight / 2) setLeft(true);
       last = scrollY;
       clearTimeout(timer);
-      timer = setTimeout(() => setDown(false), 450);
+      // On a phone it would stand on the end of a line, so it waits for a move up, like the bar.
+      if (innerWidth >= 768) timer = setTimeout(() => setDown(false), 450);
     };
     addEventListener('scroll', onScroll, { passive: true });
     return () => {
@@ -267,7 +268,7 @@ const Code = ({ engine, open, setOpen }) => {
           type='button'
           onClick={() => setOpen(true)}
           aria-label='Show the code of this scene'
-          className={`code-button fixed right-3 bottom-3 z-40 grid size-11 cursor-pointer max-md:right-1.5 max-md:bottom-1.5 max-md:size-9 max-md:after:absolute max-md:after:-inset-1.5 place-items-center rounded-full border border-white/25 bg-[#0b0b0c] text-montreal-mono text-sm text-white transition-[opacity,scale,border-color] duration-300 pointer-all hover:border-white focus-visible:scale-100 focus-visible:opacity-100 lg:right-[calc((clamp(1.25rem,5vw,5rem)-2.75rem)/2)] lg:bottom-10 side:right-1 side:bottom-1 ${
+          className={`code-button fixed right-3 bottom-3 z-40 grid size-11 cursor-pointer max-md:right-1.5 max-md:bottom-1.5 max-md:size-9 max-md:after:absolute max-md:after:-inset-1.5 place-items-center rounded-full border border-white/25 bg-[#0b0b0c] type-code text-white transition-[opacity,scale,border-color] duration-300 pointer-all hover:border-white focus-visible:scale-100 focus-visible:opacity-100 lg:right-[calc((clamp(1.25rem,5vw,5rem)-2.75rem)/2)] lg:bottom-10 side:right-1 side:bottom-1 ${
             away ? 'pointer-events-none scale-75 opacity-0' : last ? 'max-lg:pointer-events-none max-lg:scale-75 max-lg:opacity-0' : ''
           }`}
         >

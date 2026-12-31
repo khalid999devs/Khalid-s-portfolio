@@ -20,10 +20,10 @@ const Clock = () => {
 
   return (
     <span>
-      I&apos;m in Bangladesh
+      I&rsquo;m in Bangladesh
       {value && (
         <>
-          , where it&apos;s <time className='whitespace-nowrap text-white'>{value}</time> now
+          , where it&rsquo;s <time className='whitespace-nowrap text-white'>{value}</time> now
         </>
       )}
     </span>

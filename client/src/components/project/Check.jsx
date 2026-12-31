@@ -17,7 +17,7 @@ const answers = ({ gap }) => [
 
 const explain = (result, source) => {
   if (result.reason === 'unit')
-    return "The source has no unit. The code won't guess, so a person has to look.";
+    return 'The source has no unit. The code won’t guess, so a person has to look.';
   if (result.reason === 'same') return 'Both say the same.';
   if (result.reason === 'rounded')
     return `${number.format(source)} thousand is ${(source / 1000).toFixed(2)} million. Rounded that is ${(source / 1000).toFixed(1)}.`;
@@ -66,7 +66,7 @@ const Check = () => {
       </div>
       <div className='page-text grid gap-x-12 gap-y-12 lg:grid-cols-2'>
         <div className='min-w-0'>
-          <p className='text-[1.375rem] leading-[1.7]'>
+          <p className='type-lead leading-[1.8]'>
             Revenue in 2025 was $
             <Swap onClick={change(setSentence)} label={`${said.text}, says the sentence. Change it`}>
               {said.text}
@@ -74,14 +74,14 @@ const Check = () => {
             million.
           </p>
           <div className='-mx-1.5 mt-6.5 -mb-1.5 overflow-x-auto p-1.5'>
-            <table className='w-full max-w-md border-collapse text-left tabular-nums'>
-              <caption className='pb-3 text-left text-onPrimary-dark'>
+            <table className='w-full max-w-md border-collapse text-left'>
+              <caption className='pb-3 text-left text-onPrimary-main'>
                 Paper Boat Ltd,{' '}
                 <Swap onClick={change(setUnit)} label={unit ? 'in thousand dollars. Remove the unit from the source' : 'no unit given. Put the unit back'}>
                   {unit ? 'in thousand dollars' : 'no unit given'}
                 </Swap>
               </caption>
-              <thead className='text-onPrimary-dark'>
+              <thead className='text-onPrimary-main'>
                 <tr className='border-t border-white/20'>
                   <th scope='col' className='py-2.5 font-normal'><span className='sr-only'>Line</span></th>
                   <th scope='col' className='py-2.5 text-right font-normal'>2024</th>
@@ -112,7 +112,7 @@ const Check = () => {
           </div>
           {list.length > 0 && (
             <div className='mt-8'>
-              <p className='text-onPrimary-dark'>Now an AI has to say why. Tap an answer.</p>
+              <p className='text-onPrimary-main'>Now an AI has to say why. Tap an answer.</p>
               <ul className='mt-3'>
                 {list.map((answer, i) => (
                   <li key={answer} className='border-t border-white/20 last:border-b'>

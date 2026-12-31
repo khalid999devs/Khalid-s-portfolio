@@ -26,6 +26,8 @@ const Searchinput = ({ value = '', onChange, onSubmit, placeholder }) => {
         <input
           type='search'
           name='search'
+          aria-label='Search'
+          maxLength={200}
           value={value}
           onChange={(e) => onChange && onChange(e.target.value)}
           className='text-lg min-w-25 px-2 placeholder:text-secondary-light bg-transparent text-primary-main outline-none'

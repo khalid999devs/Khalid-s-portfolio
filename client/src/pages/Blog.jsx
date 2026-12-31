@@ -19,14 +19,14 @@ const AT_ONCE = 12;
 const { description } = publicRoutes.find(({ id }) => id === 'blog');
 
 const filterLook =
-  'max-w-full cursor-pointer py-1 text-left wrap-anywhere underline-offset-[0.4em] transition-colors hover:text-white aria-pressed:text-white aria-pressed:underline';
+  '-mx-1 -my-1.5 max-w-full cursor-pointer px-1 py-2.5 text-left wrap-anywhere underline-offset-[0.4em] transition-colors hover:text-white aria-pressed:text-white aria-pressed:underline';
 
 const Filters = ({ tags, all, tag, onChange }) => (
   <div role='group' aria-label='Show' className='type-lead mt-12 flex flex-wrap gap-x-7 gap-y-2 text-secondary-light pointer-all md:mt-16'>
     {[['', all], ...tags].map(([name, count]) => (
       <button key={name} type='button' aria-pressed={tag === name} className={filterLook} onClick={() => onChange(name)}>
         {name ? tagName(name) : 'All'}{' '}
-        <span className='text-montreal-mono text-[0.7em]'>{count}</span>
+        <span className='type-code'>{count}</span>
       </button>
     ))}
   </div>
@@ -109,14 +109,14 @@ const Blog = () => {
         {state === 'loading' && <Loader classes='min-h-[60svh]' />}
         {state === 'down' && !lead && (
           <div className='mt-20'>
-            <Trouble onRetry={retry}>I can&apos;t reach my posts right now. Please try again in a minute.</Trouble>
+            <Trouble onRetry={retry}>I can&rsquo;t reach my posts right now. Please try again in a minute.</Trouble>
           </div>
         )}
         {state === 'ready' && !lead && (
           <div className='page-grid mt-16 pointer-all md:mt-24'>
             <div className='page-text border-t border-white/20 pt-6'>
               <p className='type-item max-w-xl'>
-                I haven&apos;t written anything here yet. My projects are a good place to start.
+                I haven&rsquo;t written anything here yet. My projects are a good place to start.
               </p>
               <Link to='/projects' className='type-body mt-6 story-button'>See my projects</Link>
             </div>

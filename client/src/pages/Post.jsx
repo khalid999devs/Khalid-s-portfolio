@@ -113,10 +113,10 @@ Post.propTypes = { post: PropTypes.object.isRequired, posts: PropTypes.array.isR
 
 const Missing = () => (
   <div className='story-frame pointer-all'>
-    <MetaCard title="This post isn't here" />
+    <MetaCard title="This post isn’t here" />
     <meta name='robots' content='noindex' />
     <h1 className='fit-room'>
-      <span className='type-title block'>This post</span> <Loud>isn&apos;t here</Loud>
+      <span className='type-title block'>This post</span> <Loud>isn&rsquo;t here</Loud>
     </h1>
     <div className='page-grid mt-8 md:mt-14'>
       <div className='page-text'>
@@ -161,7 +161,7 @@ const PostPage = () => {
       {state === 'down' && (
         <div className='story-frame'>
           <Trouble as='h1' onRetry={retry}>
-            I can&apos;t load this post right now. Please try again in a minute.
+            I can&rsquo;t load this post right now. Please try again in a minute.
           </Trouble>
         </div>
       )}

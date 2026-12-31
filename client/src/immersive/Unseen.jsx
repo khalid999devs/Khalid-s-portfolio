@@ -31,7 +31,7 @@ const Unseen = ({ onCode }) => {
         </h2>
         <div className='story-aside mt-8 md:ml-auto'>
           <p className='type-lead text-onPrimary-main'>
-            It&apos;s the system design and the code under the screen. When it&apos;s
+            It&rsquo;s the system design and the code under the screen. When it&rsquo;s
             right you never notice it, the app just feels fast.{' '}
             <span className='needs-dots'>You can open mine here and change the numbers.</span>
           </p>

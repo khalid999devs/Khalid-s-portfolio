@@ -4,9 +4,9 @@ import { EMAIL } from '../Contact/contact';
 import { SUBJECTS, textOf } from './answers';
 
 const WORDS = {
-  offline: "You seem to be offline. Everything you wrote is still here, so send it when you're back.",
-  back: "You're online again. You can send it now.",
-  server: "I can't reach my server right now. Everything you wrote is still here. Try again or send the same words from your own mail.",
+  offline: 'You seem to be offline. Everything you wrote is still here, so send it when you’re back.',
+  back: 'You’re online again. You can send it now.',
+  server: 'I can’t reach my server right now. Everything you wrote is still here. Try again or send the same words from your own mail.',
   often: 'That was a lot of messages in a short time. Wait a few minutes or send the same words from your own mail.',
 };
 

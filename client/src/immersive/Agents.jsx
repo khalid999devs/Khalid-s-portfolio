@@ -74,9 +74,9 @@ const Agents = () => {
     <section ref={section} id='agents' className='relative flex min-h-svh w-full flex-col justify-center story-frame py-24'>
       <div className='flex flex-wrap items-end justify-between gap-x-8 gap-y-6 pointer-all'>
         <Title loud='in a row'>Ten agents</Title>
-        <p className='type-lead story-aside story-calm text-onPrimary-dark'>
+        <p className='type-lead story-aside story-calm text-onPrimary-main'>
           Say each one gets it right {right} times out of 100. One mistake ruins
-          the whole run. That&apos;s why the AI in my products never gets the last
+          the whole run. That&rsquo;s why the AI in my products never gets the last
           word.
         </p>
       </div>
@@ -92,7 +92,7 @@ const Agents = () => {
         <div>
           <p aria-hidden='true'>
             <span className='type-huge block tabular-nums max-md:text-[clamp(min(5.5rem,27vw),30vw,9rem)]'>{shown}%</span>
-            <span className='type-lead mt-3 block text-onPrimary-dark'>of the runs come out right</span>
+            <span className='type-lead mt-3 block text-onPrimary-main'>of the runs come out right</span>
           </p>
           <p aria-live='polite' className='sr-only'>{share}% of the runs come out right</p>
           <p className='type-note mt-1 text-secondary-light'>Every dot is one run.</p>
@@ -100,8 +100,8 @@ const Agents = () => {
         <div className='story-calm story-aside'>
           <label className='block'>
             <span className='flex items-baseline justify-between gap-4'>
-              <span className='type-body text-onPrimary-dark'>Each agent gets it right</span>
-              <span className='type-lead text-white tabular-nums'>{right}%</span>
+              <span className='type-body text-onPrimary-main'>Each agent gets it right</span>
+              <span className='type-lead text-white'>{right}%</span>
             </span>
             <input
               type='range'

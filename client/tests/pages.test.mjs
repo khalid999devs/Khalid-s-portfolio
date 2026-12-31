@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { roomOf, splitOf } from '../src/components/Text/fit.js';
 import { spansOf } from '../src/components/project/mosaic.js';
 import { inOrder, numberOf, slideOf } from '../src/components/project/picks.js';
-import { askedKind, kindOf, partsOf, period, place, storyOf, toolName, treeOf, webLink, yearOf } from '../src/utils/present.js';
+import { askedKind, curved, kindOf, partsOf, period, place, storyOf, toolName, treeOf, webLink, yearOf } from '../src/utils/present.js';
 
 test('a plain overview opens with its first sentence and loses no words', () => {
   const text = 'I built Node.js tools for 3.5 years. They help.\n\nMore came later!';
@@ -48,7 +48,8 @@ test('names, dates and places read the same everywhere', () => {
   assert.equal(toolName('ZOD'), 'Zod');
   assert.equal(toolName('REST API'), 'REST API');
   ['REST API', 'ESP32', 'OCR', 'T5', 'MQTT'].forEach((short) => assert.equal(toolName(short), short));
-  assert.equal(period('Jul 2025 — Jun 2026'), 'Jul 2025 to Jun 2026');
+  assert.equal(period('Jul 2025 — Jun 2026'), 'July 2025 to June 2026');
+  assert.equal(curved("Khalid's Portfolio"), 'Khalid’s Portfolio');
   assert.equal(place('Bangladesh © 2024'), 'Bangladesh, 2024');
   assert.equal(yearOf('Jul 2025 — Jun 2026'), '2026');
   assert.equal(yearOf(undefined), '');

@@ -130,7 +130,7 @@ const Viewer = ({ slides, title, at, opener, onClosed }) => {
         ))}
       </ul>
       <div className='flex h-20 items-center justify-between gap-4 story-frame'>
-        <p className='text-montreal-mono text-sm text-onPrimary-dark tabular-nums' aria-live='polite'>
+        <p className='type-code text-onPrimary-main' aria-live='polite'>
           <span className='sr-only'>Picture </span>
           {now + 1} / {slides.length}
         </p>

@@ -29,7 +29,7 @@ const Step = ({ children, tall = false }) => {
     <div className={`story-step flex items-end pb-[9svh] md:items-center md:pb-0 ${tall ? 'min-h-[72svh] md:min-h-[100svh]' : 'min-h-[64svh] md:min-h-[78svh]'}`}>
       <div
         ref={text}
-        className={`type-lead story-calm max-w-[28rem] text-onPrimary-dark transition-[opacity,translate] duration-500 focus-within:translate-none! focus-within:opacity-100! pointer-all ${
+        className={`type-lead story-calm max-w-[28rem] text-onPrimary-main transition-[opacity,translate] duration-500 focus-within:translate-none! focus-within:opacity-100! pointer-all ${
           away ? '-translate-y-4 opacity-0' : ''
         }`}
       >
@@ -69,7 +69,7 @@ const Pull = ({ value, onChange }) => {
       aria-valuemax={SOURCE + FAR}
       aria-valuenow={value}
       aria-valuetext={`${value.toFixed(2)} million`}
-      className={`inline-block cursor-ew-resize touch-pan-y -mx-1 rounded-xs px-1 underline decoration-dotted decoration-1 underline-offset-[0.25em] tracking-normal select-none hover:bg-white/10 ${
+      className={`relative inline-block cursor-ew-resize touch-pan-y -mx-1 rounded-xs px-1 after:absolute after:-inset-2 underline decoration-dotted decoration-1 underline-offset-[0.25em] tracking-normal select-none hover:bg-white/10 ${
         value === SOURCE ? 'text-white' : 'text-[#f5c542]'
       }`}
       onPointerDown={(event) => {
@@ -129,7 +129,7 @@ const Pairs = () => {
         <div className='needs-dots sticky top-[8svh] h-[46svh] md:order-2 md:top-[8svh] md:h-[84svh]'>
           <div ref={anchor} aria-hidden='true' className='h-full w-full [container-type:size]'>
             <p
-              className={`type-note absolute top-[max(0cqh,52cqh-0.66*min(85cqw,80cqh))] left-[48.5%] flex w-[min(85cqw,80cqh)] -translate-x-1/2 justify-between text-onPrimary-dark transition-opacity duration-500 ${
+              className={`type-note absolute top-[max(0cqh,52cqh-0.66*min(85cqw,80cqh))] left-[48.5%] flex w-[min(85cqw,80cqh)] -translate-x-1/2 justify-between text-onPrimary-main transition-opacity duration-500 ${
                 there && woven ? '' : 'opacity-0'
               }`}
             >
@@ -142,7 +142,7 @@ const Pairs = () => {
           <Step>
             <Title loud='Code decides'>AI reads.</Title>
             <p className='mt-6'>
-              That&apos;s the rule behind TieProof, which I <span className='whitespace-nowrap'>co-founded</span>. It
+              That&rsquo;s the rule behind TieProof, which I <span className='whitespace-nowrap'>co-founded</span>. It
               checks the numbers in a report before the report goes out.
             </p>
           </Step>
@@ -155,12 +155,12 @@ const Pairs = () => {
           <Step tall>
             <Big>97.5% skipped</Big>
             <p>
-              My code skips a pair when the two numbers aren&apos;t even the same kind. What&apos;s left gets
+              My code skips a pair when the two numbers aren&rsquo;t even the same kind. What&rsquo;s left gets
               matched one to one.
             </p>
           </Step>
           <Step tall>
-            <Big>{fits ? 'Now they all fit' : "One doesn't fit"}</Big>
+            <Big>{fits ? 'Now they all fit' : 'One doesn’t fit'}</Big>
             <p className='type-item text-balance text-white'>
               The report says $<Pull value={value} onChange={setValue} /> million. The source says
               8,240{'\u00a0'}thousand.

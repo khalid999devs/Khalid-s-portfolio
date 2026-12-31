@@ -15,6 +15,8 @@ import { HELP, INTRO } from './aboutText';
 
 const Row = ({ name, detail, time, link }) => {
   const href = outside(link);
+  // Its year stands below it already.
+  const told = /^\d{4}$/.test(time) ? detail?.replace(new RegExp(`\\s+${time}$`), '') : detail;
   return (
     <li className='grid grid-cols-1 items-baseline gap-x-8 gap-y-1 border-t border-white/20 py-5 last:border-b lg:grid-cols-[minmax(0,1fr)_fit-content(40%)]'>
       <h3 className='type-item wrap-anywhere'>
@@ -25,7 +27,7 @@ const Row = ({ name, detail, time, link }) => {
         )}
       </h3>
       <p className='type-note wrap-anywhere text-secondary-light max-lg:order-3 lg:text-right'>{period(time)}</p>
-      {detail && <p className='type-body wrap-anywhere text-onPrimary-dark lg:col-span-2'>{detail}</p>}
+      {told && <p className='type-body wrap-anywhere text-onPrimary-main lg:col-span-2'>{told}</p>}
     </li>
   );
 };
@@ -50,7 +52,7 @@ const About = () => {
       <div className='grid gap-16 md:gap-[clamp(5rem,13svh,8rem)]'>
         <header className='page-grid items-end gap-y-12 story-frame'>
           <h1 className='fit-room pointer-all md:col-span-8'>
-            <span className='type-title block'>Hi, I&apos;m</span> <Loud most='19rem'>Khalid</Loud>
+            <span className='type-title block'>Hi, I&rsquo;m</span> <Loud most='19rem'>Khalid</Loud>
           </h1>
           <Picture
             src={myPic}
@@ -59,7 +61,7 @@ const About = () => {
             className='aspect-338/410 w-[min(62vw,16rem)] grayscale transition-[filter] duration-700 pointer-all hover:grayscale-0 *:[span]:hidden md:col-span-4 md:w-full md:max-w-sm md:justify-self-end'
           />
           <div className='page-text pointer-all md:mt-6'>
-            <p className='type-part text-pretty'>{INTRO[0]}</p>
+            <p className='type-part'>{INTRO[0]}</p>
             <div className='type-lead mt-8 grid max-w-2xl gap-5 text-onPrimary-main'>
               {INTRO.slice(1).map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
@@ -68,7 +70,7 @@ const About = () => {
             {/* The CV holds an e-mail address and a phone number. */}
             {!isUpwork && resume && (
               <a href={resume} target='_blank' rel='noopener noreferrer' className='type-body mt-10 story-button'>
-                Get my CV
+                My CV
               </a>
             )}
           </div>

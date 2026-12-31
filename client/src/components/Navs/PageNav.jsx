@@ -55,8 +55,10 @@ const PageNav = ({ opener, onClosed }) => {
     const button = opener.current;
     const root = document.documentElement;
     const onBack = () => close(window.location.pathname !== start);
+    // Only the keyboard needs the ring. Safari would draw it after a tap too.
+    const focusVisible = button?.matches(':focus-visible');
     element.showModal();
-    closer.current.focus({ preventScroll: true });
+    closer.current.focus({ preventScroll: true, focusVisible });
     root.style.overflow = 'hidden';
     window.addEventListener('popstate', onBack);
     return () => {
@@ -109,7 +111,7 @@ const PageNav = ({ opener, onClosed }) => {
           </button>
         </div>
 
-        <nav aria-label='Menu' className='mt-auto pt-[24svh] md:my-auto md:pt-0'>
+        <nav aria-label='Menu' className='mt-auto pt-[20svh] md:my-auto md:pt-0'>
           <ul ref={list} className='menu-list' onPointerLeave={rest}>
             {pageNavLinks.map(({ title, path, note }, i) => (
               <li key={path} style={{ '--at': i }}>
@@ -131,7 +133,7 @@ const PageNav = ({ opener, onClosed }) => {
 
         <div className='menu-foot'>
           {!isUpwork && <Address small />}
-          <div className='flex flex-wrap items-baseline gap-x-7 gap-y-3 type-note'>
+          <div className='flex flex-wrap items-baseline gap-x-[clamp(1.25rem,6vw,1.75rem)] gap-y-3 type-note'>
             {!isUpwork && resume && (
               <a href={resume} target='_blank' rel='noopener noreferrer' className='story-link'>My CV</a>
             )}

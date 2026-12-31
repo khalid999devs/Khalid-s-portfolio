@@ -32,12 +32,12 @@ const Others = () => {
                 {item.name}
               </a>
             </h3>
-            <p className='type-body mt-4 max-w-sm text-onPrimary-dark'>{item.text}</p>
+            <p className='type-body mt-4 max-w-sm text-onPrimary-main'>{item.text}</p>
           </li>
         ))}
       </ul>
 
-      <h2 className='relative z-1 mt-32 type-part'>Where I&apos;ve worked and studied</h2>
+      <h2 className='relative z-1 mt-32 type-part'>Where I&rsquo;ve worked and studied</h2>
       <ul className='story-calm mt-8'>
         {WORK.map((item) => (
           <li
@@ -45,8 +45,8 @@ const Others = () => {
             className='story-row border-t border-white/20 py-5 last:border-b md:py-6'
           >
             <span className='type-item'>{item.name}</span>
-            <span className='type-body text-onPrimary-dark'>{item.role}</span>
-            <span className='type-note text-secondary-light tabular-nums'>{item.time}</span>
+            <span className='type-body text-onPrimary-main'>{item.role}</span>
+            <span className='type-note text-secondary-light'>{item.time}</span>
           </li>
         ))}
       </ul>

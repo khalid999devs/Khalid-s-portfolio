@@ -130,6 +130,7 @@ const Messages = () => {
       <input
         type='search'
         className='posts-search md:hidden'
+        maxLength={200}
         value={searchTerm}
         aria-label='Search messages'
         placeholder='Search names, addresses or words'

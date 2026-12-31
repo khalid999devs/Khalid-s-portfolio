@@ -27,7 +27,7 @@ const ErrorPage = () => {
       {/* The host answers unknown addresses with 200. */}
       <meta name='robots' content='noindex' />
       <div className='flex h-18 shrink-0 items-center story-frame'>
-        <a href='/' aria-label='Khalid Ahammed, home' className='-m-2 p-2'>
+        <a href='/' aria-label='Khalid Ahammed, home' className='-m-3 p-3'>
           <Logo />
         </a>
       </div>
@@ -36,16 +36,16 @@ const ErrorPage = () => {
         <div className='grid gap-6'>
           <h1 className='fit-room'>
             <span className='type-title block'>{broke ? 'Something' : 'This page'}</span>{' '}
-            <Loud most='min(10rem, 26svh)'>{broke ? 'broke here' : "isn't here"}</Loud>
+            <Loud most='min(10rem, 26svh)'>{broke ? 'broke here' : 'isn’t here'}</Loud>
           </h1>
           <div className='page-grid'>
             <div className='page-text'>
               <p className='type-lead max-w-md text-onPrimary-main'>
                 {broke
                   ? "That one is on me. Loading the page again usually helps."
-                  : "The address may have a typo, or I moved something. You didn't break anything."}
+                  : 'The address may have a typo, or I moved something. You didn’t break anything.'}
               </p>
-              <div className='mt-7 flex flex-wrap gap-3'>
+              <div className='mt-7 story-pair'>
                 {broke && (
                   <button type='button' className={link} onClick={() => window.location.reload()}>Load it again</button>
                 )}

@@ -116,7 +116,7 @@ const Story = () => {
           <canvas key={flat} ref={canvasRef} className='block h-full w-full pointer-none' />
         </div>
         <div className='story-night' aria-hidden='true' />
-        <div inert={code} className='relative -mt-[100lvh]'>
+        <div inert={code} className='relative -mt-[100lvh] max-lg:isolate'>
           <Sections onCode={showCode} />
         </div>
         <Code engine={state} open={code} setOpen={setCode} />

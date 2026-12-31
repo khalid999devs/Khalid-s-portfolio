@@ -42,14 +42,14 @@ const Ending = () => {
         {isUpwork ? 'Tell me about your project' : 'Come say hi'}
       </h2>
       <div className='story-calm mx-auto mt-3 flex w-full max-w-3xl flex-col items-center text-center pointer-all'>
-        <p className='type-lead max-w-[34rem] text-onPrimary-dark'>
+        <p className='type-lead max-w-[34rem] text-onPrimary-main'>
           I can build the app, the website and the AI inside. I design the interface too, so you can
-          come to me with just an idea. {isUpwork ? 'Send me a message on Upwork.' : "I'm also open to remote roles."}
+          come to me with just an idea. {isUpwork ? 'Send me a message on Upwork.' : 'I’m also open to remote roles.'}
         </p>
         {!isUpwork && (
           <>
             <Address className='mt-6 justify-center' />
-            <div className='mt-7 flex flex-wrap justify-center gap-3'>
+            <div className='mt-7 story-pair justify-center'>
               <Link className='story-button' to='/contact?for=project'>Start a project</Link>
               <Link className='story-button' data-line to='/contact?for=role'>
                 <i aria-hidden='true' className='size-[0.5em] bg-[#f5c542]' />

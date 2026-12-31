@@ -21,7 +21,8 @@ const scatter = (square, i) => {
 
 /**
  * The KA mark. A square of the grid is 3 px. On a sharp screen one device pixel
- * of it is the gap, see boot/shell.css. The loading page draws the same mark in
+ * of it is the gap, and between 1 and 2 pixels the letters are solid, see
+ * boot/shell.css. The loading page draws the same mark in
  * this place.
  */
 const Logo = () => {

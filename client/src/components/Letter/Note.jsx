@@ -80,7 +80,7 @@ const Note = ({ kind, draft, at, className = '' }) => {
 
   return (
     <div aria-hidden='true' className={`note ${className}`} onClick={go}>
-      <p className='type-note note-says' data-no-ink>This is what I&apos;ll read</p>
+      <p className='type-note note-says' data-no-ink>This is what I&rsquo;ll read</p>
       <p className='note-line' data-size={length > 190 ? 's' : length > 110 ? 'm' : undefined}>
         {pieces.map((piece, i) =>
           typeof piece === 'string' ? (

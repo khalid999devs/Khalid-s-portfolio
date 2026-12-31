@@ -159,13 +159,13 @@ const Memory = () => {
     <section
       ref={section}
       id='memory'
-      className='needs-dots relative flex min-h-svh w-full items-center story-frame py-24'
+      className='needs-dots relative flex min-h-svh w-full items-center story-frame py-24 max-md:pb-0'
     >
       <div className='grid w-full items-center gap-x-16 gap-y-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]'>
         <div className='pointer-all md:self-end'>
           <Title loud='in 704 bits'>{sent && bits === sent ? 'You' : 'Me'}</Title>
-          <p className='type-lead mt-7 max-w-sm text-onPrimary-dark'>
-            That computer has 704 bits of memory in total, and it&apos;s enough
+          <p className='type-lead mt-7 max-w-sm text-onPrimary-main'>
+            That computer has 704 bits of memory in total, and it&rsquo;s enough
             for my face. {isUpwork ? 'Draw yours.' : 'Draw yours and send it to me.'}{' '}
             <span className='hidden pointer-coarse:inline'>Tap the face to start.</span>
           </p>

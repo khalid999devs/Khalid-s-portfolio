@@ -69,6 +69,8 @@
     padding: 0.25rem 0 2rem 1.5rem;
   }
   .letter-words {
+    /* Piled up marks stay out of the lines around the message. */
+    overflow: clip;
     font-size: 1.0625rem;
     line-height: 1.65;
     white-space: pre-wrap;

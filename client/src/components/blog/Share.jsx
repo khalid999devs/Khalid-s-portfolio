@@ -22,7 +22,7 @@ const Share = ({ post }) => {
   const copy = () =>
     Promise.resolve(navigator.clipboard?.writeText(address()) ?? Promise.reject()).then(
       () => setSaid('Link copied'),
-      () => setSaid("It didn't work")
+      () => setSaid('It didn’t work')
     );
   // Somebody who closes the sheet again has done nothing wrong.
   const send = () => navigator.share({ title: post.title, url: address() }).catch(() => {});

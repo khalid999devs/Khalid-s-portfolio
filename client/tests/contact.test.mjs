@@ -106,9 +106,9 @@ test('common slips in an address get a better one', () => {
 test('the same words are ready for a mail', () => {
   assert.equal(
     textOf('project', FULL),
-    "Hi Khalid, I want to start a project. I'm Sarah Lindqvist. I'm thinking of a mobile app and something with AI.\n\nHi there.\n\nCan we talk?\n\nYou can write back to sarah@example.com."
+    'Hi Khalid, I want to start a project. I’m Sarah Lindqvist. I’m thinking of a mobile app and something with AI.\n\nHi there.\n\nCan we talk?\n\nYou can write back to sarah@example.com.'
   );
-  assert.match(textOf('role', FULL), /^Hi Khalid, I want to hire you\. I'm Sarah Lindqvist from Northwind\. We need a mobile engineer\. The work is full-time\.\n/);
+  assert.match(textOf('role', FULL), /^Hi Khalid, I want to hire you\. I’m Sarah Lindqvist from Northwind\. We need a mobile engineer\. The work is full-time\.\n/);
 });
 
 const said = (kind, draft, at) =>
@@ -122,7 +122,7 @@ test('somebody who is not sure yet has picked nothing else', () => {
   assert.deepEqual(settled([]), []);
   const unsure = { ...FULL, building: ['unsure'] };
   assert.equal(said('project', unsure), 'Sarah Lindqvist wants me to build something.');
-  assert.match(textOf('project', unsure), /I'm not sure yet what I need\./);
+  assert.match(textOf('project', unsure), /I’m not sure yet what I need\./);
   assert.equal(arrives('project', unsure).row.building, 'unsure');
 });
 
@@ -154,7 +154,7 @@ test('a job title fits into a sentence', () => {
 test('the form names what is missing', () => {
   assert.equal(stillNeeded(EMPTY), 'I still need your name, your email and a few words from you.');
   assert.equal(stillNeeded({ ...FULL, email: 'sarah@' }), 'I still need your email.');
-  assert.equal(stillNeeded(FULL), "That's all I need.");
+  assert.equal(stillNeeded(FULL), 'That’s all I need.');
 });
 
 test('only a short real name becomes the headline', () => {

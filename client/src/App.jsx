@@ -36,10 +36,11 @@ const App = () => {
   return (
     <SmoothScroll>
       <AppContext.Provider value={{ settings, setSettings, appData }}>
+        {/* Outside, so the logo keeps its place while the galaxy stands before the page. */}
+        <Navbar />
         <div className='isolate min-h-screen w-full bg-body-main'>
           <MouseMoveEffect />
           <Space>
-            <Navbar />
             {/* Each route renders exactly one MetaCard. React 19 does not merge two. */}
             <AnimatedOutlet />
           </Space>

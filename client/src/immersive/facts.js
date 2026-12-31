@@ -5,7 +5,7 @@ export const PRODUCTS = [
     id: 19,
     name: 'TieProof',
     file: 'tieproof',
-    line: "It finds the number in your report that doesn't match",
+    line: 'It finds the number in your report that doesn’t match',
     detail: 'I wrote the engine that compares the numbers. We tested it on data we generated. It was sure about 5,251 pairs and all of them were right.',
     how: 'How we built',
     open: 'Open TieProof',
@@ -28,7 +28,7 @@ export const PRODUCTS = [
     name: 'Piccove',
     file: 'piccove',
     line: 'A camera app that never goes online',
-    detail: 'I made this one alone. After a tap the camera took 335 ms to start on my test phone, so I kept digging until it took under 50.',
+    detail: 'I made this one alone. After a tap the camera took 335\u00a0ms to start on my test phone, so I kept digging until it took under 50.',
     how: 'How I built',
     open: 'Get Piccove',
     href: 'https://play.google.com/store/apps/details?id=app.piccove',
@@ -59,7 +59,7 @@ export const OPEN_SOURCE = [
   {
     name: 'ReacherX',
     href: 'https://github.com/VecterAI/reacher-x/pull/292',
-    text: "They've merged 19 of my changes. For one of them I stopped an export of 100,100 test people halfway, just to see if it would lose anybody. Nobody was missing.",
+    text: 'They’ve merged 19 of my changes. For one of them I stopped an export of 100,100 test people halfway, just to see if it would lose anybody. Nobody was missing.',
   },
 ];
 

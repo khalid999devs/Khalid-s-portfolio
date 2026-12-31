@@ -44,7 +44,7 @@ const Next = ({ project }) => (
   >
     <div className='page-grid items-end gap-y-8 border-t border-white/20 pt-8'>
       <div className='fit-room min-w-0 md:col-span-8'>
-        <p className='type-lead text-onPrimary-dark'>Next project</p>
+        <p className='type-lead text-onPrimary-main'>Next project</p>
         <Loud as='h2' most='11rem' className='mt-3 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-4'>
           {project.title}
         </Loud>
@@ -161,10 +161,10 @@ Project.propTypes = {
 
 const Missing = () => (
   <div className='story-frame pointer-all'>
-    <MetaCard title="This project isn't here" />
+    <MetaCard title="This project isn’t here" />
     <meta name='robots' content='noindex' />
     <h1 className='fit-room'>
-      <span className='type-title block'>This project</span> <Loud>isn&apos;t here</Loud>
+      <span className='type-title block'>This project</span> <Loud>isn&rsquo;t here</Loud>
     </h1>
     <div className='page-grid mt-8 md:mt-14'>
       <div className='page-text'>
@@ -210,7 +210,7 @@ const SingleProject = () => {
       {state === 'down' && (
         <div className='story-frame'>
           <Trouble as='h1' onRetry={retry}>
-            I can&apos;t load this project right now. Please try again in a minute.
+            I can&rsquo;t load this project right now. Please try again in a minute.
           </Trouble>
         </div>
       )}

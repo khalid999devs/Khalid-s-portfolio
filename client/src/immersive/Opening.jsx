@@ -89,12 +89,12 @@ const Opening = () => {
             </span>
           ))}
         </p>
-        <div className='grid w-full grid-cols-2 gap-2.5 pointer-all sm:flex sm:w-auto sm:gap-3 lg:flex-row-reverse side:flex side:w-auto'>
-          <a href='#work' className='story-button max-sm:px-4' onClick={toWork}>
+        <div className='story-pair pointer-all [--half:8rem] lg:flex-row-reverse side:flex side:w-auto'>
+          <a href='#work' className='story-button' onClick={toWork}>
             See my work
           </a>
           {!isUpwork && (
-            <Link to='/contact?for=role' className='story-button max-sm:px-4' data-line>
+            <Link to='/contact?for=role' className='story-button' data-line>
               <i aria-hidden='true' className='size-[0.5em] bg-[#f5c542]' />
               Hire me
             </Link>

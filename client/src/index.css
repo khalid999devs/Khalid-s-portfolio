@@ -155,15 +155,20 @@
     font-size: min(9vw, clamp(1.5rem, 1.2rem + 1.2vw, 2.375rem));
     line-height: 1.12;
     letter-spacing: -0.02em;
+    text-wrap: balance;
   }
-  .type-body {
-    font-size: 1rem;
-    line-height: 1.55;
-  }
+  /* Lines of a list, and with the quiet grey its dates and labels. */
+  .type-body,
   .type-note {
-    font-size: 0.9375rem;
+    font-size: 1rem;
     line-height: 1.5;
     text-wrap: pretty;
+  }
+  .type-code {
+    font-family: 'PP Neue Montreal Mono', monospace;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    letter-spacing: 0;
   }
   /* The same margins and the same air for every section. */
   .story-frame {
@@ -333,7 +338,8 @@
     /* Room for a finger, without moving the lines. */
     padding-block: 0.35em;
     text-decoration: underline;
-    text-decoration-color: rgb(255 255 255 / 0.4);
+    /* Solid: below text with a shadow Safari leaves a half clear line out. */
+    text-decoration-color: #6d6d6d;
     text-underline-offset: 0.35em;
     text-decoration-thickness: 1px;
     cursor: pointer;
@@ -341,6 +347,17 @@
   }
   .story-link:hover {
     text-decoration-color: #fff;
+  }
+  /* A finger needs more room than the words take. */
+  @media (pointer: coarse) {
+    .story-link {
+      position: relative;
+    }
+    .story-link::after {
+      content: '';
+      position: absolute;
+      inset: -0.55em -0.85em;
+    }
   }
   .story-button {
     display: inline-flex;
@@ -351,6 +368,8 @@
     padding: 0.9em 1.6em;
     border-radius: 999px;
     background: #fff;
+    font-size: 1rem;
+    line-height: 1.5;
     color: #0b0b0c;
     cursor: pointer;
     transition:
@@ -366,6 +385,27 @@
   .story-button[data-line]:hover,
   article:has(.work-picture:hover) .story-button[data-line] {
     box-shadow: inset 0 0 0 1px #fff;
+  }
+  /* Buttons that belong together. On a phone they share the width, and larger text puts them below each other. */
+  .story-pair {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  @media (max-width: 39.99rem) {
+    .story-pair {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--half, 9.6rem)), 1fr));
+      gap: 0.625rem;
+      width: 100%;
+    }
+    .story-pair > .story-button {
+      padding-inline: 1rem;
+    }
+    /* The first of three has a line for itself. */
+    .story-pair > :first-child:nth-last-child(3) {
+      grid-column: 1 / -1;
+    }
   }
   /* Words stay readable while bright dots pass behind them. */
   :is(.story, .page, .foot) {
@@ -394,7 +434,6 @@
   @media (max-width: 63.99rem) {
     .story-calm {
       position: relative;
-      isolation: isolate;
     }
     .story-calm::before {
       content: '';
@@ -858,6 +897,10 @@
   .menu[data-closing] {
     opacity: 0;
   }
+  /* The menu has a bar of its own. The other one is back as soon as the menu goes. */
+  html:has(.menu:not([data-closing])) .bar {
+    opacity: 0;
+  }
   .menu-list {
     width: fit-content;
   }
@@ -922,6 +965,14 @@
     padding-block: 1.25rem 2rem;
     border-top: 1px solid rgb(255 255 255 / 0.2);
     animation: face-in 0.5s ease-out 0.45s backwards;
+  }
+  /* Its last line stays on a phone of 360 by 740. */
+  @media (max-width: 47.99rem) {
+    .menu-foot {
+      gap: 0.5rem 2.5rem;
+      margin-top: 1.25rem;
+      padding-block: 1rem 1.25rem;
+    }
   }
   /* A phone on its side: the links and what is below them fit one screen. */
   @media (max-height: 30rem) {

@@ -59,8 +59,8 @@ export const tookSince = (since, now = Date.now(), open = Math.round(performance
 export const wrongIn = ({ name, message, email }) => {
   const wrong = {};
   if (isBlank(name)) wrong.name = 'What should I call you?';
-  if (!email.trim()) wrong.email = "I can't write back without your email.";
-  else if (!isEmail(email)) wrong.email = "I don't think this address works. Can you look at it again?";
+  if (!email.trim()) wrong.email = 'I can’t write back without your email.';
+  else if (!isEmail(email)) wrong.email = 'I don’t think this address works. Can you look at it again?';
   if (isBlank(message)) wrong.message = 'Write a few words here so I know what it is about.';
   return wrong;
 };
@@ -122,7 +122,7 @@ const MISSING = { name: 'your name', email: 'your email', message: 'a few words 
 export const stillNeeded = (draft) => {
   const wrong = wrongIn(draft);
   const missing = NEEDED.filter((name) => wrong[name]).map((name) => MISSING[name]);
-  return missing.length ? `I still need ${listed(missing)}.` : "That's all I need.";
+  return missing.length ? `I still need ${listed(missing)}.` : 'That’s all I need.';
 };
 
 // Strings, and the places of answers. `gap` is how many squares keep the place.
@@ -167,11 +167,11 @@ export const sentenceOf = (kind, draft, at) => {
 export const textOf = (kind, draft) => {
   const answers = answersOf(kind, draft);
   const lines = [`Hi Khalid, I want to ${wordOf(DOORS, kind)}.`];
-  lines.push(answers.company ? `I'm ${answers.name} from ${answers.company}.` : `I'm ${answers.name}.`);
+  lines.push(answers.company ? `I’m ${answers.name} from ${answers.company}.` : `I’m ${answers.name}.`);
   if (answers.role) lines.push(`We need ${jobOf(answers.role)}.`);
   if (answers.terms) lines.push(`The work is ${answers.terms}.`);
-  if (answers.building?.includes('unsure')) lines.push("I'm not sure yet what I need.");
-  else if (answers.building) lines.push(`I'm thinking of ${listed(answers.building.map((id) => wordOf(BUILDING, id)))}.`);
+  if (answers.building?.includes('unsure')) lines.push('I’m not sure yet what I need.');
+  else if (answers.building) lines.push(`I’m thinking of ${listed(answers.building.map((id) => wordOf(BUILDING, id)))}.`);
   // A pasted text can be cut in the middle of an emoji. No address can hold half of one.
   return `${lines.join(' ')}\n\n${answers.message}\n\nYou can write back to ${answers.email}.`.replace(/\p{Cs}/gu, '');
 };

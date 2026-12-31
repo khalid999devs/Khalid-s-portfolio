@@ -33,6 +33,9 @@ const calm = (text) => {
     .join(' ');
 };
 
+/** Large type shows a straight apostrophe, so it gets the curved one. */
+export const curved = (text) => String(text ?? '').replaceAll("'", '’');
+
 /** 'REACT JS' and 'React Js' are both React. An unknown name keeps its spelling, but does not shout. */
 export const toolName = (name) => {
   const text = String(name ?? '').trim();
@@ -61,9 +64,17 @@ export const askedKind = (text) => {
   return Object.hasOwn(KINDS, text) ? KINDS[text] : '';
 };
 
-/** 'Jul 2025 — Jun 2026' becomes 'Jul 2025 to Jun 2026'. */
+const MONTHS = {
+  Jan: 'January', Feb: 'February', Mar: 'March', Apr: 'April', Jun: 'June', Jul: 'July',
+  Aug: 'August', Sep: 'September', Oct: 'October', Nov: 'November', Dec: 'December',
+};
+
+/** 'Jul 2025 — Jun 2026' becomes 'July 2025 to June 2026'. */
 export const period = (text) =>
-  String(text ?? '').trim().replace(/\s*[—–]\s*|\s+-\s+|(?<=\d)-(?=\d)/g, ' to ');
+  String(text ?? '')
+    .trim()
+    .replace(/\s*[—–]\s*|\s+-\s+|(?<=\d)-(?=\d)/g, ' to ')
+    .replace(/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b\.?/g, (short) => MONTHS[short.slice(0, 3)]);
 
 /** 'Remote · 2026' and 'Bangladesh © 2024' become 'Remote, 2026'. */
 export const place = (text) =>

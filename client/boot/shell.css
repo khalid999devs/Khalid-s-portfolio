@@ -3,7 +3,8 @@ body{margin:0;background-color:#0b0b0c}
 .boot-bar{position:fixed;z-index:60;top:26px;right:0;left:0;box-sizing:border-box;max-width:1440px;margin-inline:auto;padding-inline:clamp(1.25rem,5vw,5rem)}
 .logo{display:block;overflow:visible}
 .logo rect{width:3px;height:3px}
-@media (min-resolution:1.5dppx){.logo rect{width:2.5px;height:2.5px}}
+@media (min-resolution:1.01dppx) and (max-resolution:1.89dppx){.logo{shape-rendering:crispEdges}}
+@media (min-resolution:1.9dppx){.logo rect{width:2.5px;height:2.5px}}
 @media (min-resolution:2.5dppx){.logo rect{width:2.667px;height:2.667px}}
 #passage{position:fixed;z-index:55;top:0;right:0;left:0;height:100vh;height:100lvh;overflow:hidden;visibility:hidden;pointer-events:none}
 #passage>*{position:absolute;top:0;left:0;width:100%;height:100%}

@@ -14,12 +14,12 @@ const Address = ({ className = '', small = false }) => {
 
   return (
     <div className={`flex flex-wrap items-baseline gap-x-6 gap-y-2 ${className}`}>
-      <a href={mail('Hello Khalid')} className={`break-all story-link ${small ? 'type-note' : 'text-[clamp(1.05rem,0.7rem+1.6vw,2rem)] leading-tight tracking-[-0.02em]'}`}>
+      <a href={mail('Hello Khalid')} className={`break-all story-link ${small ? 'type-note' : 'type-lead md:text-[clamp(1.5rem,1.2rem+1.2vw,2.375rem)] md:leading-tight md:tracking-[-0.02em]'}`}>
         {EMAIL}
       </a>
       <button
         type='button'
-        className='type-note story-link text-onPrimary-dark'
+        className='type-note story-link text-onPrimary-main'
         onClick={() => navigator.clipboard?.writeText(EMAIL).then(() => setCopied(true), () => {})}
       >
         <span className='grid *:[grid-area:1/1]'>

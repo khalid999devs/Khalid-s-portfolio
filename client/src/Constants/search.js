@@ -20,7 +20,7 @@ export const PROJECT_WORDS = {
   },
   'jump-ai-contributions': {
     description:
-      "I built the core of the engine that sees a jump in the camera picture, for Liftoff's app Jump AI. It runs on the phone in Swift with MediaPipe.",
+      'I built the core of the engine that sees a jump in the camera picture, for Liftoff’s app Jump AI. It runs on the phone in Swift with MediaPipe.',
   },
   scamoffer: {
     description:
