@@ -1,7 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /admin-login
 
 Sitemap: https://khalidahammed.com/sitemap.xml
 Sitemap: https://api.khalidahammed.com/api/posts/sitemap.xml

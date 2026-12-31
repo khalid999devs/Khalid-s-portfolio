@@ -5,6 +5,7 @@ import AdminNav from '../../../components/Navs/Admin/AdminNav';
 import Loader from '../../../components/utils/Loader';
 import BlogStyles from '../../../components/Admin/Blog/BlogStyles';
 import SignIn from '../../../components/Admin/Blog/SignIn';
+import { keepSharePictures } from '../../../components/Admin/sharePictures';
 import axios from 'axios';
 import '../../../axios/global.js';
 import { reqs } from '../../../axios/requests';
@@ -12,21 +13,25 @@ import { isDenied, onSignedOut, repeatAfterSignIn } from '../../../axios/signIn'
 
 repeatAfterSignIn(axios, reqs.IS_ADMIN_VALID);
 
+// The pages that have something to search.
+const SEARCHED = ['projects', 'blog', 'messages', 'messaging', 'settings'];
+
 const Admin = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const cameFor = useRef(location.pathname + location.search);
+  const cameFor = useRef(location.pathname + location.search + location.hash);
   // Writing takes the whole screen.
   const writing = useMatch('/admin/blog/:id');
   const [pageTitle, setPageTitle] = useState('Dashboard');
-  /**
-   * The search box lives in the top bar but the results belong to whichever
-   * page is mounted, so the term is held here and handed to both.
-   *
-   * It was previously rendered as `<Searchinput />` with no props at all, so
-   * typing in it did nothing whatsoever.
-   */
+  // The box is in the top bar, the results are on the page.
   const [searchTerm, setSearchTerm] = useState('');
+  // Another part of the panel starts without it: on a phone nothing would show why it is empty.
+  const section = location.pathname.split('/')[2];
+  const [searchedIn, setSearchedIn] = useState(section);
+  if (section !== searchedIn) {
+    setSearchedIn(section);
+    setSearchTerm('');
+  }
 
   const [signingIn, setSigningIn] = useState(null);
 
@@ -49,6 +54,8 @@ const Admin = () => {
       stop();
     };
   }, [navigate]);
+
+  useEffect(keepSharePictures, []);
 
   const signedIn = (worked) => {
     signingIn.answer(worked);
@@ -74,7 +81,7 @@ const Admin = () => {
       <AdminBar
         title={pageTitle}
         searchTerm={searchTerm}
-        onSearch={setSearchTerm}
+        onSearch={SEARCHED.includes(section) ? setSearchTerm : undefined}
       />
       <div className='mt-7 sec-x-padding screen-max-width flex flex-col gap-y-6 lg:flex-row gap-x-10 h-full w-full'>
         <div className='lg:max-w-46.25 w-full lg:min-h-100'>
@@ -82,11 +89,6 @@ const Admin = () => {
         </div>
 
         <div className='w-full min-w-0 min-h-100'>
-          {/*
-            `searchTerm` is passed down rather than each page owning its own
-            box, so the one in the top bar filters whatever is on screen.
-            Pages that have nothing to search simply ignore it.
-          */}
           <Suspense fallback={<Loader classes='min-h-60' />}>{page}</Suspense>
         </div>
       </div>

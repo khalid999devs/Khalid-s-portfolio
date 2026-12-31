@@ -10,15 +10,11 @@ import AccountManager from '../../../components/Admin/Settings/AccountManager';
 import PersonalInfo from '../../../components/Admin/Settings/PersonalInfo';
 import Popup from '../../../components/utils/Popup';
 import { useLeaveGuard } from '../../../hooks/useLeaveGuard';
-import { useOutletContext } from 'react-router-dom';
+import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 
 /**
- * Settings grew from one card to three, and a single scrolling column made
- * the resume and account sections easy to miss below the fold. Tabs keep each
- * concern on its own screen.
- *
- * The active tab lives in the URL hash, so a reload or a bookmark returns to
- * the same place rather than always snapping back to the first tab.
+ * The open tab is the hash of the address, so a reload, a bookmark or a link
+ * from an alert leads to it.
  */
 const TABS = [
   { key: 'technologies', label: 'Technologies' },
@@ -28,11 +24,6 @@ const TABS = [
 ];
 
 const WITH_SETTINGS = ['technologies', 'resume'];
-
-const tabFromHash = () => {
-  const key = window.location.hash.replace('#', '');
-  return TABS.some((t) => t.key === key) ? key : 'technologies';
-};
 
 const Settings = () => {
   const { setPageTitle, searchTerm } = useOutletContext();
@@ -75,28 +66,13 @@ const Settings = () => {
     }
   };
 
-  const [tab, setTab] = useState(tabFromHash);
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  const tab = TABS.find(({ key }) => hash === `#${key}`)?.key ?? 'technologies';
   // A tab that was open stays on the page, so its unsaved work survives.
   const [opened, setOpened] = useState([tab]);
   if (!opened.includes(tab)) setOpened([...opened, tab]);
   const hold = useLeaveGuard();
-
-  // Keeps the tab in step with the address bar when the hash changes without a
-  // remount: a #tab link followed while already on this page, or the back
-  // button. Without it the URL and the visible tab disagree.
-  useEffect(() => {
-    const sync = () => setTab(tabFromHash());
-    window.addEventListener('hashchange', sync);
-    return () => window.removeEventListener('hashchange', sync);
-  }, []);
-
-  const selectTab = (key) => {
-    setTab(key);
-    // replaceState rather than assigning location.hash: the latter pushes a
-    // history entry per click, so Back would walk through tabs instead of
-    // leaving the page.
-    window.history.replaceState(window.history.state, '', `#${key}`);
-  };
 
   return (
     <div className='h-full w-full grid gap-5'>
@@ -105,7 +81,8 @@ const Settings = () => {
           <button
             key={item.key}
             type='button'
-            onClick={() => selectTab(item.key)}
+            // Replaced, so Back leaves the page and does not walk through the tabs.
+            onClick={() => navigate(`#${item.key}`, { replace: true })}
             aria-current={tab === item.key ? 'page' : undefined}
             className={`shrink-0 whitespace-nowrap px-4 py-2.5 text-sm transition-all duration-300 border-b-2 ${
               tab === item.key

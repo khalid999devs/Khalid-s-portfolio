@@ -12,6 +12,12 @@ const BOXES = [
   ['held', 'Held back', 'Nothing was held back. Messages that look like spam wait here.'],
 ];
 
+const withPage = (params, page) => {
+  if (page > 1) params.set('page', page);
+  else params.delete('page');
+  return params;
+};
+
 const Messages = () => {
   const { setPageTitle, searchTerm, setSearchTerm } = useOutletContext();
   const [params, setParams] = useSearchParams();
@@ -30,13 +36,30 @@ const Messages = () => {
     const turn = ++latest.current;
     try {
       const answer = await listMessages(box, needle, page);
-      if (turn === latest.current) setList(answer);
+      if (turn !== latest.current) return;
+      setList(answer);
+      // The last page can empty itself while its messages are moved.
+      if (page > answer.pagination.pages) setParams((now) => withPage(now, answer.pagination.pages), { replace: true });
     } catch (error) {
       if (turn !== latest.current) return;
       setNote(error.message);
       setList((was) => was ?? { result: [], pagination: { page: 1, pages: 1 }, totals: {} });
     }
-  }, [box, needle, page]);
+  }, [box, needle, page, setParams]);
+
+  // Work that takes a while ends with the list that is shown by then.
+  const refresh = useRef(load);
+  useEffect(() => {
+    refresh.current = load;
+  }, [load]);
+
+  // Another search starts at its first page.
+  const searched = useRef(needle);
+  useEffect(() => {
+    if (searched.current === needle) return;
+    searched.current = needle;
+    setParams((now) => withPage(now, 1), { replace: true });
+  }, [needle, setParams]);
 
   useEffect(() => setPageTitle('Messages'), [setPageTitle]);
   useEffect(() => {
@@ -75,7 +98,7 @@ const Messages = () => {
     setList((was) => ({ ...was, totals: { ...was.totals, unread: Math.max(0, was.totals.unread - 1) } }));
     saveMessage(message.id, { read: true }).catch((error) => {
       setNote(error.message);
-      load();
+      refresh.current();
     });
   };
 
@@ -83,7 +106,7 @@ const Messages = () => {
     run(async () => {
       await saveMessage(message.id, { box: to });
       setOpen(null);
-      await load();
+      await refresh.current();
       return `The message from ${message.name} is in the ${to} now.`;
     });
 
@@ -91,13 +114,13 @@ const Messages = () => {
     run(async () => {
       await saveMessage(message.id, { read: false });
       setOpen(null);
-      await load();
+      await refresh.current();
     });
 
   const mail = (message) =>
     run(async () => {
       const { msg } = await mailMessage(message.id);
-      await load();
+      await refresh.current();
       return msg;
     });
 
@@ -105,7 +128,7 @@ const Messages = () => {
     await deleteMessage(asked.id);
     setAsked(null);
     setOpen(null);
-    await load();
+    await refresh.current();
   };
 
   const counts = { inbox: list?.totals.unread, held: list?.totals.held };

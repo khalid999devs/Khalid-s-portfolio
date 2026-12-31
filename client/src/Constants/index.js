@@ -9,7 +9,7 @@ const UPWORK = import.meta.env.VITE_IS_UPWORK === 'true';
 /** `note` stands beside the name in the menu. */
 export const pageNavLinks = [
   { title: 'Home', path: '/' },
-  { title: 'Projects', path: '/projects', note: (projects) => `${projects.length} things I built` },
+  { title: 'Projects', path: '/projects', note: ({ length }) => (length > 1 ? `${length} things I built` : '') },
   { title: 'About', path: '/about-me', note: () => 'Who I am' },
   ...(UPWORK ? [] : [{ title: 'Blog', path: '/blog', note: () => 'What surprised me' }]),
   { title: 'Coding Lab', path: '/coding-lab', note: () => 'Take one apart' },
@@ -45,24 +45,25 @@ export const socialLinks = UPWORK
       },
     ];
 
+// Stand in for the lists of the API. Upwork gets no link that leads past it.
 export const experience = [
   {
     company: 'Liftoff',
     designation: 'Remote Full Stack Software Engineer',
     date: 'Jul 2025 — Jun 2026',
-    link: 'https://www.linkedin.com/company/liftoffapp/posts/?feedView=all',
+    link: UPWORK ? undefined : 'https://www.linkedin.com/company/liftoffapp/posts/?feedView=all',
   },
   {
     company: 'Scraft Studio',
     designation: 'Remote Full Stack Developer',
     date: 'Apr 2025  —  Jul 2025',
-    link: 'https://in.linkedin.com/company/scraftstudio',
+    link: UPWORK ? undefined : 'https://in.linkedin.com/company/scraftstudio',
   },
   {
     company: 'DevGenit',
     designation: 'Chief Operating Officer (Self-employed)',
     date: 'Oct 2023  —  Jan 2026',
-    link: 'https://www.devgenit.com',
+    link: UPWORK ? undefined : 'https://www.devgenit.com',
   },
   {
     company: 'Notre Dame Information Technology Club',
@@ -75,7 +76,7 @@ export const experience = [
 export const achievements = [
   {
     title: 'Regional Winner and Global Nominee',
-    from: 'NASA SPACE APP CHALLANGE HACKATHON 2024',
+    from: 'NASA SPACE APP CHALLENGE HACKATHON 2024',
     date: '2024',
     link: 'https://www.spaceappschallenge.org/nasa-space-apps-2024/find-a-team/novaflare/?tab=details',
   },
@@ -83,7 +84,7 @@ export const achievements = [
     title: 'Champion in national Web Design Contest',
     from: 'Notre Dame Science Club',
     date: '2022',
-    link: 'https://www.facebook.com/photo/?fbid=5025775960821528&set=pcb.1113307382606258',
+    link: UPWORK ? undefined : 'https://www.facebook.com/photo/?fbid=5025775960821528&set=pcb.1113307382606258',
   },
 ];
 

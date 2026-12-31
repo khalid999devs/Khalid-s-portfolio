@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { above, rewriteRules } from '../scripts/addresses.mjs';
 import { toStaticHtml } from '../scripts/staticHtml.mjs';
 import { asCard, asProject, asSettings, newer } from '../src/api/shape.js';
-import { DEFAULT_DESCRIPTION, projectAt, projectPath, publicRoutes, UPWORK_DESCRIPTION } from '../src/Constants/routes.js';
+import { DEFAULT_DESCRIPTION, projectAt, projectPath, publicRoutes, summarise, UPWORK_DESCRIPTION } from '../src/Constants/routes.js';
 import { PROJECT_WORDS, wordsOf } from '../src/Constants/search.js';
 
 const file = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -72,7 +72,7 @@ test('one address per page, and a number is enough to find a project', () => {
     projects: [{ id: 4, value: "khalid's-portfolio" }],
     origin: 'https://example.com',
   });
-  const [spelling, moving] = rules.split('\n').filter((line) => line.includes('singleProject'));
+  const [spelling, moving] = rules.split('\n').filter((line) => line.includes('singleProject/'));
   const right = new RegExp(spelling.split(' !')[1].replace(/\(\?i:([^)]*)\)/g, '(?:$1)'));
   assert.ok(right.test(projectPath({ id: 4, value: "khalid's-portfolio" })));
   const source = new RegExp(moving.trim().split(' ')[1], 'i');
@@ -117,4 +117,10 @@ test('the manifest and index.html name files that exist', () => {
   [...icons.map(({ src }) => src), ...linked].forEach((path) =>
     assert.ok(existsSync(new URL(`../public${path}`, import.meta.url)), path)
   );
+});
+
+test('a short description ends with a whole word and a whole character', () => {
+  assert.equal(summarise('One two, three', 12), 'One two…');
+  assert.equal(summarise('a' + '😀'.repeat(9), 10), `a${'😀'.repeat(4)}…`);
+  assert.equal(summarise('Short.'), 'Short.');
 });

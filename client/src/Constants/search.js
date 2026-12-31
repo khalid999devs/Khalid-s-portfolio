@@ -42,6 +42,43 @@ export const PROJECT_WORDS = {
     description:
       'A learning platform with courses, webinars and payments. I led it and built the backend with Express, Prisma and PostgreSQL and the web apps in Next.js.',
   },
+  giftpool: {
+    description:
+      'An iOS app where friends buy one big gift together. They suggest ideas, vote and split the cost. I designed and built it alone in Swift and SwiftUI.',
+  },
+  'init-3.0': {
+    description:
+      'The website behind a tech festival with more than 5,000 students in Dhaka. People registered and paid online and got in with a QR code. React and Node.js.',
+  },
+  agrologer: {
+    description:
+      'A React Native app that shows farmers how their field is doing, with an ESP32 sensor and flood and drought warnings. Made for NASA Space Apps 2024.',
+  },
+  'golden-dot-properties-ltd.': {
+    title: 'Golden Dot Properties, Real Estate Website',
+    description:
+      'A real estate website in Next.js for a company that builds homes in Dhaka. Their staff add properties, answer questions and manage bookings on their own.',
+  },
+  chemgenie: {
+    description:
+      'An online learning platform with more than 25,000 students. I built the part with the quizzes, the exams and the marking in React, Node.js and MySQL.',
+  },
+  'banglish-ai': {
+    description:
+      'A web app that turns Bangla typed in English letters into clean Bangla. Three of us built it at a hackathon with React, Django and a language model.',
+  },
+  chessilive: {
+    description:
+      'A chess game for two people in the browser, in real time over WebSockets. The server checks every move, so both players always see the same board.',
+  },
+  retors: {
+    description:
+      'An online shop I built with Next.js and TypeScript. The products live in Sanity and the payments go through Stripe. The code is on GitHub.',
+  },
+  "khalid's-portfolio": {
+    description:
+      'My portfolio before the one you are looking at, in React with GSAP and Three.js. I built the animations and the admin panel behind it myself.',
+  },
   'react-native-pose-detection': {
     title: 'React Native Pose Detection Library',
     description:

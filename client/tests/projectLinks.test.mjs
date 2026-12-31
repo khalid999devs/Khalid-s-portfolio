@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asCard, asProject } from '../src/api/shape.js';
+import { asAbout, asCard, asProject } from '../src/api/shape.js';
 import { REACHES_ME, webLink } from '../src/utils/present.js';
 import { placeOf, projectLinks } from '../src/utils/projectLinks.js';
 
@@ -81,4 +81,32 @@ test('the build keeps the links, and the Upwork build only those that stay on Up
   assert.deepEqual(asProject(ROW, { upwork: true }).links, [{ url: 'https://b.com', label: 'Mail me:' }]);
   const refuse = (value) => webLink(value, REACHES_ME);
   assert.deepEqual(kinds(ROW, refuse), ['web']);
+});
+
+test('the Upwork build holds no way to reach me outside, however it is written', () => {
+  const text = (words) => asProject({ overview: words }, { upwork: true }).overview;
+  for (const words of [
+    '+880 1712-345678', '+8801712345678', '01712 345 678', '+88 01712-345678', 'a.b@c.com', 'https://api.khalidahammed.com/cv.pdf',
+    'khalidahammed.com', 'linkedin.com/in/me', 'https://in.linkedin.com/in/me', 't.me/me', 'wa.me/8801712345678', 'x.com/me', 'https://www.facebook.com/me?a=1',
+  ]) {
+    assert.equal(text(`Ask me at ${words} now`), 'Ask me at  now', words);
+  }
+  for (const words of ['1712345678000 ms', '2016-2017', 'It beat netflix.com/a', 'LinkedIn and x.com', 'https://github.com/a/b', 'v1.3.0 in 013 parts']) {
+    assert.equal(text(words), words);
+  }
+  for (const host of ['api.whatsapp.com', 'telegram.me', 'm.me', 'discord.gg', 'calendly.com', 'www.threads.net', 'khalidahammed.com.', 'www.devgenit.com']) {
+    assert.equal(webLink(`https://${host}/a`, REACHES_ME), null, host);
+  }
+  const row = { title: 'DevGenit', link: 'https://www.devgenit.com' };
+  assert.deepEqual(asAbout({ experience: [row, { title: 'Club', link: 'https://nditc.net' }] }, { upwork: true }).experience, [{ title: 'DevGenit' }, { title: 'Club', link: 'https://nditc.net' }]);
+  assert.deepEqual(asAbout({ experience: [row] }).experience, [row]);
+  assert.equal(asCard({ siteLink: 'https://www.linkedin.com/in/me' }, { upwork: true }).siteLink, undefined);
+});
+
+test('one wrong field takes nothing else away', () => {
+  for (const upwork of [false, true]) {
+    const project = asProject({ id: 1, role: 'Engineer', techStack: [null, 'React'], links: [null, {}, { url: 'https://b.com' }], videos: [null, { url: 'a.mp4' }], sliderContents: {} }, { upwork });
+    assert.deepEqual(project, { id: 1, role: ['Engineer'], techStack: ['React'], links: [{ url: 'https://b.com' }], thumbnailContents: [], sliderContents: [], videos: [{ url: 'a.mp4' }] });
+    assert.deepEqual(asProject({ id: 1, links: 'text' }, { upwork }).links, []);
+  }
 });

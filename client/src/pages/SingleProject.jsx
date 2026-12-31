@@ -18,7 +18,7 @@ import { projectAt, projectPath, projectTitle } from '../Constants/routes';
 import { usePageScroll } from '../hooks/usePageScroll';
 import { useProject } from '../hooks/useProject';
 import { useProjects } from '../hooks/useProjects';
-import { HARD_PART, partsOf, place, toolName } from '../utils/present';
+import { HARD_PART, partsOf, place, toolName, withoutTags } from '../utils/present';
 import { pictureProps } from '../utils/pictures';
 import { projectLinks } from '../utils/projectLinks';
 import { projectCover } from '../utils/projectMedia';
@@ -62,7 +62,8 @@ const Project = ({ project, full, next }) => {
   const [linksAt, endAt] = [useRef(null), useRef(null)];
   const videos = project.videos?.filter((video) => video?.url) || [];
   const all = inOrder(project.sliderContents?.filter((slide) => slide?.url) || []);
-  const told = partsOf(project.overview).some(({ title }) => title === HARD_PART) ? slideOf(project.id, all) : null;
+  const parts = useMemo(() => partsOf(project.overview), [project.overview]);
+  const told = parts.some(({ title }) => title === HARD_PART) ? slideOf(project.id, all) : null;
   const slides = all.filter((slide) => slide !== told);
   const roles = project.role?.filter(Boolean) || [];
   const tools = [...new Set((project.techStack || []).map(toolName).filter(Boolean))];
@@ -106,10 +107,10 @@ const Project = ({ project, full, next }) => {
 
       {!full && <Loader classes='min-h-[40svh]' />}
 
-      {project.overview ? (
+      {parts.length > 0 ? (
         <Story
           id={project.id}
-          overview={project.overview}
+          parts={parts}
           picture={
             told && (
               <Picture
@@ -198,11 +199,11 @@ const SingleProject = () => {
 
   return (
     <main className='min-h-svh page'>
-      {project && (
+      {project && state !== 'missing' && (
         <MetaCard
           title={projectTitle(project)}
           path={projectPath(project)}
-          description={project.overview?.replace(/<[^>]*>/g, ' ')}
+          description={withoutTags(project.overview)}
           image={projectCover(project).src}
         />
       )}

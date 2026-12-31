@@ -1,6 +1,7 @@
 import { asPost, asPostCard } from './postShape';
 import { request } from './http';
-import { inShape, prefetch, take } from './public';
+import { prefetch, take } from './public';
+import { inShape } from './shape';
 
 const POSTS = '/api/posts';
 

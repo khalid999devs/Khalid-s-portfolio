@@ -1,13 +1,10 @@
 import { reqs } from '../axios/requests';
 import { isUpwork } from '../config';
 import { HttpError, request } from './http';
-import { asAbout, asCard, asProject, asSettings } from './shape';
+import { asAbout, asCard, asProject, asSettings, inShape } from './shape';
 
 const PREFETCH_TTL_MS = 30000;
 
-// The answer in the shape the build embeds, see shape.js.
-export const inShape = (shape) => (answer) =>
-  answer?.succeed && answer.result ? { ...answer, result: shape(answer.result) } : answer;
 const build = { upwork: isUpwork };
 
 const postProjects = (body, options) =>
@@ -57,7 +54,10 @@ export const prefetch = (key, load) => {
   const pending = load();
   const settled = pending.then(
     () => {},
-    () => {}
+    // The page asks again instead of showing an old failure.
+    () => {
+      if (prefetched.get(key)?.pending === pending) prefetched.delete(key);
+    }
   );
   prefetched.set(key, { at: Date.now(), pending, settled });
   return settled;

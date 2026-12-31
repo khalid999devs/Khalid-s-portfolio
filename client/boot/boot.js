@@ -58,6 +58,15 @@
     if (!reloadOnce()) showNote();
   }
 
+  // The stylesheet waits as a print one, and is switched on once it is there.
+  // Not by a handler inside the tag: scripts/csp.mjs allows none.
+  function switchOn(event) {
+    var el = event.target;
+    if (el && el.hasAttribute && el.hasAttribute('data-app-css')) el.media = 'all';
+  }
+  d.addEventListener('load', switchOn, true);
+  d.addEventListener('error', switchOn, true);
+
   // Capture phase: load errors on scripts and stylesheets do not bubble.
   w.addEventListener(
     'error',

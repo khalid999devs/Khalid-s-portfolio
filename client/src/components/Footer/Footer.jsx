@@ -50,11 +50,13 @@ const Invitation = () => {
   );
 };
 
+const ALONE = /^\/(contact\/?)?$/;
+
 /** On the home page the story ends with the same invitation, so only the last line stays, as on the contact page. */
 const Footer = ({ pathname }) => {
   return (
     <footer className='foot relative w-full pointer-all'>
-      {pathname !== '/' && pathname !== '/contact' && <Invitation />}
+      {!ALONE.test(pathname) && <Invitation />}
       <div className='story-frame'>
         <div className='page-grid items-center gap-y-6 border-t border-white/20 py-8 type-note text-onPrimary-main'>
           <div className='page-label flex items-center gap-4'>

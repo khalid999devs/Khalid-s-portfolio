@@ -12,18 +12,24 @@ import { useLocation, useNavigate } from 'react-router-dom';
 const Login = () => {
   const navigate = useNavigate();
   // The page of the panel that was asked for before the sign-in.
-  const next = useLocation().state?.from || '/admin';
+  const { from: next = '/admin', signOut = false } = useLocation().state ?? {};
   const [data, setData] = useState({ username: '', password: '' });
   const [wrong, setWrong] = useState('');
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
 
   useEffect(() => {
+    if (signOut) {
+      axios
+        .get(reqs.ADMIN_LOGOUT, { quiet: true })
+        .catch(() => setWrong('You are still signed in, the server did not answer. Load this page again to sign out.'));
+      return;
+    }
     axios
-      .get(reqs.IS_ADMIN_VALID)
+      .get(reqs.IS_ADMIN_VALID, { quiet: true })
       .then(() => navigate(next, { replace: true }))
       .catch(() => {});
-  }, [navigate, next]);
+  }, [navigate, next, signOut]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

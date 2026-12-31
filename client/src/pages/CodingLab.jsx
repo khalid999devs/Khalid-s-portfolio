@@ -3,17 +3,12 @@ import Picture from '../components/Squares/Picture';
 import Loud from '../components/Text/Loud';
 import MetaCard from '../components/utils/MetaCard';
 import { CALM } from '../animations/level';
+import { LAB } from '../Constants/lab';
 import { useFloating } from '../hooks/useFloating';
 import { useLevel } from '../hooks/useLevel';
 import { usePageScroll } from '../hooks/usePageScroll';
 
-// `engine` marks what can't be played with where there is none.
-const ALL = [
-  { id: 'jump', engine: true, name: 'Jump', line: 'Make the camera worse and see which way still gets the height right.' },
-  { id: 'agents', name: 'Ten agents', line: 'Choose how often each one is right and see how many runs survive all ten.' },
-  { id: 'computer', name: '22 bit adder', line: 'Flip the boxes and watch it add your two numbers, block by block.' },
-  { id: 'memory', engine: true, name: 'Drawing board', line: 'My computer has 704 bits of memory and a face fits in there. Draw yours.' },
-];
+const ALL = LAB.filter(({ shown }) => shown);
 const pictureOf = (id) => `/lab/${id}.webp`;
 
 const CodingLab = () => {

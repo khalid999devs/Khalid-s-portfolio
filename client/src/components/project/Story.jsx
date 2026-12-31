@@ -1,6 +1,6 @@
 import { Fragment, useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { curved, HARD_PART, MEASURED, partsOf, textOf } from '../../utils/present';
+import { curved, HARD_PART, MEASURED, textOf } from '../../utils/present';
 import { outside } from '../Contact/contact';
 import Loud from '../Text/Loud';
 import Part from '../Text/Part';
@@ -32,24 +32,23 @@ const drawn = (node, key) => {
 const LONG = 130;
 
 /**
- * The overview of a project, plain or rich text. Every heading in it becomes a
- * part of the page. `children` stand after the first part, `picture` ends the
- * hard part.
+ * The overview of a project, in the parts of `partsOf`. `children` stand after
+ * the first one, `picture` ends the hard part.
  */
-const Story = ({ id, overview, picture, children }) => {
-  const parts = useMemo(
+const Story = ({ id, parts, picture, children }) => {
+  const told = useMemo(
     () =>
-      partsOf(overview).map((part) => ({
+      parts.map((part) => ({
         ...part,
         number: part.title === MEASURED ? numberOf(id, part.rest.map(textOf).join(' ')) : '',
       })),
-    [id, overview]
+    [id, parts]
   );
 
   return (
     <>
-      {parts.map(({ title, opening, rest, number }, i) => (
-        <Fragment key={title || i}>
+      {told.map(({ title, opening, rest, number }, i) => (
+        <Fragment key={i}>
           <Part title={title || 'What it is'}>
             {/* The text below says it again. */}
             {number && (
@@ -74,7 +73,7 @@ const Story = ({ id, overview, picture, children }) => {
 
 Story.propTypes = {
   id: PropTypes.number,
-  overview: PropTypes.string.isRequired,
+  parts: PropTypes.array.isRequired,
   picture: PropTypes.node,
   children: PropTypes.node,
 };

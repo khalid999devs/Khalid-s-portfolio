@@ -7,6 +7,7 @@ const PAGES = {
   about: () => import('./About.jsx'),
   singleProject: () => import('./SingleProject.jsx'),
   codingLab: () => import('./CodingLab.jsx'),
+  labThing: () => import('./LabThing.jsx'),
 };
 
 // Asked in this file: only then does the build leave the files below out of

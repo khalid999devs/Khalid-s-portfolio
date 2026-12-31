@@ -6,6 +6,7 @@ import ProjectCard from '../../../components/Admin/Projects/ProjectCard';
 import LoadFailed from '../../../components/Admin/LoadFailed';
 import Loader from '../../../components/utils/Loader';
 import { listProjects, reorderProjects } from '../../../axios/projects.js';
+import { createOrders, inOrder, movedTo } from '../../../utils/lists';
 import Popup from '../../../components/utils/Popup.jsx';
 import {
   DndContext,
@@ -17,7 +18,6 @@ import {
   DragOverlay,
 } from '@dnd-kit/core';
 import {
-  arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   rectSortingStrategy,
@@ -33,6 +33,10 @@ const Projects = () => {
   const [activeId, setActiveId] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [popUp, setPopup] = useState({ text: '', type: 'normal', state: false });
+
+  const [sendOrder] = useState(() =>
+    createOrders((_, ids) => reorderProjects(ids.map((id, displayOrder) => ({ id, displayOrder }))))
+  );
 
   const load = useCallback(
     () =>
@@ -70,14 +74,14 @@ const Projects = () => {
   const drop = async ({ active: moved, over }) => {
     setActiveId(null);
     if (!over || moved.id === over.id) return;
-    const at = (id) => projects.findIndex((project) => project.id === id);
-    const next = arrayMove(projects, at(moved.id), at(over.id));
-    setProjects(next);
+    const ids = projects.map(({ id }) => id);
+    const next = movedTo(ids, ids.indexOf(moved.id), ids.indexOf(over.id));
+    setProjects((list) => inOrder(list, next));
     try {
-      await reorderProjects(next.map(({ id }, displayOrder) => ({ id, displayOrder })));
+      await sendOrder('projects', next, ids);
     } catch (error) {
       warn(`The new order was not saved. ${error.message}`);
-      setProjects(projects);
+      setProjects((list) => inOrder(list, error.saved));
     }
   };
 

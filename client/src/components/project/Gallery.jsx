@@ -55,7 +55,8 @@ const Gallery = ({ slides: listed, title }) => {
               onClick={(event) => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey) return;
                 event.preventDefault();
-                setOpen({ at: i, opener: event.currentTarget });
+                // Its own list: one whose file fails later must not leave the open viewer.
+                setOpen({ at: i, opener: event.currentTarget, slides });
               }}
             >
               <Picture
@@ -78,7 +79,7 @@ const Gallery = ({ slides: listed, title }) => {
           Show all {slides.length} pictures
         </button>
       )}
-      {open && <Viewer slides={slides} title={title} {...open} onClosed={() => setOpen(null)} />}
+      {open && <Viewer title={title} {...open} onClosed={() => setOpen(null)} />}
     </section>
   );
 };

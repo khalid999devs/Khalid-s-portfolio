@@ -96,7 +96,8 @@ const bootShell = (apiOrigin, isUpwork) => ({
       // That copy stays out of search and never names the personal site.
       const page = isUpwork
         ? html
-            .replaceAll('https://khalidahammed.com/', '/')
+            // A chat reads the address of a picture only when it is whole.
+            .replaceAll('https://khalidahammed.com/', `${(process.env.SITE_ORIGIN || '').replace(/\/+$/, '')}/`)
             .replaceAll(DEFAULT_DESCRIPTION, UPWORK_DESCRIPTION)
             .replace('<!--page-meta-->', '<meta name="robots" content="noindex, nofollow" />\n    $&')
         : html;
@@ -105,9 +106,8 @@ const bootShell = (apiOrigin, isUpwork) => ({
         .replace(
           /<link rel="stylesheet"([^>]*)>/,
           (tag, attributes) =>
-            // Still fetched first: the app cannot mount without it.
-            `<link rel="stylesheet"${attributes} media="print" fetchpriority="high" ` +
-            `data-app-css onload="this.media='all'" onerror="this.media='all'">` +
+            // Still fetched first: the app cannot mount without it. boot.js switches it on.
+            `<link rel="stylesheet"${attributes} media="print" fetchpriority="high" data-app-css>` +
             `<noscript>${tag}</noscript>`
         )
         .replace(

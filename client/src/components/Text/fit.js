@@ -23,7 +23,7 @@ const OTHER = 60;
 const TRACKING = -3;
 
 /** Width of a line in em. */
-export const widthOf = (text) =>
+const widthOf = (text) =>
   [...text].reduce(
     (sum, letter) => sum + (letter === ' ' ? SPACE : (GLYPHS[letter]?.advance ?? OTHER)) + TRACKING,
     0

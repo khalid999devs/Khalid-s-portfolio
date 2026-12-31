@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
+import { glide } from '../../utils/motion';
 import { caretOf } from './caret';
 
 const KEYBOARD = 140; // px, more than any bar of a browser
@@ -36,8 +37,8 @@ const Onward = ({ field, words, last, onNext }) => {
     const { top, bottom } = caretOf(field);
     const low = bottom - (offsetTop + height - BAR);
     const high = offsetTop + HEADER - top;
-    if (low > 0) window.scrollBy({ top: low + 12, behavior: 'smooth' });
-    else if (high > 0) window.scrollBy({ top: -high - 12, behavior: 'smooth' });
+    if (low > 0) window.scrollBy({ top: low + 12, behavior: glide() });
+    else if (high > 0) window.scrollBy({ top: -high - 12, behavior: glide() });
   }, [gap, field, words]);
 
   if (!gap) return null;

@@ -26,7 +26,7 @@ const Loud = ({ as: Tag = 'span', children, className = '', most }) => {
       }}
     >
       {(split === 'never' ? [text] : lines).map((line, i) => (
-        <span key={line} style={{ '--shift': `${shiftOf(line)}em` }}>
+        <span key={i} style={{ '--shift': `${shiftOf(line)}em` }}>
           {i > 0 && ' '}
           {line}
         </span>

@@ -39,7 +39,8 @@ export const curved = (text) => String(text ?? '').replaceAll("'", '’');
 /** 'REACT JS' and 'React Js' are both React. An unknown name keeps its spelling, but does not shout. */
 export const toolName = (name) => {
   const text = String(name ?? '').trim();
-  return SPELLED[plain(text)] || calm(text);
+  const key = plain(text);
+  return Object.hasOwn(SPELLED, key) ? SPELLED[key] : calm(text);
 };
 
 /** The technologies as [group, names], every name once. A group without names is left out. */
@@ -56,7 +57,7 @@ const KINDS = {
 export const KIND_NAMES = { apps: 'Apps', web: 'Web', other: 'Other' };
 
 /** The filter a category belongs to. */
-export const kindOf = (category) => KINDS[category] || 'other';
+export const kindOf = (category) => (Object.hasOwn(KINDS, category) ? KINDS[category] : 'other');
 
 /** What `?kind=` asks for, '' for everything. Older links hold a category. */
 export const askedKind = (text) => {
@@ -87,13 +88,13 @@ export const yearOf = (text) => {
 
 // Places where a client could reach me outside Upwork.
 export const REACHES_ME =
-  /(^|\.)(khalidahammed|devgenit|linkedin|facebook|fb|instagram|youtube|twitter|x)\.com$|(^|\.)(youtu\.be|fb\.watch|lnkd\.in|wa\.me|t\.me)$/i;
+  /(^|\.)(khalidahammed|devgenit|linkedin|facebook|fb|messenger|instagram|threads|youtube|twitter|x|whatsapp|telegram|discord|calendly)\.com$|(^|\.)(youtu\.be|fb\.watch|lnkd\.in|wa\.me|t\.me|m\.me|telegram\.me|discord\.gg|threads\.net)$/i;
 
 /** Only web addresses, and only those `refuse` lets through. */
 export const webLink = (value, refuse) => {
   try {
     const url = new URL(String(value ?? '').trim());
-    if (!/^https?:$/.test(url.protocol) || refuse?.test(url.hostname)) return null;
+    if (!/^https?:$/.test(url.protocol) || refuse?.test(url.hostname.replace(/\.$/, ''))) return null;
     return url.href;
   } catch {
     return null;
@@ -133,12 +134,20 @@ export const storyOf = (overview) => {
   return { opening, rest: [after, ...paragraphs.slice(1)].filter(Boolean).flatMap(broken) };
 };
 
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'", mdash: '—', ndash: '–', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', hellip: '…' };
-export const decoded = (text) => text.replace(/&(#?\w+);/g, (whole, name) => ENTITIES[name] ?? whole);
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', copy: '©', reg: '®', trade: '™', times: '×', mdash: '—', ndash: '–', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', hellip: '…' };
+export const decoded = (text) =>
+  text.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|(\w+));/gi, (whole, ten, hex, name) => {
+    if (name) return Object.hasOwn(ENTITIES, name) ? ENTITIES[name] : whole;
+    const code = ten ? Number(ten) : parseInt(hex, 16);
+    return code && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+  });
 const SILENT = /<(script|style|iframe|object|template)\b[\s\S]*?(?:<\/\1\s*>|$)|<!--[\s\S]*?-->/gi;
 const TAG = /<(\/?)([a-z][a-z0-9]*)\b([^>]*)>/gi;
 
-export const isRich = (text) => /<\/?(p|ul|ol|li|strong|em|b|i|br|h[1-4]|a|div|span)\b[^>]*>/i.test(text);
+/** Only the words of a rich text, for a description. */
+export const withoutTags = (html) => decoded(String(html ?? '').replace(SILENT, ' ').replace(TAG, ' '));
+
+const isRich = (text) => /<\/?(p|ul|ol|li|strong|em|b|i|br|h[1-4]|a|div|span)\b[^>]*>/i.test(text);
 
 /**
  * Rich text as a tree of { tag, href, children } and strings. It only reads the
@@ -181,6 +190,7 @@ export const MEASURED = 'What I measured';
 const LOUD = ['', HARD_PART];
 
 export const textOf = (node) => (typeof node === 'string' ? node : node.children.map(textOf).join(''));
+const hasWords = (node) => textOf(node).trim();
 const HEADING = /^h[1-6]$/;
 
 /**
@@ -196,11 +206,12 @@ export const partsOf = (overview) => {
     return [{ title: '', opening, rest: rest.map((line) => ({ tag: 'p', children: [line] })) }];
   }
   const parts = [{ title: '', opening: '', rest: [] }];
-  treeOf(text).forEach((node) => {
+  // An empty line of the editor is no paragraph.
+  treeOf(text).filter(hasWords).forEach((node) => {
     const last = parts[parts.length - 1];
     if (HEADING.test(node.tag)) parts.push({ title: headingOf(textOf(node)), opening: '', rest: [] });
     else if (typeof node !== 'string') last.rest.push(node);
-    else if (node.trim()) last.rest.push({ tag: 'p', children: [node.trim()] });
+    else last.rest.push({ tag: 'p', children: [node.trim()] });
   });
   parts.filter(({ title }) => LOUD.includes(title)).forEach((part) => {
     const words = part.rest[0];

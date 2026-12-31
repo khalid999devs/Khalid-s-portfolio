@@ -8,7 +8,7 @@ const SITE_NAME = 'Khalid Ahammed';
 
 // index.html repeats this one, tests/search.test.mjs compares the two.
 export const DEFAULT_DESCRIPTION =
-  'Khalid Ahammed builds mobile apps, web products and the AI inside them. React Native, Swift and pose detection. Open to remote roles and projects.';
+  'Khalid Ahammed is a full-stack engineer who builds iOS and Android apps, web products and the AI inside them. React Native and Swift. Open to remote work.';
 export const UPWORK_DESCRIPTION =
   'Mobile apps, web products and the AI inside them. React Native, Swift and pose detection. Available for projects.';
 
@@ -38,7 +38,7 @@ export const projectTitle = ({ title, subtitle }) =>
 export const summarise = (text, limit = 155) => {
   const clean = String(text || '').replace(/\s+/g, ' ').trim();
   if (clean.length <= limit) return clean;
-  return `${clean.slice(0, limit).replace(/[\s,.]+\S*$/, '')}…`;
+  return `${clean.slice(0, limit).replace(/[\s,.]+\S*$|[\uD800-\uDBFF]$/, '')}…`;
 };
 
 // The blog is not part of the Upwork copy: no route, no link, no file.
@@ -95,9 +95,9 @@ export const publicRoutes = [
   {
     id: 'projects',
     path: '/projects',
-    title: 'Projects | Khalid Ahammed, Software Engineer',
+    title: 'Projects | Mobile Apps, Web and AI by Khalid Ahammed',
     description:
-      'Apps and tools by Khalid Ahammed. A camera app, virtual focus rooms, a number checker for reports and jump detection on the phone.',
+      'iOS and Android apps, web products and AI tools I built. A camera app, virtual focus rooms, a number checker for reports and jump detection on the phone.',
     sitemap: true,
   },
   {
@@ -117,12 +117,18 @@ export const publicRoutes = [
   ...blogRoutes,
   ...contactRoutes,
   {
-    // The way to the playable parts of the home page. Not linked from anywhere yet.
+    // The way to the playable parts of the home page.
     id: 'codingLab',
     path: '/coding-lab',
     title: 'Coding Lab, things to play with | Khalid Ahammed',
     description:
       'Small things to play with by Khalid Ahammed. A jump, ten agents, a 22 bit adder and a drawing board.',
     sitemap: true,
+  },
+  {
+    // The address to share one of them with. It leads on to the home page, see Constants/lab.js.
+    id: 'labThing',
+    path: '/coding-lab/:id',
+    sitemap: false,
   },
 ];

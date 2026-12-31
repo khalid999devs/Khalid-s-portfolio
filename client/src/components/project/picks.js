@@ -12,8 +12,8 @@ const PICKS = {
   6: { slide: '3af1642d' },
 };
 
-// These come last: a board of Chessilive with a claim nobody could prove, the
-// old covers of Golden Dot, SkillShikho, Agrologer, Banglish AI and SnackRoute,
+// These come last: a slide with a claim that is not measured, the old
+// covers of Golden Dot, SkillShikho, Agrologer, Banglish AI and SnackRoute,
 // and the slides of TieProof and GiftPool that repeat their cover and their film.
 const LAST =
   /5211fb4ee4cfe5be97c06350798b571e|1763670912290|b851a06393dd7d13504f19508dbbe9b6|4e9313882edfa28f81cade284800dfa4|ffbdabb957f5206dda569da6269e65b6|a92fc54edf3d66ccca25f39b868e7917|9cbff86f8a5261de8702153362082824|570cc2d79bc9afed344a888aa08f50bd/;

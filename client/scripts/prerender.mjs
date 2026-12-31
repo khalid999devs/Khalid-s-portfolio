@@ -7,8 +7,9 @@
 //
 // The words come from the React pages themselves, rendered here once, so they
 // cannot differ from what a visitor sees. Also writes the sitemap and the
-// .htaccess that serves these files. The Upwork copy is never indexed and gets
-// none of it.
+// .htaccess that serves these files, and what the API needs to write such a page
+// for something newer than this build, see server/utils/pages. The Upwork copy
+// is never indexed and gets none of it.
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,20 +18,24 @@ import process from 'node:process';
 import react from '@vitejs/plugin-react';
 import { loadEnv, runnerImport } from 'vite';
 
+import facts from '../../server/utils/pages/facts.js';
+import tags from '../../server/utils/pages/tags.js';
 import { asPost } from '../src/api/postShape.js';
 import { articleOf, wordsIn } from '../src/components/blog/body.js';
-import {
-  articleTags, blogOf, BLOG_STEP, breadcrumbOf, FEED, FEED_TITLE, graphJson, postingOf, scriptJson,
-} from '../src/components/blog/structured.js';
-import {
-  postPath, projectPath, projectTitle, publicRoutes, summarise, withSiteName,
-} from '../src/Constants/routes.js';
-import { wordsOf } from '../src/Constants/search.js';
+import { blogOf, FEED, FEED_TITLE } from '../src/components/blog/structured.js';
+import { LAB, labPath, labTitle } from '../src/Constants/lab.js';
+import { postPath, projectPath, projectTitle, publicRoutes, summarise, withSiteName } from '../src/Constants/routes.js';
+import { PROJECT_WORDS, wordsOf } from '../src/Constants/search.js';
+import { withoutTags } from '../src/utils/present.js';
 import { rewriteRules } from './addresses.mjs';
+import { problemsAcross, problemsOf, problemsOfPicture } from './checkPage.mjs';
 import { distDirectory, projectDirectory, readCatalogue, SITE_ORIGIN, warn } from './catalogue.mjs';
 import { cataloguePlugin } from './cataloguePlugin.mjs';
 import { sitemap } from './generate-sitemap.mjs';
+import { LOOK, makeShares } from './share.mjs';
 import { find, parse, textOf, toStaticHtml } from './staticHtml.mjs';
+
+const { articleTags, author, breadcrumb, escapeHtml, NAME, PERSON_ID, postGraph, projectGraph, scriptJson, swap, website, written } = tags;
 
 const { VITE_API_URL = '', VITE_IS_UPWORK } = loadEnv('production', projectDirectory, 'VITE_');
 if (VITE_IS_UPWORK === 'true') {
@@ -41,47 +46,15 @@ if (VITE_IS_UPWORK === 'true') {
   process.exit(0);
 }
 
-const NAME = 'Khalid Ahammed';
-const PERSON_ID = `${SITE_ORIGIN}/#person`;
-const SHARE = { url: `${SITE_ORIGIN}/og-banner.jpg`, width: 1200, height: 630, alt: 'Khalid Ahammed, software engineer' };
 const NOT_FOUND = '/404';
 const today = new Date().toISOString().slice(0, 10);
 
 const problems = [];
 
-const HIDE_FROM_APP = `<style>
-html[data-js] #page-text{display:none}
-html:not([data-js]) #boot{display:none}
-html:not([data-js]) body{background-color:#0b0b0c}
-#page-text{box-sizing:border-box;max-width:46em;margin:0 auto;padding:3em 1.5em;color:#d5d5d5;font-family:PP Neue Montreal,sans-serif;line-height:1.6}
-#page-text a{color:inherit;text-decoration:underline}
-#page-text img{max-width:100%;height:auto}
-#page-text h1{font-size:2em}
-#page-text dd{margin:0 0 .75em}
-</style>`;
-
-const escapeHtml = (value) =>
-  String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-
 const decoded = (value) =>
   value.replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 const letters = (text) => text.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
-
-const withinTags = (text) => String(text ?? '').replace(/<[^>]*>/g, ' ');
-
-const webUrl = (value) => {
-  try {
-    const url = new URL(String(value || '').trim());
-    return /^https?:$/.test(url.protocol) ? url.href : null;
-  } catch {
-    return null;
-  }
-};
 
 // Structured data
 
@@ -100,57 +73,20 @@ const person = {
     'Applied AI', 'TypeScript', 'React', 'Node.js', 'Software engineering',
   ],
 };
-const author = { '@type': 'Person', '@id': PERSON_ID, name: NAME, url: `${SITE_ORIGIN}/` };
-const website = {
-  '@type': 'WebSite',
-  '@id': `${SITE_ORIGIN}/#website`,
-  name: NAME,
-  alternateName: 'khalidahammed.com',
-  url: `${SITE_ORIGIN}/`,
-  inLanguage: 'en',
-  author: { '@id': PERSON_ID },
-};
-
-const breadcrumb = (...steps) => breadcrumbOf(steps, SITE_ORIGIN);
-
-// The page is his write-up, so it is an article. What it is about says no more
-// than the catalogue does: an application would need prices and ratings.
-const projectData = (project, { path, description, image, changed }) => {
-  const code = webUrl(project.codeLink);
-  const site = webUrl(project.siteLink);
-  return {
-    '@type': 'Article',
-    '@id': `${SITE_ORIGIN}${path}#article`,
-    headline: projectTitle(project),
-    description,
-    image: image.url,
-    inLanguage: 'en',
-    author,
-    ...(project.createdAt ? { datePublished: project.createdAt } : {}),
-    dateModified: changed,
-    mainEntityOfPage: SITE_ORIGIN + path,
-    isPartOf: { '@id': website['@id'] },
-    ...(project.techStack?.length ? { keywords: project.techStack.join(', ') } : {}),
-    about: {
-      '@type': code ? 'SoftwareSourceCode' : 'CreativeWork',
-      name: project.title,
-      ...(site || code ? { url: site || code } : {}),
-      ...(code ? { codeRepository: code } : {}),
-    },
-  };
-};
 
 const GRAPHS = {
   home: ({ changed }) => [
-    { '@type': 'ProfilePage', url: `${SITE_ORIGIN}/`, dateModified: changed, mainEntity: { '@id': PERSON_ID } },
+    { '@type': 'ProfilePage', '@id': `${SITE_ORIGIN}/#profile`, url: `${SITE_ORIGIN}/`, dateModified: changed, mainEntity: { '@id': PERSON_ID } },
     person,
     website,
   ],
   projects: () => [
     {
       '@type': 'CollectionPage',
+      '@id': `${SITE_ORIGIN}/projects#page`,
       url: `${SITE_ORIGIN}/projects`,
       name: 'Projects',
+      isPartOf: { '@id': website['@id'] },
       author,
       mainEntity: {
         '@type': 'ItemList',
@@ -174,55 +110,23 @@ const GRAPHS = {
     person,
     breadcrumb({ name: 'Contact', path: '/contact' }),
   ],
-  blog: ({ description }) => [blogOf(posts, { site: SITE_ORIGIN, description }), breadcrumb(BLOG_STEP)],
-};
-
-// The files
-
-const headTags = ({ path, title, description, image, graph, noindex, early = [], article, later = [] }) => {
-  const url = SITE_ORIGIN + path;
-  const meta = (kind, name, content) => content && `<meta ${kind}="${name}" content="${escapeHtml(content)}" />`;
-  const json = graph && graphJson(graph);
-
-  return [
-    ...early,
-    `<title>${escapeHtml(title)}</title>`,
-    meta('name', 'description', description),
-    path !== NOT_FOUND && `<link rel="canonical" href="${escapeHtml(url)}" />`,
-    noindex
-      ? '<meta name="robots" content="noindex" data-page-only />'
-      : '<meta name="robots" content="max-image-preview:large" />',
-    meta('property', 'og:title', title),
-    meta('property', 'og:description', description),
-    path !== NOT_FOUND && meta('property', 'og:url', url),
-    meta('property', 'og:image', image.url),
-    image.width && meta('property', 'og:image:width', image.width).replace(' />', ' data-page-only />'),
-    image.height && meta('property', 'og:image:height', image.height).replace(' />', ' data-page-only />'),
-    meta('property', 'og:image:alt', image.alt),
-    meta('property', 'og:type', article ? 'article' : 'website'),
-    ...(article || []).map((tag) => meta(...tag).replace(' />', ' data-page-only />')),
-    meta('name', 'twitter:card', 'summary_large_image'),
-    meta('name', 'twitter:title', title),
-    meta('name', 'twitter:description', description),
-    meta('name', 'twitter:image', image.url),
-    json && `<script type="application/ld+json" data-page-only>${json}</script>`,
-    ...later,
-    HIDE_FROM_APP,
-  ]
-    .filter(Boolean)
-    .join('\n    ');
-};
-
-const swap = (html, pattern, replacement) => {
-  if (!pattern.test(html)) throw new Error(`index.html has no ${pattern}, see bootShell in vite.config.js`);
-  // A function: a `$` in the text would be read as a substitution pattern.
-  return html.replace(pattern, () => replacement);
-};
-
-const written = (template, page) => {
-  let html = swap(template, /<!--page-meta-->[\s\S]*?<!--\/page-meta-->/, headTags(page));
-  html = swap(html, /<html /, `<html data-page="${escapeHtml(page.path)}" `);
-  return swap(html, /<!--page-text-->/, `<div id="page-text">\n${page.html}\n</div>`);
+  codingLab: ({ description }) => [
+    {
+      '@type': 'CollectionPage',
+      '@id': `${SITE_ORIGIN}/coding-lab#page`,
+      url: `${SITE_ORIGIN}/coding-lab`,
+      name: 'Coding Lab',
+      description,
+      author,
+      isPartOf: { '@id': website['@id'] },
+      mainEntity: {
+        '@type': 'ItemList',
+        itemListElement: LAB.filter(({ shown }) => shown).map(({ name }, index) => ({ '@type': 'ListItem', position: index + 1, name })),
+      },
+    },
+    breadcrumb({ name: 'Coding Lab', path: '/coding-lab' }),
+  ],
+  blog: ({ description }) => [blogOf(posts, { site: SITE_ORIGIN, description }), breadcrumb({ name: 'Blog', path: '/blog' })],
 };
 
 // Reading the pages
@@ -231,6 +135,19 @@ const catalogue = readCatalogue();
 problems.push(...catalogue.problems);
 
 const posts = catalogue.posts.map(asPost);
+
+const shares = await makeShares(catalogue, distDirectory);
+problems.push(...shares.problems);
+const shared = (name, alt) => ({ url: `${SITE_ORIGIN}/share/${name}`, width: 1200, height: 630, alt });
+const SECTION_ALTS = {
+  home: 'Khalid Ahammed, software engineer. His portrait made of dots',
+  projects: 'Three of the apps Khalid Ahammed built',
+  about: 'Portrait of Khalid Ahammed, software engineer in Bangladesh',
+  blog: 'The covers of three posts by Khalid Ahammed',
+  contact: 'A small robot made of dots beside the words How can I help?',
+  codingLab: 'Four things to play with, a jump, ten agents, an adder and a drawing board',
+};
+const sectionImage = (id) => shared(shares.at(id), SECTION_ALTS[id]);
 
 const { module: rendered } = await runnerImport(resolve(projectDirectory, 'scripts/renderPage.jsx'), {
   root: projectDirectory,
@@ -300,31 +217,34 @@ const feed =
 const fixed = publicRoutes
   .filter(({ path }) => !path.includes(':'))
   .map(({ id, path, title, description, sitemap: indexed }) => ({
-    ...read(path), path, title, description, image: SHARE, noindex: !indexed, graphOf: GRAPHS[id],
+    ...read(path), path, title, description, image: sectionImage(id), noindex: !indexed, graphOf: GRAPHS[id],
     ...(id === 'blog' ? { later: [feed], unlisted: !posts.length } : {}),
   }));
+
+// Only to be shared: a visitor is led on to the home page, so search leaves them out.
+const labPages = LAB.map((thing) => {
+  const path = labPath(thing);
+  return {
+    ...read(path), path, title: withSiteName(labTitle(thing)), description: thing.description, noindex: true,
+    image: shared(shares.at(`lab-${thing.id}`), `${thing.name}, made of dots`),
+    graphOf: () => [breadcrumb({ name: 'Coding Lab', path: '/coding-lab' }, { name: thing.name, path })],
+  };
+});
 
 const projectPages = Object.values(catalogue.details).map((project) => {
   const path = projectPath(project);
   const page = read(path);
   const words = wordsOf(project.value);
-  const description = words.description || summarise(withinTags(project.overview));
-  const [first] = page.images;
-  const size = (project.thumbnailContents || []).find(({ url }) => first?.endsWith(encodeURI(url))) || {};
-  const image = first
-    ? { url: first, width: size.width, height: size.height, alt: projectTitle(project) }
-    : SHARE;
+  const description = words.description || summarise(withoutTags(project.overview));
+  const drawn = shares.of('project', project);
+  const image = drawn ? shared(drawn, projectTitle(project)) : sectionImage('projects');
   if (!letters(decoded(textOf(page.main))).includes(letters(project.title))) {
     problems.push(`${path} does not show the name of the project`);
   }
   return {
     ...page, path, description, image,
     title: withSiteName(words.title || projectTitle(project)),
-    graphOf: (own) => [
-      projectData(project, own),
-      website,
-      breadcrumb({ name: 'Projects', path: '/projects' }, { name: project.title, path }),
-    ],
+    graphOf: (own) => projectGraph(project, own),
   };
 });
 
@@ -333,28 +253,24 @@ for (const { path } of projectPages) {
   if (!listed.has(path)) problems.push(`/projects has no link to ${path}`);
 }
 
-const postPages = posts.map((post) => {
+const postPages = posts.map((post, i) => {
+  const row = catalogue.posts[i];
   const path = postPath(post);
   const page = read(path, post);
-  const image = post.cover
-    ? { url: new URL(encodeURI(post.cover), `${VITE_API_URL}/`).href, ...post.coverSize, alt: post.coverAlt || post.title }
-    : SHARE;
+  const drawn = shares.of('post', row);
+  const image = drawn ? shared(drawn, post.coverAlt || post.title) : sectionImage('blog');
   const says = letters(decoded(textOf(page.main).replace(/&#(?:10|32);/g, ' ')));
   if (!articleOf(post.body).blocks.every((block) => says.includes(letters(wordsIn(block))))) {
     problems.push(`${path} does not show the whole text of the post`);
   }
   return {
     ...page, path, image,
-    description: summarise(post.seoDescription || post.summary || withinTags(post.body)),
+    description: summarise(post.seoDescription || post.summary || withoutTags(post.body)),
     title: withSiteName(post.seoTitle || post.title),
     article: articleTags(post),
     // The app opens with it instead of asking for it. See components/blog/usePost.js.
     later: [feed, `<script id="post-data" type="application/json" data-page-only>${scriptJson(post)}</script>`],
-    graphOf: () => [
-      postingOf(post, { site: SITE_ORIGIN, image: image.url }),
-      website,
-      breadcrumb(BLOG_STEP, { name: post.title, path }),
-    ],
+    graphOf: () => postGraph(row, { image }),
   };
 });
 const posted = new Set(fixed.find(({ path }) => path === '/blog').links);
@@ -362,7 +278,7 @@ for (const { path } of postPages) {
   if (!posted.has(path)) problems.push(`/blog has no link to ${path}`);
 }
 
-const pages = [...fixed, ...projectPages, ...postPages];
+const pages = [...fixed, ...labPages, ...projectPages, ...postPages];
 
 // When a page last changed: today, unless the last release said the same. The
 // menu and the footer do not count.
@@ -394,15 +310,51 @@ const write = (name, content) => {
   writeFileSync(file, content);
 };
 
-for (const page of pages) {
-  // Apache decodes the address before it looks for the file.
-  write(`pages/${page.path === '/' ? 'home' : decodeURI(page.path).slice(1)}.html`, written(template, page));
+const checked = ({ path, noindex }, html) => {
+  const url = path && SITE_ORIGIN + path;
+  problems.push(...problemsOf({ url, html, noindex: Boolean(noindex) }).map((problem) => `${path ?? NOT_FOUND}: ${problem}`));
+  return html;
+};
+const texts = pages.map((page) => ({ path: page.path, html: checked(page, written(template, page)) }));
+problems.push(...problemsAcross(texts));
+// Apache decodes the address before it looks for the file.
+texts.forEach(({ path, html }) => write(`pages/${path === '/' ? 'home' : decodeURI(path).slice(1)}.html`, html));
+
+const notFound = {
+  ...read(NOT_FOUND), path: null, title: withSiteName('Page not found'), image: sectionImage('home'), noindex: true,
+  description: 'There is no page at this address. It may have a typo, or something moved.',
+};
+write('pages/404.html', checked(notFound, written(template, notFound, NOT_FOUND)));
+for (const { url } of new Set(pages.map(({ image }) => image))) {
+  problems.push(...problemsOfPicture(readFileSync(resolve(distDirectory, `.${new URL(url).pathname}`))).map((problem) => `${url}: ${problem}`));
 }
+// The shell with a noindex of its own. robots.txt does not name the panel.
 write(
-  'pages/404.html',
-  written(template, {
-    ...read(NOT_FOUND), path: NOT_FOUND, title: withSiteName('Page not found'), image: SHARE, noindex: true,
-  })
+  'pages/admin.html',
+  written(template, { path: null, title: withSiteName('Admin'), description: 'For the owner of this site.', image: sectionImage('home'), noindex: true }, null)
+);
+const own = ({ path }, name, kind, row) => [path, { print: facts.printOf(kind, row), share: name }];
+write(
+  'pages/built.json',
+  `${JSON.stringify({
+    api: VITE_API_URL.replace(/\/+$/, ''),
+    look: LOOK,
+    cards: { blog: sectionImage('blog'), projects: sectionImage('projects') },
+    words: PROJECT_WORDS,
+    pages: Object.fromEntries([
+      ...projectPages.map((page, i) => own(page, shares.of('project', Object.values(catalogue.details)[i]), 'project', Object.values(catalogue.details)[i])),
+      ...postPages.map((page, i) => own(page, shares.of('post', catalogue.posts[i]), 'post', catalogue.posts[i])),
+    ]),
+  })}\n`
+);
+write(
+  'llms.txt',
+  [
+    `# ${NAME}`, '', `> ${publicRoutes.find(({ id }) => id === 'home').description}`, '',
+    ...[['Pages', fixed], ['Projects', projectPages], ['Blog', postPages]].flatMap(([name, list]) => [
+      `## ${name}`, '', ...list.filter(({ noindex, unlisted }) => !noindex && !unlisted).map(({ path, title, description }) => `- [${title.endsWith(` | ${NAME}`) ? title.slice(0, -NAME.length - 3) : title}](${SITE_ORIGIN}${path}): ${description}`), '',
+    ]),
+  ].join('\n')
 );
 write(CHANGES, `${JSON.stringify(changes, null, 1)}\n`);
 write(
@@ -419,9 +371,10 @@ write(
     readFileSync(resolve(projectDirectory, '../scripts/htaccess/web.htaccess'), 'utf8'),
     / *# addresses-of-the-build\n/,
     `${rewriteRules({
-      routes: fixed.map(({ path }) => path).filter((path) => path !== '/'),
+      routes: [...fixed, ...labPages].map(({ path }) => path).filter((path) => path !== '/'),
       projects: catalogue.projects,
       posts: true,
+      moved: catalogue.posts.flatMap((post) => (post.previousSlugs || []).map((slug) => ({ from: postPath({ slug }), to: postPath(post) }))),
       origin: SITE_ORIGIN,
       before: lastRelease('.htaccess'),
     })}\n`
@@ -432,6 +385,6 @@ if (problems.length) {
   if (process.env.REQUIRE_CATALOGUE) throw new Error(`Static pages are not complete:\n  ${problems.join('\n  ')}`);
   warn('Static pages are not complete', ...problems);
 }
-console.log(`Static pages: ${fixed.length} route(s), ${projectPages.length} project(s), ${postPages.length} post(s) and the 404 page.`);
+console.log(`Static pages: ${fixed.length} route(s), ${labPages.length} lab thing(s), ${projectPages.length} project(s), ${postPages.length} post(s) and the 404 page.`);
 // The renderer keeps the process alive.
 process.exit(0);

@@ -8,7 +8,6 @@ import { AppContext } from '../src/hooks/useAppContext';
 import ErrorPage from '../src/pages/ErrorPage';
 import Home from '../src/pages/Home';
 import { lazyPage } from '../src/pages/lazy';
-import { parse } from './staticHtml.mjs';
 
 export { socialLinks } from '../src/Constants';
 
@@ -19,11 +18,11 @@ const values = {
   appData: { projects: knownProjects },
 };
 
-const app = (
+const app = (path) => (
   <AppContext.Provider value={values}>
     <Navbar />
     <Outlet />
-    <Footer />
+    <Footer pathname={path} />
   </AppContext.Provider>
 );
 
@@ -35,38 +34,21 @@ const children = await Promise.all(
   )
 );
 
-// The overview of a project may be HTML, which the page reads with a DOMParser.
-const asDom = (node) =>
-  typeof node === 'string'
-    ? { nodeType: 3, data: node.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&nbsp;/g, '\u00a0').replace(/&amp;/g, '&') }
-    : {
-        nodeType: 1,
-        tagName: node.tag.toUpperCase(),
-        childNodes: node.children.map(asDom),
-        getAttribute: (name) => node.attributes[name] ?? null,
-      };
-
-class DOMParser {
-  parseFromString(html) {
-    return { body: asDom(parse(html)) };
-  }
-}
-
 /** The markup of one address, as the browser would first show it. `post` is what a blog page has in it. */
 export const renderPage = (path, post) => {
   const router = createMemoryRouter(
-    [{ path: '/', element: app, errorElement: <ErrorPage />, children }],
+    [{ path: '/', element: app(path), errorElement: <ErrorPage />, children }],
     { initialEntries: [path] }
   );
   // Only while rendering: libraries that look for a browser do so when they load.
   globalThis.window = { location: { pathname: path, hash: '', search: '', origin: '' } };
-  globalThis.DOMParser = DOMParser;
+  globalThis.matchMedia = () => ({ matches: true }); // for less motion, so nothing waits to be drawn
   globalThis.postOfPage = post;
   try {
     return renderToStaticMarkup(<RouterProvider router={router} />);
   } finally {
     delete globalThis.window;
-    delete globalThis.DOMParser;
+    delete globalThis.matchMedia;
     delete globalThis.postOfPage;
     router.dispose();
   }

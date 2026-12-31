@@ -26,7 +26,7 @@ const Lead = ({ post, label, eager = false }) => {
         <div className='fit-room'>
           <Headline most={wide ? '9rem' : '10rem'}>{post.title}</Headline>
         </div>
-        {post.summary && <p className='type-lead mt-7 max-w-xl text-onPrimary-main md:mt-9'>{post.summary}</p>}
+        {post.summary && <p className='type-lead mt-7 max-w-xl wrap-anywhere text-onPrimary-main md:mt-9'>{post.summary}</p>}
         <Meta post={post} className='mt-6' />
       </div>
     </Link>

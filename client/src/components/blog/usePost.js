@@ -3,7 +3,7 @@ import { takePost } from '../../api/posts';
 import { newer } from '../../api/shape';
 import { postPath } from '../../Constants/routes';
 
-export const DATA_ID = 'post-data';
+const DATA_ID = 'post-data';
 
 // Posts that were open in this visit, so the way back is instant.
 const kept = new Map();

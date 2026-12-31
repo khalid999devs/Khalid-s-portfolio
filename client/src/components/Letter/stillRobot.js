@@ -10,7 +10,10 @@ const load = async () => {
 
 /** Draws it into the canvas, with a smile once the letter is there. */
 export const drawRobot = async (canvas, glad) => {
-  file ??= load();
+  file ??= load().catch((error) => {
+    file = null; // the next picture tries again
+    throw error;
+  });
   const bytes = await file;
   const { clientWidth, clientHeight } = canvas;
   const context = canvas.getContext('2d');

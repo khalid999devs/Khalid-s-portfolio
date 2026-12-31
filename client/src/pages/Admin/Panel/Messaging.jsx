@@ -16,6 +16,7 @@ import { reqs } from '../../../axios/requests';
 import { wordsFor } from '../../../axios/words';
 import { useHold, useLeaveGuard } from '../../../hooks/useLeaveGuard';
 import Popup from '../../../components/utils/Popup';
+import Question from '../../../components/Admin/Blog/Question';
 import DeliveryTable from '../../../components/Admin/DeliveryTable';
 import RichTextEditor from '../../../components/Admin/RichTextEditor';
 import {
@@ -50,6 +51,11 @@ const BLANK_EMAIL = {
   ctaLabel: '',
   ctaUrl: '',
 };
+
+const BLANK_SMS = { phone: '', numbers: '', message: '' };
+
+/** Empties a form that was sent, but not what was typed in it meanwhile. */
+const unlessTyped = (sent, blank) => (now) => (now === sent ? blank : now);
 
 const TEMPLATES = [
   {
@@ -114,11 +120,13 @@ RecipientSummary.propTypes = {
  * switching does not lose the draft.
  */
 const Messaging = () => {
-  const { setPageTitle } = useOutletContext();
+  const { setPageTitle, searchTerm } = useOutletContext();
   const [tab, setTab] = useState('email');
   const [scope, setScope] = useState('single');
   const [template, setTemplate] = useState('branded');
   const [busy, setBusy] = useState(false);
+  // Many people at once: 'email' or 'sms' while it is asked about.
+  const [asked, setAsked] = useState('');
   const [popUp, setPopup] = useState({
     text: '',
     type: 'normal',
@@ -127,7 +135,7 @@ const Messaging = () => {
   const [refreshLogs, setRefreshLogs] = useState(0);
 
   const [email, setEmail] = useState(BLANK_EMAIL);
-  const [sms, setSms] = useState({ phone: '', numbers: '', message: '' });
+  const [sms, setSms] = useState(BLANK_SMS);
   // Starts loading so the first paint reads "Checking...", not "unknown".
   const [balance, setBalance] = useState({
     value: null,
@@ -210,7 +218,7 @@ const Messaging = () => {
         { withCredentials: true },
       );
       report(data.msg || 'Email sent', 'success');
-      setEmail(BLANK_EMAIL);
+      setEmail(unlessTyped(email, BLANK_EMAIL));
       afterSend();
     } catch (error) {
       report(
@@ -222,8 +230,7 @@ const Messaging = () => {
     }
   };
 
-  const sendBulkEmail = async (e) => {
-    e.preventDefault();
+  const sendBulkEmail = async () => {
     setBusy(true);
     report(`Sending to ${emailList.valid.length} recipients...`, 'normal');
     try {
@@ -241,7 +248,7 @@ const Messaging = () => {
       );
       // Partly delivered is neither success nor failure.
       report(data.msg, data.failed > 0 ? 'normal' : 'success');
-      if (data.failed === 0) setEmail(BLANK_EMAIL);
+      if (data.failed === 0) setEmail(unlessTyped(email, BLANK_EMAIL));
       afterSend();
     } catch (error) {
       report(
@@ -265,7 +272,7 @@ const Messaging = () => {
       );
       // Failures come back 200 with succeed:false, so trust the flag.
       report(data.msg || 'SMS sent', data.succeed ? 'success' : 'error');
-      if (data.succeed) setSms({ phone: '', numbers: '', message: '' });
+      if (data.succeed) setSms(unlessTyped(sms, BLANK_SMS));
       afterSend();
       setBalanceToken((n) => n + 1);
     } catch (error) {
@@ -278,8 +285,7 @@ const Messaging = () => {
     }
   };
 
-  const sendBulkSms = async (e) => {
-    e.preventDefault();
+  const sendBulkSms = async () => {
     setBusy(true);
     report(`Sending to ${smsList.valid.length} numbers...`, 'normal');
     try {
@@ -293,7 +299,7 @@ const Messaging = () => {
         data.succeed ? (data.failed > 0 ? 'normal' : 'success') : 'error',
       );
       if (data.succeed && data.failed === 0) {
-        setSms({ phone: '', numbers: '', message: '' });
+        setSms(unlessTyped(sms, BLANK_SMS));
       }
       afterSend();
       setBalanceToken((n) => n + 1);
@@ -307,6 +313,11 @@ const Messaging = () => {
     }
   };
 
+  const ask = (what) => (e) => {
+    e.preventDefault();
+    setAsked(what);
+  };
+
   return (
     <div className='w-full grid gap-5'>
       <div className='flex items-center gap-1 border-b border-secondary-main/40'>
@@ -314,6 +325,7 @@ const Messaging = () => {
           <button
             key={item.key}
             type='button'
+            aria-pressed={tab === item.key}
             onClick={() => setTab(item.key)}
             className={`flex items-center gap-2 px-4 py-2.5 text-sm transition-all duration-300 border-b-2 -mb-px ${
               tab === item.key
@@ -333,6 +345,7 @@ const Messaging = () => {
               <button
                 key={item.key}
                 type='button'
+                aria-pressed={scope === item.key}
                 onClick={() => setScope(item.key)}
                 className={`flex items-center gap-2 px-3 py-1.5 text-xs rounded-md transition-all duration-300 ${
                   scope === item.key
@@ -353,6 +366,7 @@ const Messaging = () => {
                 <button
                   key={item.key}
                   type='button'
+                  aria-pressed={template === item.key}
                   onClick={() => setTemplate(item.key)}
                   title={item.hint}
                   className={`flex items-center gap-2 px-3 py-1.5 text-xs rounded-md transition-all duration-300 ${
@@ -478,7 +492,7 @@ const Messaging = () => {
         )}
 
         {tab === 'email' && scope === 'bulk' && (
-          <form onSubmit={sendBulkEmail} className='grid gap-3'>
+          <form onSubmit={ask('email')} className='grid gap-3'>
             <div className='grid gap-1'>
               <h1 className='text-md'>Send an email to many people</h1>
               <p className='text-secondary-light text-sm'>
@@ -603,7 +617,7 @@ const Messaging = () => {
         )}
 
         {tab === 'sms' && scope === 'bulk' && (
-          <form onSubmit={sendBulkSms} className='grid gap-3'>
+          <form onSubmit={ask('sms')} className='grid gap-3'>
             <div className='grid gap-1'>
               <h1 className='text-md'>Send an SMS to many numbers</h1>
               <p className='text-secondary-light text-sm'>
@@ -656,12 +670,34 @@ const Messaging = () => {
       <DeliveryTable
         key={tab}
         title={`Recent ${tab === 'email' ? 'emails' : 'messages'}`}
-        lockedChannel={tab}
-        showFilters
-        pageSize={10}
+        channel={tab}
+        searchTerm={searchTerm}
         refreshToken={refreshLogs}
         setPopup={setPopup}
       />
+
+      {asked && (
+        <Question
+          title={
+            asked === 'email'
+              ? `Send this email to ${emailList.valid.length} ${emailList.valid.length === 1 ? 'person' : 'people'}?`
+              : `Send this SMS to ${smsList.valid.length} ${smsList.valid.length === 1 ? 'number' : 'numbers'}?`
+          }
+          yes='Send'
+          onYes={async () => {
+            setAsked('');
+            await (asked === 'email' ? sendBulkEmail() : sendBulkSms());
+          }}
+          onClose={() => setAsked('')}
+        >
+          <p>
+            {asked === 'email'
+              ? `The subject is “${email.subject}”. `
+              : `It costs ${smsList.valid.length * segments.segments} credits. ${smsList.invalid.length ? `${smsList.invalid.length} unusable left out. ` : ''}`}
+            It cannot be called back.
+          </p>
+        </Question>
+      )}
 
       <Popup
         setPopup={setPopup}

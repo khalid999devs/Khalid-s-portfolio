@@ -82,7 +82,7 @@ const About = () => {
             <dl className='mt-10 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2'>
               {tools.map(([group, names]) => (
                 <div key={group} className='border-t border-white/20 pt-5'>
-                  <dt className='type-note text-secondary-light'>{group}</dt>
+                  <dt className='type-note wrap-anywhere text-secondary-light'>{group}</dt>
                   <dd className='type-lead mt-2'>
                     <ul className='square-list'>
                       {names.map((name) => (

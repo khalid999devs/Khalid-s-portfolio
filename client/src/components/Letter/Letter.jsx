@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import PropTypes from 'prop-types';
+import { glide } from '../../utils/motion';
 import Doors from './Doors';
 import { Field, Picks } from './Fields';
 import Note from './Note';
@@ -93,7 +94,7 @@ const Letter = ({ kind, onKind, draft, onDraft, calm, at, onAt, since, reader, o
 
   // With Tab the browser is happy when the first line can be seen.
   const onKeyUp = (event) => {
-    if (event.key === 'Tab' && event.target.matches(TEXT)) event.target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (event.key === 'Tab' && event.target.matches(TEXT)) event.target.scrollIntoView({ block: 'nearest', behavior: glide() });
   };
 
   const onFocus = (event) => {

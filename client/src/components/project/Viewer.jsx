@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import PropTypes from 'prop-types';
 import { useLenis } from 'lenis/react';
 import { reqFileWrapper } from '../../axios/requests';
+import { glide, isStill } from '../../utils/motion';
 import { pictureProps } from '../../utils/pictures';
 
 const OPEN = { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
@@ -17,8 +18,6 @@ const Arrow = ({ back = false }) => (
   </svg>
 );
 Arrow.propTypes = { back: PropTypes.bool };
-
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** The pictures over the whole screen, one at a time. A finger, the arrows and the keys move on. */
 const Viewer = ({ slides, title, at, opener, onClosed }) => {
@@ -37,7 +36,7 @@ const Viewer = ({ slides, title, at, opener, onClosed }) => {
     // The picture grows out of the place where it was pressed.
     const image = row.current.children[at].querySelector('img');
     const [from, to] = [opener.getBoundingClientRect(), image.getBoundingClientRect()];
-    if (!calm() && to.width) {
+    if (!isStill() && to.width) {
       const [x, y] = [from.left + from.width / 2 - to.left - to.width / 2, from.top + from.height / 2 - to.top - to.height / 2];
       image.animate([{ transform: `translate(${x}px, ${y}px) scale(${from.width / to.width})` }, { transform: 'none' }], OPEN);
     }
@@ -66,7 +65,7 @@ const Viewer = ({ slides, title, at, opener, onClosed }) => {
       const to = Math.min(slides.length - 1, Math.max(0, aim.current + way));
       aim.current = to;
       clearTimeout(rest.current);
-      element.scrollTo({ left: to * element.clientWidth, behavior: calm() ? 'instant' : 'smooth' });
+      element.scrollTo({ left: to * element.clientWidth, behavior: glide() });
     },
     [slides.length]
   );

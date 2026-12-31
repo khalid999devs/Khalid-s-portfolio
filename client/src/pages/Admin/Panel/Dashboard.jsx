@@ -12,6 +12,7 @@ import {
 import { reqs } from '../../../axios/requests';
 import { wordsFor } from '../../../axios/words';
 import { isUpwork } from '../../../config';
+import Question from '../../../components/Admin/Blog/Question';
 import LoadFailed from '../../../components/Admin/LoadFailed';
 import { DeliveryChart, VisitsChart } from '../../../components/Admin/Charts';
 
@@ -111,6 +112,7 @@ const Dashboard = () => {
   const [visits, setVisits] = useState(null);
   const [retentionDraft, setRetentionDraft] = useState('');
   const [retentionWrong, setRetentionWrong] = useState('');
+  const [shortening, setShortening] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -298,7 +300,7 @@ const Dashboard = () => {
               </label>
               <button
                 type='button'
-                onClick={saveRetention}
+                onClick={() => (Number(retentionDraft) < visits.retentionDays ? setShortening(true) : saveRetention())}
                 disabled={String(visits.retentionDays) === retentionDraft}
                 className='text-sm px-3 py-2 rounded-md border border-onPrimary-main transition-all duration-300 hover:bg-onPrimary-main hover:text-body-main disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-current'
               >
@@ -307,6 +309,20 @@ const Dashboard = () => {
             </div>
           </div>
 
+          {shortening && (
+            <Question
+              title={`Keep visits for ${retentionDraft} days only?`}
+              yes='Delete the older ones'
+              danger
+              onYes={async () => {
+                setShortening(false);
+                await saveRetention();
+              }}
+              onClose={() => setShortening(false)}
+            >
+              <p>Everything before that is deleted now. There is no way back.</p>
+            </Question>
+          )}
           {retentionWrong && <p role='alert' className='text-sm text-red-400'>{retentionWrong}</p>}
           <VisitsChart series={visits.series} />
 

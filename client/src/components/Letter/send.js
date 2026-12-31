@@ -1,8 +1,6 @@
 import { HttpError, request } from '../../api/http';
 import { answersOf, tookSince } from './answers';
 
-const LONGEST_MS = 20000;
-
 const newKey = () => {
   if (crypto.randomUUID) return crypto.randomUUID();
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -26,9 +24,7 @@ export const sendLetter = async (kind, draft, since) => {
     const answer = await request('/api/messages', {
       method: 'POST',
       body: { ...answers, key: last.key, took: tookSince(since) },
-      signal: AbortSignal.timeout?.(LONGEST_MS),
     });
-    // The login page of a public network also answers with 200.
     if (!answer?.succeed) return { why: 'server' };
     last = { words: '', key: '' };
     return { sent: true };

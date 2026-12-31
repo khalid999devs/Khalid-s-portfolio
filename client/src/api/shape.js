@@ -11,10 +11,12 @@ const pick = (row, fields) =>
 const MEDIA = ['id', 'url', 'width', 'height'];
 // A slide on which an e-mail address can be read.
 const SHOWS_CONTACT = /f2e2c42b03924ab7de70ccb99c5e9b88/;
+// One broken row must not take the others with it.
+const withUrl = (items) => (Array.isArray(items) ? items.filter((item) => item?.url) : []);
 const media = (items, upwork) =>
-  Array.isArray(items)
-    ? items.filter(({ url }) => !(upwork && SHOWS_CONTACT.test(url))).map((item) => pick(item, MEDIA))
-    : [];
+  withUrl(items)
+    .filter(({ url }) => !(upwork && SHOWS_CONTACT.test(url)))
+    .map((item) => pick(item, MEDIA));
 
 const CARD = [
   'id', 'title', 'value', 'category', 'subtitle', 'role', 'siteLink', 'codeLink',
@@ -22,18 +24,26 @@ const CARD = [
 ];
 const FULL = [...CARD, 'designLink', 'links', 'overview', 'locationYear', 'techStack'];
 
-const LINKS = ['siteLink', 'designLink', 'codeLink'];
-const PERSONAL = /^https?:\/\/([^/]+\.)?khalidahammed\.com(?=[/?#:]|$)/i;
+const LISTS = ['role', 'techStack'];
 
-// An e-mail address, the main site or a phone number inside a text.
-const CONTACT = /[\w.+-]+@[\w-]+\.[a-z][\w.]*\w|(?:https?:\/\/)?(?:www\.)?\bkhalidahammed\.com[^\s<"')]*|(?:\+?88)?01[3-9](?:[\s-]?\d){8}\b/gi;
-const NOT_TEXT = ['id', 'value', 'bannerImg', 'link', ...LINKS];
+const LINKS = ['siteLink', 'designLink', 'codeLink', 'link'];
+// Ways to reach me inside a text.
+const CONTACT = new RegExp(
+  [
+    /(?<![\w.+-])[\w.+-]+@[\w-]+\.[a-z][\w.]*\w/,
+    /(?:https?:\/\/)?(?<![\w-])(?:[\w-]+\.)*khalidahammed\.com[^\s<"')]*/,
+    /(?:https?:\/\/)?(?<![\w-])(?:[\w-]+\.)*(?:(?:linkedin|facebook|instagram|twitter|x)\.com|t\.me|wa\.me)\/[^\s<"')]+/,
+    /(?:\+?880[\s-]?|(?:\+?88[\s-]?)?0)1[3-9](?:[\s-]?\d){8}\b/,
+  ].map(({ source }) => source).join('|'),
+  'gi'
+);
+const NOT_TEXT = ['id', 'value', 'bannerImg', ...LINKS];
 
-// The Upwork build must not lead to the main site or past Upwork.
+// The Upwork build does not even hold an address that leads past Upwork.
 const withoutPersonal = (row) =>
   Object.fromEntries(
     Object.entries(row)
-      .filter(([field, value]) => !(LINKS.includes(field) && PERSONAL.test(String(value).trim())))
+      .filter(([field, value]) => !LINKS.includes(field) || webLink(value, REACHES_ME))
       .map(([field, value]) => [field, NOT_TEXT.includes(field) ? value : withoutContacts(value)])
   );
 const withoutContacts = (value) => {
@@ -41,17 +51,26 @@ const withoutContacts = (value) => {
   return Array.isArray(value) ? value.map(withoutContacts) : value;
 };
 
-// The Upwork build does not even hold an address that leads past Upwork.
 const moreLinks = (links, upwork) => {
-  if (!upwork) return links;
-  return links
+  if (!upwork) return withUrl(links);
+  return withUrl(links)
     .filter(({ url }) => webLink(url, REACHES_ME))
     .map((link) => (link.label ? { ...link, label: withoutContacts(link.label).trim() } : link));
 };
 
 const shaped = (row, fields, upwork) => {
-  const project = pick(row, fields);
-  return upwork ? withoutPersonal(project) : project;
+  const known = pick(row, fields);
+  LISTS.filter((field) => field in known).forEach((field) => {
+    known[field] = [known[field]].flat().filter(Boolean);
+  });
+  return upwork ? withoutPersonal(known) : known;
+};
+
+/** An answer in this shape. One without a result counts as one that never came. */
+export const inShape = (shape) => (answer) => {
+  if (!answer?.succeed) return answer;
+  if (!answer.result) throw new Error('The answer has no result');
+  return { ...answer, result: shape(answer.result) };
 };
 
 export const asCard = (row, { upwork = false } = {}) => ({
@@ -61,7 +80,7 @@ export const asCard = (row, { upwork = false } = {}) => ({
 
 export const asProject = (row, { upwork = false } = {}) => ({
   ...shaped(row, FULL, upwork),
-  ...(row?.links?.length ? { links: moreLinks(row.links, upwork) } : {}),
+  ...(row?.links ? { links: moreLinks(row.links, upwork) } : {}),
   thumbnailContents: media(row?.thumbnailContents, upwork),
   sliderContents: media(row?.sliderContents, upwork),
   videos: media(row?.videos, upwork),

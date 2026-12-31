@@ -1,12 +1,13 @@
 import { Fragment } from 'react';
 import PropTypes from 'prop-types';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { webLink } from '../../utils/present';
 import { reqFileWrapper } from '../../axios/requests';
 import Picture from '../Squares/Picture';
 import Code from './Code';
 import Video from './Video';
 import { frameOf, postPicture } from './pictures';
+import { useGoToPart } from './useGoToPart';
 import './blocks.css';
 
 const PLAIN = {
@@ -17,8 +18,16 @@ const OWN_SITE = /^https?:\/\/(?:www\.)?khalidahammed\.com(?=[/?#]|$)/i;
 const MAIL = /^mailto:[^\s<>]+$/i;
 
 const Anchor = ({ href, children, className = 'story-link' }) => {
+  const { pathname } = useLocation();
+  const go = useGoToPart();
   const web = webLink(href);
-  if (web && OWN_SITE.test(web)) return <Link to={web.replace(OWN_SITE, '') || '/'} className={className}>{children}</Link>;
+  if (web && OWN_SITE.test(web)) {
+    const path = web.replace(OWN_SITE, '') || '/';
+    const [page, part] = path.split('#');
+    // The router would change the address and leave the page where it is.
+    if (part && page === pathname) return <a href={`#${part}`} onClick={(event) => go(event, part)} className={className}>{children}</a>;
+    return <Link to={path} className={className}>{children}</Link>;
+  }
   if (web) return <a href={web} target='_blank' rel='noopener noreferrer' className={className}>{children}</a>;
   if (MAIL.test(href || '')) return <a href={href} className={className}>{children}</a>;
   return children;

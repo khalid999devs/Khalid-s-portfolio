@@ -12,9 +12,9 @@ const readable = (answer) => {
   if (!answer?.succeed || !Array.isArray(answer.result)) throw new Error('The posts did not arrive');
   return answer.result;
 };
-// A server without the blog has no posts.
+// A server without the blog has no posts. The ones that are known stay.
 const orNone = (error) => {
-  if (error?.status === 404) return { succeed: true, result: [] };
+  if (error?.status === 404 && !latest) return { succeed: true, result: [] };
   throw error;
 };
 

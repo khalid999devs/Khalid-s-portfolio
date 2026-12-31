@@ -39,7 +39,7 @@ export const parseEmails = (raw) => {
 };
 
 /** 88 + an 013–019 mobile number, or null. */
-export const normaliseNumber = (raw) => {
+const normaliseNumber = (raw) => {
   const digits = String(raw ?? '').replace(/\D/g, '');
 
   let national;

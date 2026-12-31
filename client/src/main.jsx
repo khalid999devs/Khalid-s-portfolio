@@ -160,8 +160,7 @@ const firstPage = new Promise((resolve) => {
   });
 });
 
-// The link's own handlers switch it on as well; done here too so the app
-// never depends on an inline handler having run.
+// boot.js switches it on as well; done here too so the app never depends on it.
 const start = async () => {
   if (stylesheet) stylesheet.media = 'all';
   // WebKit may load it again here. Until then it is known, but not in use.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { MdOutlineEdit, MdOutlineSell } from 'react-icons/md';
 import { copyPost, createPost, deletePostForGood, listPosts, savePost, trashPost } from '../../../axios/posts';
@@ -6,6 +6,7 @@ import PostRow from '../../../components/Admin/Blog/PostRow';
 import { isIn, ORDERS, shownPosts, tagCounts, VIEWS } from '../../../components/Admin/Blog/postList';
 import Question from '../../../components/Admin/Blog/Question';
 import TagsDialog from '../../../components/Admin/Blog/TagsDialog';
+import LoadFailed from '../../../components/Admin/LoadFailed';
 import Loader from '../../../components/utils/Loader';
 
 const EMPTY = {
@@ -25,6 +26,7 @@ const Blog = () => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [posts, setPosts] = useState(null);
+  const [failed, setFailed] = useState('');
   const [message, setMessage] = useState('');
   const [asked, setAsked] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -44,13 +46,11 @@ const Blog = () => {
       { replace: true }
     );
 
+  const load = useCallback(() => listPosts().then(setPosts, (error) => setFailed(error.message)), []);
   useEffect(() => {
     setPageTitle('Blog');
-    listPosts().then(setPosts, (error) => {
-      setPosts([]);
-      setMessage(error.message);
-    });
-  }, [setPageTitle]);
+    load();
+  }, [setPageTitle, load]);
 
   const write = async () => {
     setBusy(true);
@@ -65,6 +65,7 @@ const Blog = () => {
   };
 
   const copy = async (post) => {
+    setBusy(true);
     setMessage('');
     try {
       const made = await copyPost(post.id);
@@ -73,9 +74,11 @@ const Blog = () => {
     } catch (error) {
       setMessage(error.message);
     }
+    setBusy(false);
   };
 
   const restore = async (post) => {
+    setBusy(true);
     setMessage('');
     try {
       const saved = await savePost(post.id, { status: 'draft' });
@@ -84,6 +87,7 @@ const Blog = () => {
     } catch (error) {
       setMessage(error.message);
     }
+    setBusy(false);
   };
 
   const trash = async () => {
@@ -101,6 +105,8 @@ const Blog = () => {
 
   const shown = shownPosts(posts ?? [], { view, tag, order, search });
   const name = asked?.post?.title || 'Untitled';
+
+  if (failed && !posts) return <LoadFailed message={failed} onRetry={load} />;
 
   return (
     <div className='posts'>
@@ -167,6 +173,7 @@ const Blog = () => {
             <PostRow
               key={post.id}
               post={post}
+              busy={busy}
               onCopy={() => copy(post)}
               onTrash={() => setAsked({ what: 'trash', post })}
               onRestore={() => restore(post)}

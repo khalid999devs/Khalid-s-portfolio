@@ -57,7 +57,7 @@ export const Post = ({ post, posts }) => {
   const full = post.body !== undefined;
   const wide = isWide(post);
   const long = needsContents(post, headings);
-  const show = useCallback((picture, opener) => setOpen({ at: slides.indexOf(picture), opener }), [slides]);
+  const show = useCallback((picture, opener) => setOpen({ at: slides.indexOf(picture), opener, slides }), [slides]);
   const close = useCallback(() => setOpen(null), []);
 
   // A text that arrived late still opens at the part the address names.
@@ -105,7 +105,7 @@ export const Post = ({ post, posts }) => {
       </div>
 
       {full && <Progress text={text} />}
-      {open && <Viewer slides={slides} title={post.title} {...open} onClosed={close} />}
+      {open && <Viewer title={post.title} {...open} onClosed={close} />}
     </article>
   );
 };
