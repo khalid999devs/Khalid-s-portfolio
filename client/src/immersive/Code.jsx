@@ -187,7 +187,7 @@ const Panel = ({ kind, engine, leaves, onClose, onGone }) => {
           </button>
         </span>
         <span className='text-montreal-mono text-xs text-secondary-light'>
-          {number.format(engine.dots)} squares{engine.frame ? `, ${Math.round(1000 / engine.frame)} fps` : ''}
+          {number.format(engine.dots)} dots
         </span>
       </div>
     </div>

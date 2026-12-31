@@ -1,5 +1,6 @@
 import { ALL, COARSE, createDots, SIDE } from './dots';
 import { CALM, FULL, levelNow, LIGHT, setLevel, slowFrom } from '../../animations/level';
+import { blend } from '../../animations/blend';
 import { createGovernor, LEVELS, SEVERE_MS } from './quality';
 import { EXTRA, KIND, ROBOT, SHEET } from './shaders';
 import { sheetOf } from './sheet';
@@ -86,12 +87,17 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
   const governor = createGovernor(
     levelNow(),
     (level, from) => {
-      setLevel(level, { from, keeps: true });
-      if (level > CALM) wake();
-      else {
-        gaveUp = true;
-        onFail?.();
+      const change = () => setLevel(level, { from, keeps: true });
+      if (level > CALM) {
+        change();
+        wake();
+        return;
       }
+      gaveUp = true;
+      blend(() => {
+        onFail?.();
+        change();
+      });
     },
     { slow: slowFrom(), most: navigator.connection?.saveData ? LIGHT : FULL }
   );
@@ -108,7 +114,6 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
   const tell = (asleep) =>
     onState?.({
       dots: EXTRA + Math.round(shown),
-      frame: governor.average,
       level: LEVELS[used].name,
       kind: here,
       asleep,
