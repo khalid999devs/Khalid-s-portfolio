@@ -33,10 +33,17 @@ deployment:
     # now fails the build on any task that does not parse as a plain string.
     - 'for d in "$WEB" "$UPWORK" "$API"; do test -d "$d" || { echo "missing target $d"; exit 1; }; done'
 
+    # The files first, then the two that point at them. Otherwise the new rules
+    # answer 404 until the pages have arrived.
+    - $SYNC --exclude '/.htaccess' --exclude '/index.html' deploy/web/ "$WEB/"
     - $SYNC deploy/web/ "$WEB/"
+    - $SYNC --exclude '/.htaccess' --exclude '/index.html' deploy/upwork/ "$UPWORK/"
     - $SYNC deploy/upwork/ "$UPWORK/"
+    # The one folder that is only ours and that nothing loads later. A page of a
+    # removed project must go, or its address keeps answering 200.
+    - $SYNC --delete deploy/web/pages/ "$WEB/pages/"
 
-    # No --delete anywhere. On the client it would remove a hashed chunk that
+    # No --delete anywhere else. On the client it would remove a hashed chunk that
     # an already-loaded page is about to request; on the server this directory
     # is not only ours -- node_modules is installed by cPanel, .env is managed
     # outside the repo, uploads/ and logs/ are live data, and Passenger writes

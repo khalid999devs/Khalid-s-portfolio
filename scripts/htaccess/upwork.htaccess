@@ -43,8 +43,13 @@
 
   # public/ keeps stable names -- a year here would make replacing an image
   # invisible to anyone who had already loaded the site.
-  <FilesMatch "\.(woff2|glb|png|jpe?g|gif|svg|ico|webp)$">
+  <FilesMatch "\.(woff2|bin|png|jpe?g|gif|svg|ico|webp)$">
     Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+
+  # media/ holds copies of uploads, whose names are never used twice.
+  <FilesMatch "^[0-9a-z]{1,7}\.\d+\.webp$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 
   # Must revalidate: a stale shell points at chunk names that no longer exist.
@@ -59,10 +64,8 @@
 
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml \
-    application/javascript application/json image/svg+xml
+    text/javascript application/javascript application/json image/svg+xml
 </IfModule>
-
-AddType model/gltf-binary .glb
 
 # The one directive here that needs AllowOverride All (cPanel's default).
 # Delete this line if the site starts returning 500 after a deploy.

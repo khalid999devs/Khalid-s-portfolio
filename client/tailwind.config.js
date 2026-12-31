@@ -18,7 +18,7 @@ export default {
           dark: '#8E8E8E',
         },
         body: {
-          main: '#161616',
+          main: '#0b0b0c',
         },
       },
     },

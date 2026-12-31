@@ -12,6 +12,7 @@
     "build": "node scripts/build-deploy.mjs",
     "deploy": "node scripts/deploy.mjs",
     "deploy:check": "node scripts/deploy.mjs --check",
+    "indexnow": "node scripts/indexnow.mjs",
     "install:all": "npm install --prefix client && npm install --prefix server",
     "lint": "npm run lint --prefix client",
     "test": "npm test --prefix server"

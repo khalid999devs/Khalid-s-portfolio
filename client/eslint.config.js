@@ -31,11 +31,12 @@ export default [
       'react/jsx-no-target-blank': 'off',
       'react-refresh/only-export-components': [
         'warn',
-        // Every page is exported through PageTransition.
-        { allowConstantExport: true, extraHOCs: ['PageTransition'] },
+        { allowConstantExport: true },
       ],
       // An error in the plugin's v7 preset; kept as the warning it always was.
       'react-hooks/exhaustive-deps': 'warn',
     },
   },
+  // The build puts the code of the worker there.
+  { files: ['boot/galaxy.js'], languageOptions: { globals: { __WORKER__: 'readonly', __LEVEL__: 'readonly', firstLevel: 'readonly' } } },
 ]

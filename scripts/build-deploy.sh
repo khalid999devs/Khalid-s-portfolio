@@ -17,31 +17,34 @@ UPWORK_ORIGIN="https://upwork.khalidahammed.com"
 # Inline environment wins over client/.env: Vite copies matching process.env
 # keys over the file's values last, and process.loadEnvFile leaves an already
 # set value alone. Both checked against the installed versions.
+#
+# REQUIRE_CATALOGUE stops the build when the API does not answer in full: a
+# release without its project pages would take them out of search.
 build() {
-  local flag="$1" origin="$2" sitemap_api="$3" out="$4"
+  local flag="$1" origin="$2" out="$3"
 
   ( cd "$CLIENT" \
     && VITE_API_URL="$API_URL" \
        VITE_IS_UPWORK="$flag" \
        SITE_ORIGIN="$origin" \
-       SITEMAP_API_URL="$sitemap_api" \
+       SITEMAP_API_URL="${CATALOGUE_API_URL:-$API_URL}" \
+       REQUIRE_CATALOGUE=1 \
        npm run build )
 
   rm -rf "$out"
   mkdir -p "$out"
-  rsync -a "$CLIENT/dist/" "$out/"
+  rsync -a --exclude '.catalogue.json' "$CLIENT/${DIST_DIR:-dist}/" "$out/"
 }
 
 echo "==> normal"
-build false "$WEB_ORIGIN" "$API_URL" "$DEPLOY/web"
-cp "$ROOT/scripts/htaccess/web.htaccess" "$DEPLOY/web/.htaccess"
+# Its .htaccess comes with the build, see client/scripts/prerender.mjs.
+build false "$WEB_ORIGIN" "$DEPLOY/web"
 
 echo "==> upwork"
-# Empty SITEMAP_API_URL skips the catalogue request; this copy is not indexed.
-build true "$UPWORK_ORIGIN" "" "$DEPLOY/upwork"
+build true "$UPWORK_ORIGIN" "$DEPLOY/upwork"
 cp "$ROOT/scripts/htaccess/upwork.htaccess" "$DEPLOY/upwork/.htaccess"
 printf 'User-agent: *\nDisallow: /\n' > "$DEPLOY/upwork/robots.txt"
-rm -f "$DEPLOY/upwork/sitemap.xml"
+rm -f "$DEPLOY"/upwork/indexnow-*.txt
 
 # The upwork build must not carry the contact address at all, not merely avoid
 # rendering it. Rolldown folds the isUpwork constant and drops the branch --
@@ -53,6 +56,24 @@ if grep -rq 'khalidahammeduzzal' "$DEPLOY/upwork/assets"; then
 fi
 if ! grep -rq 'khalidahammeduzzal' "$DEPLOY/web/assets"; then
   echo "FAIL: contact address is missing from the normal bundle." >&2
+  exit 1
+fi
+
+# The same for its pages and data, with the same kind of control. The API's own
+# address is the one thing on that domain the copy needs.
+PERSONAL='khalidahammeduzzal|@gmail\.com|(^|[^.[:alnum:]-])(www\.)?khalidahammed\.com|linkedin\.com/in/|uploads/assets/'
+if [ -e "$DEPLOY/upwork/pages" ] || [ -e "$DEPLOY/upwork/sitemap.xml" ] \
+  || grep -rqE "$PERSONAL" "$DEPLOY/upwork"; then
+  echo "FAIL: the upwork copy names the personal site, its contacts or the CV." >&2
+  grep -rlE "$PERSONAL" "$DEPLOY/upwork" >&2 || true
+  exit 1
+fi
+if ! grep -q 'content="noindex' "$DEPLOY/upwork/index.html"; then
+  echo "FAIL: the upwork page is missing its noindex tag." >&2
+  exit 1
+fi
+if ! grep -qE "$PERSONAL" "$DEPLOY/web/pages/home.html"; then
+  echo "FAIL: the static home page is missing its links." >&2
   exit 1
 fi
 

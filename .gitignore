@@ -39,6 +39,9 @@ test-results/
 playwright-report/
 blob-report/
 
+# What scripts/indexnow.mjs has sent
+.indexnow-sent.json
+
 # Runtime
 logs/
 *.log
@@ -46,6 +49,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+
+# Small copies of the project pictures, kept between builds
+client/.cache/
 
 # Uploaded media (server-owned, not source)
 server/uploads/

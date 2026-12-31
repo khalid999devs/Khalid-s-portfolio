@@ -202,21 +202,33 @@ async function verify(sha) {
 
     // Everything index.html loads from this origin, plus the crawler files.
     const paths = new Set(['/', '/robots.txt', '/sitemap.xml']);
+    // The pages the build wrote are served under their own addresses.
+    const written = resolve(dir, 'pages/changes.json');
+    const pages = existsSync(written) ? Object.keys(JSON.parse(readFileSync(written, 'utf8'))) : [];
+    pages.forEach((path) => paths.add(path));
+    const fileOf = (path) => {
+      if (pages.includes(path)) return `pages/${path === '/' ? 'home' : decodeURI(path).slice(1)}.html`;
+      return path === '/' ? 'index.html' : `.${path}`;
+    };
     for (const match of index.matchAll(/(?:src|href)="(\/[^"/][^"]*)"/g)) paths.add(match[1]);
 
     let matched = 0;
     for (const path of paths) {
-      const file = resolve(dir, path === '/' ? 'index.html' : `.${path}`);
+      const file = resolve(dir, fileOf(path));
       if (!existsSync(file)) continue;
 
       const live = await getLive(`${site.origin}${path}`);
       if (live.status !== 200) {
         problems.push(`${site.origin}${path} answered ${live.status || live.error}`);
       } else if (!live.body.equals(readFileSync(file))) {
-        problems.push(`${site.origin}${path} differs from deploy/${site.name}${path}`);
+        problems.push(`${site.origin}${path} differs from deploy/${site.name}/${fileOf(path)}`);
       } else {
         matched += 1;
       }
+    }
+    if (pages.length) {
+      const { status } = await get(`${site.origin}/no-such-page`);
+      if (status !== 404) problems.push(`${site.origin}/no-such-page answered ${status}, not 404`);
     }
     console.log(`${site.name}: ${matched} file(s) match deploy/${site.name}`);
   }
