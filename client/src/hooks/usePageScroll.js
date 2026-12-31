@@ -122,7 +122,9 @@ export const usePageScroll = (ready = true) => {
     done.current = true;
     // An address like /#jump opens at that part of the page.
     const part = !start.back && /^#[a-z]+$/.test(start.hash) && document.getElementById(start.hash.slice(1));
-    const go = () => jump(lenis, part ? part.getBoundingClientRect().top + window.scrollY : start.back);
+    // A heading keeps room for the header above it.
+    const above = part ? parseFloat(getComputedStyle(part).scrollMarginTop) || 0 : 0;
+    const go = () => jump(lenis, part ? part.getBoundingClientRect().top + window.scrollY - above : start.back);
     go();
 
     // Late fonts change the height once more. A sent drawing or code leads

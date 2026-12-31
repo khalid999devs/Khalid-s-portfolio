@@ -33,26 +33,37 @@ const Lamp = ({ on, children }) => (
 );
 Lamp.propTypes = { on: PropTypes.bool, children: PropTypes.node };
 
-/** One number as switches. On a phone it takes two rows of eleven. */
-const Switches = ({ name, bits, onFlip, rows }) => (
-  <div className='absolute inset-0 grid' style={{ gridTemplateColumns: `repeat(${WIDTH / rows}, 1fr)` }}>
-    {Array.from({ length: WIDTH }, (_, i) => {
-      const bit = WIDTH - 1 - i;
-      return (
-        <button
-          key={bit}
-          type='button'
-          role='switch'
-          aria-checked={bitAt(bits, bit) === 1}
-          aria-label={`${name}, bit ${bit}`}
-          title={worth(bit)}
-          onClick={() => onFlip(bit)}
-          className='cursor-pointer rounded-sm bg-clip-content px-[14%] py-[15%] outline-offset-[-2px] transition-colors hover:bg-white/20'
-        />
-      );
-    })}
-  </div>
-);
+/** One number as switches. On a phone it takes two rows of eleven. The Tab key stops once, the arrows go through them. */
+const Switches = ({ name, bits, onFlip, rows }) => {
+  const [at, setAt] = useState(0);
+  const onKeyDown = (event) => {
+    const next = { ArrowLeft: at + 1, ArrowRight: at - 1, Home: WIDTH - 1, End: 0 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    event.currentTarget.children[WIDTH - 1 - Math.min(WIDTH - 1, Math.max(0, next))].focus();
+  };
+  return (
+    <div role='group' aria-label={name} onKeyDown={onKeyDown} className='absolute inset-0 grid' style={{ gridTemplateColumns: `repeat(${WIDTH / rows}, 1fr)` }}>
+      {Array.from({ length: WIDTH }, (_, i) => {
+        const bit = WIDTH - 1 - i;
+        return (
+          <button
+            key={bit}
+            type='button'
+            role='switch'
+            aria-checked={bitAt(bits, bit) === 1}
+            aria-label={`${name}, bit ${bit}`}
+            title={worth(bit)}
+            tabIndex={bit === at ? 0 : -1}
+            onFocus={() => setAt(bit)}
+            onClick={() => onFlip(bit)}
+            className='cursor-pointer rounded-sm bg-clip-content px-[14%] py-[15%] outline-offset-[-2px] transition-colors hover:bg-white/20'
+          />
+        );
+      })}
+    </div>
+  );
+};
 Switches.propTypes = {
   name: PropTypes.string,
   bits: PropTypes.number,

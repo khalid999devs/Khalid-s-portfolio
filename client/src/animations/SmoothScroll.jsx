@@ -23,7 +23,6 @@ export const SmoothScroll = ({ children }) => {
       ref={scroller}
       root
       options={{
-        lerp: 0.1,
         duration: 1.5,
         // Phones have their own momentum, and smoothing it again feels heavy.
         syncTouch: false,

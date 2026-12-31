@@ -56,13 +56,13 @@ const Agents = () => {
   }, [right, check, stage]);
   useEffect(() => {
     if (!stage) return undefined;
-    return stage.animate((now, world) => {
+    return stage.animate((now, world, step) => {
       let moving = false;
       goal.current.forEach((value, i) => {
         const way = value - world.agents[i];
         if (Math.abs(way) < 0.0005) world.agents[i] = value;
         else {
-          world.agents[i] += way * 0.07;
+          world.agents[i] += way * (1 - Math.exp(-step * 4.4));
           moving = true;
         }
       });

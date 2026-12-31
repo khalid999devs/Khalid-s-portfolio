@@ -114,8 +114,9 @@ export const createFlight = (canvas, epoch, onPace) => {
       after = null;
       done();
     }
-    if (value.light > 0 || moving) request = next(frame);
-    else galaxy.rest();
+    // `done` may have started the next journey, and with it the loop.
+    if (value.light > 0 || moving) request ||= next(frame);
+    else if (!request) galaxy.rest();
   };
 
   const go = (to, ms) => {

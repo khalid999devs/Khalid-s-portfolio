@@ -31,10 +31,10 @@ export const useGlide = (goal, read, write) => {
   }, [stage, goal, read, write]);
   useEffect(() => {
     if (!stage) return undefined;
-    return stage.animate((now, world) => {
+    return stage.animate((now, world, step) => {
       const { goal: aim, read: from, write: to } = latest.current;
       const way = aim - from(world);
-      to(world, Math.abs(way) < 0.0005 ? aim : from(world) + way * 0.12);
+      to(world, Math.abs(way) < 0.0005 ? aim : from(world) + way * (1 - Math.exp(-step * 7.7)));
       return Math.abs(way) >= 0.0005;
     });
   }, [stage]);

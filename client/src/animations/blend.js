@@ -7,11 +7,10 @@ export const blend = (change) => {
     change();
     return;
   }
-  document
-    .startViewTransition(() => {
-      change();
-      return drawn();
-    })
-    // Left out because the page was hidden or another one began. The change is made anyway.
-    .finished.catch(() => {});
+  const { ready, finished } = document.startViewTransition(() => {
+    change();
+    return drawn();
+  });
+  // Left out because the page was hidden or another one began. The change is made anyway.
+  Promise.all([ready, finished]).catch(() => {});
 };

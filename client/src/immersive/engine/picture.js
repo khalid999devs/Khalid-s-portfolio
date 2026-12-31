@@ -5,12 +5,12 @@
 const SIDE = 200;
 const LEVELS = 28;
 
-export const rasterOf = (side) => {
+const rasterOf = (side) => {
   const wide = Math.floor(Math.sqrt((side * side) / 0.75));
   return [wide, Math.floor((side * side) / wide)];
 };
 
-export const sortPixels = (pixels, wide, high) => {
+const sortPixels = (pixels, wide, high) => {
   const count = wide * high;
   const place = new Uint32Array(count);
   const slots = new Uint32Array(LEVELS + 1);

@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import { isUpwork } from '../config';
 import { FACE, fromText, HIGH, lineOf, toText, WIDE } from './bits/memory';
 import { KIND } from './engine/shaders';
 import { useScene, useStage } from './stageContext';
+import { CALM } from '../animations/level';
+import { useLevel } from '../hooks/useLevel';
 import Title from './Title';
 
 const fit = (rect, view) => [
@@ -13,13 +16,29 @@ const fit = (rect, view) => [
 ];
 
 const MARK = '#draw=';
+// Its own address, so a chat shows a picture of the board and not of the home page.
+const PAGE = isUpwork ? '/' : '/coding-lab/memory';
 const fromLink = () => {
   const { hash } = window.location;
   return hash.startsWith(MARK) ? fromText(hash.slice(MARK.length)) : null;
 };
 
-const link =
-  'story-link';
+/** The board where no engine draws it. */
+const Cells = ({ bits }) => {
+  const squares = (value, size) =>
+    Array.from(bits, (bit, i) =>
+      bit === value
+        ? `M${(i % WIDE) + (1 - size) / 2} ${Math.floor(i / WIDE) + (1 - size) / 2}h${size}v${size}h-${size}z`
+        : ''
+    ).join('');
+  return (
+    <svg aria-hidden='true' viewBox={`0 0 ${WIDE} ${HIGH}`} className='absolute inset-0 h-full w-full'>
+      <path d={squares(0, 0.16)} className='fill-white/35' />
+      <path d={squares(1, 0.8)} className='fill-white' />
+    </svg>
+  );
+};
+Cells.propTypes = { bits: PropTypes.object.isRequired };
 
 // A sent drawing leads to the board once, not again on the way back.
 let led = false;
@@ -31,7 +50,6 @@ const Memory = () => {
   const anchor = useRef(null);
   const goal = useRef(null);
   const brush = useRef(null);
-  const clear = useRef(null);
   const touched = useRef(false);
   const [sent] = useState(fromLink);
   const [bits, setBits] = useState(() => sent ?? FACE);
@@ -39,7 +57,9 @@ const Memory = () => {
   const [focus, setFocus] = useState(false);
   // A finger scrolls the page until it taps the board. Then it draws.
   const [finger, setFinger] = useState(false);
+  const calm = useLevel() === CALM;
   const own = bits !== FACE;
+  const drawn = own && bits.includes(1);
   const [copied, setCopied] = useState(false);
 
   useScene(section, anchor, { order: 9, kind: KIND.memory, fit });
@@ -85,6 +105,12 @@ const Memory = () => {
       return next;
     });
 
+  /** Another picture. The button that did it may go, so the board takes the focus. */
+  const show = (next) => {
+    setBits(next);
+    anchor.current.focus({ preventScroll: true });
+  };
+
   const cellAt = (event) => {
     const rect = anchor.current.getBoundingClientRect();
     const x = Math.floor(((event.clientX - rect.left) / rect.width) * WIDE);
@@ -92,6 +118,7 @@ const Memory = () => {
     return x < 0 || y < 0 || x >= WIDE || y >= HIGH ? null : y * WIDE + x;
   };
   const onDown = (event) => {
+    if (event.button) return;
     const cell = cellAt(event);
     touched.current = event.pointerType === 'touch';
     if (cell === null || (touched.current && !finger)) return;
@@ -136,13 +163,13 @@ const Memory = () => {
 
   const mail = useMemo(() => {
     if (isUpwork) return '';
-    const url = `https://khalidahammed.com/${MARK}${toText(bits)}`;
+    const url = `https://khalidahammed.com${PAGE}${MARK}${toText(bits)}`;
     const body = `Hi Khalid,\n\n\n\nI drew this in your memory.\n${url}`;
     return `mailto:khalidahammeduzzal@gmail.com?subject=${encodeURIComponent('A drawing for you')}&body=${encodeURIComponent(body)}`;
   }, [bits]);
 
   const send = async () => {
-    const url = `${window.location.origin}/${MARK}${toText(bits)}`;
+    const url = `${window.location.origin}${PAGE}${MARK}${toText(bits)}`;
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ url });
       else {
@@ -159,48 +186,47 @@ const Memory = () => {
     <section
       ref={section}
       id='memory'
-      className='needs-dots relative flex min-h-svh w-full items-center story-frame py-24 max-md:pb-0'
+      className='relative flex min-h-svh w-full items-center story-frame py-24 max-md:pb-0'
     >
       <div className='grid w-full items-center gap-x-16 gap-y-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]'>
         <div className='pointer-all md:self-end'>
           <Title loud='in 704 bits'>{sent && bits === sent ? 'You' : 'Me'}</Title>
           <p className='type-lead mt-7 max-w-sm text-onPrimary-main'>
             That computer has 704 bits of memory in total, and it&rsquo;s enough
-            for my face. {isUpwork ? 'Draw yours.' : 'Draw yours and send it to me.'}{' '}
-            <span className='hidden pointer-coarse:inline'>Tap the face to start.</span>
+            for my face. {isUpwork ? 'Draw yours.' : 'Draw yours and send it to me.'}
           </p>
         </div>
         {/* On a phone they stand below the board, so new ones do not push it away. */}
-        <div className='flex flex-wrap items-center gap-x-8 gap-y-4 pointer-all max-md:order-1 max-md:min-h-28 max-md:content-start md:self-start side:min-h-28 side:content-start'>
-          {finger && (
-            <button type='button' className={link} onClick={() => setFinger(false)}>
-              Done
-            </button>
+        <div className='pointer-all max-md:order-1 max-md:min-h-28 md:self-start side:min-h-28'>
+          {drawn && (
+            <div className='mb-4 story-pair'>
+              {!isUpwork && (
+                <a href={mail} className='story-button'>
+                  Email it to me
+                </a>
+              )}
+              <button type='button' className='story-button' data-line onClick={send} aria-live='polite'>
+                {copied ? 'Link copied' : 'Send it to a friend'}
+              </button>
+            </div>
           )}
-          {!isUpwork && own && (
-            <a href={mail} className='story-button'>
-              Email it to me
-            </a>
-          )}
-          {own && (
-            <button type='button' className={link} onClick={send} aria-live='polite'>
-              {copied ? 'Link copied' : 'Send it to a friend'}
-            </button>
-          )}
-          <button ref={clear} type='button' className={link} onClick={() => setBits(new Uint8Array(WIDE * HIGH))}>
-            Clear
-          </button>
-          {own && (
+          {own ? (
+            <div className='flex flex-wrap items-center gap-x-8 gap-y-2'>
+              {finger && <button type='button' className='story-link' onClick={() => setFinger(false)}>Done</button>}
+              {drawn && <button type='button' className='story-link' onClick={() => show(new Uint8Array(WIDE * HIGH))}>Clear</button>}
+              <button type='button' className='story-link' onClick={() => show(FACE)}>Bring me back</button>
+            </div>
+          ) : (
             <button
               type='button'
-              className={link}
+              className='story-button'
+              data-line
               onClick={() => {
-                // This button goes, the one beside it stays.
-                clear.current.focus({ preventScroll: true });
-                setBits(FACE);
+                show(new Uint8Array(WIDE * HIGH));
+                setFinger(matchMedia('(pointer: coarse)').matches);
               }}
             >
-              Bring me back
+              Draw your own
             </button>
           )}
         </div>
@@ -221,6 +247,7 @@ const Memory = () => {
             onPointerCancel={onUp}
             className={`relative aspect-[22/32] w-full max-w-[min(81vw,53.6svh)] cursor-crosshair outline-1 outline-offset-8 focus-visible:outline-[#f5c542] pointer-all ${finger ? 'touch-none outline-white/40' : 'touch-pan-y outline-transparent'}`}
           >
+            {calm && <Cells bits={bits} />}
             {focus && (
               <span
                 aria-hidden='true'

@@ -155,6 +155,7 @@
     color: #919191;
   }
   .post-row-summary {
+    overflow-wrap: anywhere;
     display: none;
   }
   .post-row-thumb {
@@ -434,15 +435,8 @@
     line-height: 1.5;
     color: #919191;
   }
-  .post-code button {
-    margin: -0.4rem -0.6rem;
-    padding: 0.4rem 0.6rem;
-    cursor: pointer;
-    color: #d5d5d5;
-    transition: color 0.3s;
-  }
-  .post-code button:hover {
-    color: #fff;
+  .post-code .copy {
+    margin: -0.75rem -0.9rem -0.75rem 0;
   }
   .post-code pre {
     padding: 0.9rem 1.25rem 1.35rem;
@@ -567,7 +561,6 @@
   @media (prefers-reduced-motion: reduce) {
     .lead .post-headline,
     .post-row-title,
-    .page-grid > .post-side-cover,
     .reading {
       transition: none;
     }

@@ -16,10 +16,23 @@ const BROAD = [KIND.agents, KIND.bits];
 // Where each file of a shape begins.
 const PARTS = [0, 10000, 20000];
 const FAIR_MS = 3000;
+const LOST_MS = 8000; // for a drawing context that was taken away
 const HEAL_S = 0.35; // from changed numbers back to the real ones
 const SPRING = 5; // how fast the dots follow the page
+const ASIDE = 8; // and how fast they make room for the code
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = (x) => 1 - (1 - clamp(x)) ** 2;
+/** Moves `it` towards `goal` as a spring that never swings over. True while it moves. */
+const pull = (it, goal, stiff, step) => {
+  const away = it.at - goal;
+  const fade = Math.exp(-stiff * step);
+  const push = (it.speed + stiff * away) * step;
+  it.at = goal + (away + push) * fade;
+  it.speed = (it.speed - stiff * push) * fade;
+  if (Math.abs(it.at - goal) + Math.abs(it.speed) / stiff > 0.0004) return true;
+  Object.assign(it, { at: goal, speed: 0 });
+  return false;
+};
 
 /**
  * Turns scrolling, the pointer and time into frames.
@@ -95,7 +108,7 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
       }
       gaveUp = true;
       blend(() => {
-        onFail?.();
+        if (!destroyed) onFail?.();
         change();
       });
     },
@@ -108,6 +121,7 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
   let fairFrom = Infinity;
   let scrolledAt = -1e9;
   const weight = { at: -1, speed: 0 };
+  let lostFor = 0;
 
   // Numbers of the network. Fewer where there is less room.
   const pairsOf = () => (Math.min(innerWidth, innerHeight * 1.6) < 768 ? 48 : 64);
@@ -122,7 +136,7 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
   // What a reader changed in the code view, by scene.
   const edits = {};
   let opened = null;
-  let aside = 0;
+  const room = { at: 0, speed: 0 };
   // A changed scene stays after the code is closed, and heals when the page moves on.
   let changed = null;
   const forget = () => {
@@ -168,11 +182,19 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
     if (destroyed || gaveUp) return;
     try {
       if (!dots.ready()) {
+        // A hidden tab doesn't count, and neither does a slow compiler.
+        lostFor = dots.lost() ? lostFor + Math.min(now - (last || now), 100) : 0;
+        last = now;
+        if (lostFor > LOST_MS) throw new Error('dots: the drawing context did not come back');
         request = onScreen ? requestAnimationFrame(frame) : 0;
         return;
       }
+      lostFor = 0;
     } catch (error) {
+      // The next page would only fail again.
+      gaveUp = true;
       onFail?.(error);
+      setLevel(CALM);
       return;
     }
     const gap = last ? now - last : 16;
@@ -182,35 +204,29 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
     const { ratio: most } = LEVELS[used];
     const view = canvas.getBoundingClientRect();
     // A phone has three pixels to a point and a small screen, so it gets them all.
-    const room = Math.sqrt(MOST_PIXELS / (view.width * view.height));
-    const ratio = Math.min(devicePixelRatio || 1, used === FULL ? Math.max(most, Math.min(3, room)) : most);
+    const finest = Math.sqrt(MOST_PIXELS / (view.width * view.height));
+    const ratio = Math.min(devicePixelRatio || 1, used === FULL ? Math.max(most, Math.min(3, finest)) : most);
     dots.resize(view.width, view.height, ratio);
     // A page that is being built says nothing about the device.
     if (now > fairFrom && used === governor.level) governor.frame(gap, now);
     if (gaveUp) return;
 
     let moving = false;
-    for (const move of moves) moving = move(now, world) || moving;
+    for (const move of moves) moving = move(now, world, step) || moving;
     if (moving) awakeUntil = Math.max(awakeUntil, now + 600);
 
     // Which scene the page is at, as a number between two of them.
     let s = 0;
     for (let i = 1; i < scenes.length; i += 1) {
       const { section, mix: own } = scenes[i];
-      s += own ? own() : clamp((view.height * 0.84 - section.getBoundingClientRect().top) / (view.height * 0.8));
+      s += own ? own() : clamp((view.height * 0.62 - section.getBoundingClientRect().top) / (view.height * 0.5));
     }
     // The dots have a weight. They follow the page as if a spring pulled them,
     // and come to rest a moment after it. A long jump shows only its last scene.
     if (weight.at < 0 || still.matches) weight.at = s;
     else {
       if (Math.abs(s - weight.at) > 1) weight.at = s - Math.sign(s - weight.at);
-      const away = weight.at - s;
-      const pull = Math.exp(-SPRING * step);
-      const push = (weight.speed + SPRING * away) * step;
-      weight.at = s + (away + push) * pull;
-      weight.speed = (weight.speed - SPRING * push) * pull;
-      if (Math.abs(weight.at - s) < 0.0004) weight.at = s;
-      else awakeUntil = Math.max(awakeUntil, now + 300);
+      if (pull(weight, s, SPRING, step)) awakeUntil = Math.max(awakeUntil, now + 300);
     }
     s = clamp(weight.at, 0, scenes.length - 1);
     const index = Math.min(Math.floor(s), scenes.length - 1);
@@ -248,8 +264,9 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
 
     // The code view covers a part of the screen, so the shapes move over.
     const goAside = opened === null ? 0 : 1;
-    aside += (goAside - aside) * (still.matches ? 1 : 1 - Math.exp(-step * 5));
-    if (Math.abs(goAside - aside) < 0.001) aside = goAside;
+    if (still.matches) Object.assign(room, { at: goAside, speed: 0 });
+    else if (pull(room, goAside, ASIDE, step)) awakeUntil = Math.max(awakeUntil, now + 300);
+    const aside = room.at;
     if (aside) {
       const wide = view.width >= 768;
       [a, b].forEach((scene, i) => {
@@ -444,7 +461,11 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
       scenes.push(scene);
       scenes.sort((p, q) => p.order - q.order);
       wake();
-      return () => scenes.splice(scenes.indexOf(scene), 1);
+      return () => {
+        scenes.splice(scenes.indexOf(scene), 1);
+        // Without its shape the real thing has to be there.
+        scene.onThere?.(1);
+      };
     },
     /** The section that shows a kind of scene. */
     sectionOf: (kind) => scenes.find((scene) => scene.kind === kind && scene.order > 0)?.section ?? scenes[0]?.section,

@@ -31,6 +31,7 @@ let covered = Boolean(boot?.at);
 let menu = false;
 let held = null;
 let hiding = 0;
+let closing = null; // the veil on its way down
 
 /** What the stars took. Only a hint, so nothing is kept for the next visit. */
 const onPace = (ms) => {
@@ -42,6 +43,7 @@ const flyHere = async (waiting) => {
   const canvas = document.createElement('canvas');
   box.lastElementChild.replaceWith(canvas);
   const { createFlight } = await import('../immersive/passage/flight');
+  if (calm()) return;
   const flight = createFlight(canvas, performance.timeOrigin, onPace);
   send = (name, ...values) => flight?.[name](...values);
   waiting.forEach((message) => send(...message));
@@ -85,7 +87,7 @@ const connect = (worker, works) => {
 
 const start = () => {
   const canvas = box.lastElementChild;
-  if (!canvas.transferControlToOffscreen) return connect(null);
+  if (!globalThis.Worker || !canvas.transferControlToOffscreen) return connect(null);
   const worker = new Worker(new URL('../immersive/passage/flight.worker.js', import.meta.url), { type: 'module' });
   const drawing = canvas.transferControlToOffscreen();
   worker.postMessage(['start', drawing, performance.timeOrigin], [drawing]);
@@ -97,13 +99,16 @@ export const warmPassage = () => {
   if (box) return;
   box = document.getElementById('passage');
   veil = box.firstElementChild;
-  if (calm()) send = () => {};
+  if (calm() || still()) send = () => {};
   else if (boot?.worker) connect(boot.worker, boot.works);
   else start();
   // Too slow after all: from now on the veil is alone.
   onLevel(() => {
-    if (calm()) send = () => {};
+    if (!calm()) return;
+    send('settle', 1);
+    send = () => {};
   });
+  addEventListener('resize', () => box.style.visibility === 'visible' && send('size', boot.size(box)));
 };
 
 const veilTo = (opacity, duration, delay = 0) => {
@@ -129,7 +134,8 @@ const cover = (duration) => {
   box.style.visibility = 'visible';
   send('size', boot.size(box));
   send('gather', duration);
-  return veilTo(1, duration * 0.85).then(() => tell(true));
+  closing = veilTo(1, duration * 0.85).then(() => tell(true));
+  return closing;
 };
 
 const uncover = (duration, delay, whole) => {
@@ -149,6 +155,8 @@ export const holdUntil = (promise) => {
 
 /** The new page stands behind the galaxy. The home page begins with one of its own. */
 export const arrive = async (home) => {
+  // Who turns back halfway still gets the veil, so it has to be lifted.
+  await closing?.catch(() => {});
   if (!covered) return;
   warmPassage();
   const drawn = held;

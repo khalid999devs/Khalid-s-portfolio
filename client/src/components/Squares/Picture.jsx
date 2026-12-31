@@ -96,7 +96,13 @@ const Picture = ({ src, srcSet, sizes, wide, alt, eager = false, className = '',
     const begin = () => {
       if (!image || !near || stop) return;
       const { clientWidth: width, clientHeight: height } = frame.current;
-      stop = gather(canvas.current, image, { width, height, onDone: () => setLayers(showing(0)) });
+      const onDone = () => setLayers(showing(0));
+      try {
+        stop = gather(canvas.current, image, { width, height, onDone });
+      } catch {
+        // A phone can run out of canvases. Then the picture is simply there.
+        onDone();
+      }
     };
     const view = new IntersectionObserver((entries) => {
       near = entries[entries.length - 1].isIntersecting;

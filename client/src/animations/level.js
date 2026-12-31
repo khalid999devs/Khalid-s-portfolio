@@ -37,8 +37,9 @@ export function firstLevel(w) {
   var n = w.navigator;
   try {
     var kept = JSON.parse(w.localStorage.getItem('level'));
+    var age = kept && Date.now() - kept.at;
     // Three days, so a computer that was only busy gets another chance.
-    if (kept && kept.level >= 0 && kept.level <= 3 && Date.now() - kept.at < 2592e5) return kept;
+    if (kept && [0, 1, 2, 3].indexOf(kept.level) >= 0 && age >= 0 && age < 2592e5) return kept;
   } catch {
     // Storage can be closed. Then the guess has to do.
   }

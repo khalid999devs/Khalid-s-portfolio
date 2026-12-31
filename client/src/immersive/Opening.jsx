@@ -72,17 +72,16 @@ const Opening = () => {
             Ahammed
           </span>
         </h1>
-        <p
-          ref={role}
-          aria-label='Software engineer'
-          className='mt-[0.36em] ml-[-0.045em] whitespace-nowrap text-montreal-medium uppercase leading-none text-[calc(100cqi/11.87)] sm:text-[min(6.4vw,4.43svh)] lg:mt-5 lg:mr-[-0.046em] lg:ml-0 lg:text-right lg:text-[min(2.6vw,2.5rem)] side:text-[min(3.1vw,6.4svh)]'
-        >
-          {'<SOFTWARE ENGINEER/>'}
+        <p className='mt-[0.36em] ml-[-0.045em] whitespace-nowrap text-montreal-medium uppercase leading-none text-[calc(100cqi/11.87)] sm:text-[min(6.4vw,4.43svh)] lg:mt-5 lg:mr-[-0.046em] lg:ml-0 lg:text-right lg:text-[min(2.6vw,2.5rem)] side:text-[min(3.1vw,6.4svh)]'
+>
+          <span className='sr-only'>Software engineer</span>
+          <span ref={role} aria-hidden='true'>{'<SOFTWARE ENGINEER/>'}</span>
         </p>
       </div>
 
       <div className='relative story-calm sm:before:hidden mt-7 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 lg:mt-[5svh] side:mt-4 side:flex-col side:items-start side:gap-y-4'>
-        <p className='type-lead text-onPrimary-main pointer-all side:max-w-[50vw] side:text-[1.0625rem]'>
+        {/* Safari would move a word down to balance the lines broken above. */}
+        <p className='text-wrap type-lead text-onPrimary-main pointer-all side:max-w-[50vw] side:text-[1.0625rem]'>
           {LINES.map((line) => (
             <span key={line} className='sm:block side:inline'>
               {line}{' '}

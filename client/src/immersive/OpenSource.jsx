@@ -1,8 +1,7 @@
 import { useRef } from 'react';
-import { Link } from 'react-router-dom';
 import { KIND } from './engine/shaders';
 import { useScene } from './stageContext';
-import { OPEN_SOURCE, WORK } from './facts';
+import { OPEN_SOURCE } from './facts';
 import Title from './Title';
 
 const fit = (rect, view) => [
@@ -12,16 +11,16 @@ const fit = (rect, view) => [
   view.width > 900 ? 0.25 : 0.17,
 ];
 
-const Others = () => {
+const OpenSource = () => {
   const section = useRef(null);
   useScene(section, section, { order: 10, kind: KIND.sky, fit });
 
   return (
     <section ref={section} className='relative w-full story-frame story-air pointer-all'>
       <Title loud='I work on'>Open source</Title>
-      <ul className='story-calm mt-12 grid gap-x-[clamp(1rem,2.2vw,2rem)] gap-y-12 md:mt-16 md:grid-cols-3'>
+      <ul className='story-calm mt-12 grid gap-x-[clamp(1rem,2.2vw,2rem)] gap-y-12 md:mt-16 md:grid-cols-3 md:gap-y-0'>
         {OPEN_SOURCE.map((item) => (
-          <li key={item.name}>
+          <li key={item.name} className='md:row-span-2 md:grid md:grid-rows-subgrid'>
             <h3 className='type-item'>
               <a
                 href={item.href}
@@ -36,28 +35,8 @@ const Others = () => {
           </li>
         ))}
       </ul>
-
-      <h2 className='relative z-1 mt-32 type-part'>Where I&rsquo;ve worked and studied</h2>
-      <ul className='story-calm mt-8'>
-        {WORK.map((item) => (
-          <li
-            key={item.name}
-            className='story-row border-t border-white/20 py-5 last:border-b md:py-6'
-          >
-            <span className='type-item'>{item.name}</span>
-            <span className='type-body text-onPrimary-main'>{item.role}</span>
-            <span className='type-note text-secondary-light'>{item.time}</span>
-          </li>
-        ))}
-      </ul>
-      <Link
-        to='/about-me'
-        className='type-lead mt-8 inline-block story-link'
-      >
-        More about me
-      </Link>
     </section>
   );
 };
 
-export default Others;
+export default OpenSource;

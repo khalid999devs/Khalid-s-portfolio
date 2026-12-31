@@ -52,7 +52,7 @@ const Height = ({ metres, warm = false, children }) => (
   <>
     {children}
     <span
-      className={`text-rox-italic mt-1 block text-[clamp(4.5rem,24vw,8rem)] leading-[0.85] tracking-[-0.04em] ${warm ? 'text-[#f5c542]' : ''}`}
+      className={`text-rox-italic mt-1 block text-[clamp(4.5rem,24vw,8rem)] leading-[0.85] side:text-[6rem] tracking-[-0.04em] ${warm ? 'text-[#f5c542]' : ''}`}
     >
       {Math.round(metres * 100)}
     </span>
@@ -104,6 +104,12 @@ const Jump = () => {
       : { samples: [], flight: 0, until: -1 };
     if (chart.current) drawChart(chart.current, shot.current);
   }, [reading, done]);
+
+  useEffect(() => {
+    const watcher = new ResizeObserver(() => drawChart(chart.current, shot.current));
+    watcher.observe(chart.current);
+    return () => watcher.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!stage) return undefined;
@@ -226,6 +232,7 @@ const Jump = () => {
               aria-label='Hold, then let go to make the figure jump'
               className='story-button touch-pan-y select-none [-webkit-touch-callout:none] pointer-all'
               onPointerDown={(event) => {
+                if (event.button) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
                 press();
               }}
@@ -266,7 +273,7 @@ const Jump = () => {
                 reading.picture.jumps > 1 ? `${reading.picture.jumps} jumps` : cm(reading.picture.height)
               }, the shape of the jump says ${cm(reading.gravity.height)}.`}
           </p>
-          <h3 className='type-lead pb-4'>Two ways to work out your height</h3>
+          <h3 className='type-lead pb-4'>Two ways to measure how high you jumped</h3>
           <dl>
             <Row label='From the time in the air' value={off(reading?.picture)} />
             <Row label='From the shape of the jump' value={off(reading?.gravity)} warm />

@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
+import { useCopy } from '../../hooks/useCopy';
+import CopyIcon from '../Copy/CopyIcon';
+import { glide } from '../../utils/motion';
 import { EMAIL } from '../Contact/contact';
 import { SUBJECTS, textOf } from './answers';
 
@@ -15,17 +18,11 @@ const OPEN_MS = 460; // as long as .trouble takes to open
 /** Why it did not go, and another way for the same words. */
 const Unsent = ({ why, kind, draft }) => {
   const note = useRef(null);
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) return undefined;
-    const timer = setTimeout(() => setCopied(false), 2500);
-    return () => clearTimeout(timer);
-  }, [copied]);
+  const [said, copy] = useCopy('Copied');
 
   useEffect(() => {
     if (!why) return undefined;
-    const open = setTimeout(() => note.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), OPEN_MS);
+    const open = setTimeout(() => note.current.scrollIntoView({ block: 'nearest', behavior: glide() }), OPEN_MS);
     return () => clearTimeout(open);
   }, [why]);
 
@@ -49,11 +46,12 @@ const Unsent = ({ why, kind, draft }) => {
                 type='button'
                 data-line
                 className='story-button'
-                onClick={() => navigator.clipboard?.writeText(text).then(() => setCopied(true), () => {})}
+                onClick={() => copy(text)}
               >
+                <CopyIcon done={said === 'Copied'} />
                 <span className='grid text-left *:[grid-area:1/1]'>
                   <span aria-hidden='true' className='invisible'>Copy the words</span>
-                  <span aria-live='polite'>{copied ? 'Copied' : 'Copy the words'}</span>
+                  <span aria-live='polite'>{said || 'Copy the words'}</span>
                 </span>
               </button>
             </div>

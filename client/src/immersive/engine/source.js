@@ -69,7 +69,7 @@ export const sourceOf = (open) => {
 
 // A changed scene as a link: its name and the numbers that differ from the file.
 const MARK = '#code=';
-const LIMIT = 100000;
+export const LIMIT = 100000;
 
 export const toLink = (kind, numbers) => {
   const own = numbersOf(kind);

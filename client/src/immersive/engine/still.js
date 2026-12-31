@@ -17,16 +17,10 @@ const shadeAt = (x, y) => {
 // The portrait as a plain picture, for browsers without WebGL 2.
 export const drawStill = (canvas) => {
   let gone = false;
-  (async () => {
-    const files = await Promise.all(
-      PARTS.map(async (part) => {
-        const response = await fetch(`/dots/portrait-${part}.bin`);
-        if (!response.ok) throw new Error(`The portrait did not arrive: ${response.status}`);
-        return new Uint8Array(await response.arrayBuffer());
-      })
-    );
-    const context = canvas.getContext('2d');
-    if (!context || gone) return;
+  let files = [];
+  const draw = () => {
+    const context = files.length ? canvas.getContext('2d') : null;
+    if (!context) return;
     const { clientWidth: w, clientHeight: h } = canvas;
     const ratio = Math.min(2, devicePixelRatio || 1);
     canvas.width = w * ratio;
@@ -45,8 +39,24 @@ export const drawStill = (canvas) => {
         context.fillRect(w / 2 + (x - 0.5) * size - side / 2, h * 0.07 + y * size - side / 2, side, side);
       }
     });
-  })().catch((error) => console.error(error));
+  };
+
+  const load = async (part) => {
+    const response = await fetch(`/dots/portrait-${part}.bin`);
+    if (!response.ok) throw new Error(`The portrait did not arrive: ${response.status}`);
+    return new Uint8Array(await response.arrayBuffer());
+  };
+  // Each file is a whole picture and the next ones make it finer, so one is enough.
+  Promise.allSettled(PARTS.map(load)).then((answers) => {
+    if (gone) return;
+    files = answers.filter(({ value }) => value).map(({ value }) => value);
+    answers.forEach(({ reason }) => reason && console.error(reason));
+    draw();
+  });
+  const watcher = new ResizeObserver(draw);
+  watcher.observe(canvas);
   return () => {
     gone = true;
+    watcher.disconnect();
   };
 };

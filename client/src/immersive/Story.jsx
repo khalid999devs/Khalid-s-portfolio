@@ -14,7 +14,8 @@ import Agents from './Agents';
 import Computer from './Computer';
 import Memory from './Memory';
 import Products from './Products';
-import Others from './Others';
+import OpenSource from './OpenSource';
+import Worked from './Worked';
 import Ending from './Ending';
 import Code from './Code';
 
@@ -27,10 +28,11 @@ const Sections = memo(function Sections({ onCode }) {
       <Jump />
       <Pairs />
       <Products />
+      <Worked />
       <Agents />
       <Computer />
       <Memory />
-      <Others />
+      <OpenSource />
       <Ending />
     </>
   );
@@ -72,7 +74,10 @@ const Story = () => {
     const request = requestAnimationFrame(() => {
       document.documentElement.style.overflowAnchor = '';
     });
-    return () => cancelAnimationFrame(request);
+    return () => {
+      cancelAnimationFrame(request);
+      document.documentElement.style.overflowAnchor = '';
+    };
   }, [flat]);
 
   useEffect(() => {
@@ -81,7 +86,7 @@ const Story = () => {
     const fail = (error) => {
       if (error) console.error(error);
       reading.current = partInView(story.current);
-      document.documentElement.style.overflowAnchor = 'none';
+      if (reading.current) document.documentElement.style.overflowAnchor = 'none';
       setFailed(true);
     };
     const drawn = new Promise((onFirst) => {
@@ -107,19 +112,21 @@ const Story = () => {
 
   const ready = Boolean(stage && state?.dots);
   const showCode = useCallback(() => setCode(ready), [ready]);
+  // An engine that was given up has no code to close, so nothing may wait for that.
+  const reads = code && ready;
 
   return (
     <StageContext.Provider value={stage}>
       <div ref={story} className='story relative w-full overflow-x-clip' data-flat={flat || undefined}>
-        <div className={`story-canvas sticky top-0 h-lvh w-full overflow-hidden pointer-none ${code ? 'is-alone' : ''}`} aria-hidden='true'>
+        <div className={`story-canvas sticky top-0 h-lvh w-full overflow-hidden pointer-none ${reads ? 'is-alone' : ''}`} aria-hidden='true'>
           {/* A canvas that was drawn on by the engine can't be used for anything else. */}
           <canvas key={flat} ref={canvasRef} className='block h-full w-full pointer-none' />
         </div>
         <div className='story-night' aria-hidden='true' />
-        <div inert={code} className='relative -mt-[100lvh] max-lg:isolate'>
+        <div inert={reads} className='relative -mt-[100lvh] max-lg:isolate'>
           <Sections onCode={showCode} />
         </div>
-        <Code engine={state} open={code} setOpen={setCode} />
+        <Code engine={state} open={reads} setOpen={setCode} />
       </div>
     </StageContext.Provider>
   );

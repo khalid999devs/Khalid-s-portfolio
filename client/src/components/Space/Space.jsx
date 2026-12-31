@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import PropTypes from 'prop-types';
 import { useLocation } from 'react-router-dom';
 import { CALM } from '../../animations/level';
@@ -26,7 +26,11 @@ const fit = (_, view) => {
 
 /** The stars of the home page behind every other page. One canvas stays while the pages change. */
 const Space = ({ children }) => {
-  const own = OWN.includes(useLocation().pathname);
+  const next = OWN.includes(useLocation().pathname.replace(/(?<=.)\/+$/, ''));
+  const [own, setOwn] = useState(next);
+  // The stars stay with the old page until nothing of it can be seen.
+  const covered = useSyncExternalStore(onCovered, isCovered, () => false);
+  if (own !== next && (covered || matchMedia('(prefers-reduced-motion: reduce)').matches)) setOwn(next);
   const box = useRef(null);
   const canvas = useRef(null);
   const [stage, setStage] = useState(null);

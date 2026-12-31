@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
+import { CALM } from '../animations/level';
+import { useLevel } from '../hooks/useLevel';
+import { useWide } from '../hooks/useWide';
 import Still from './Still';
 import { KIND } from './engine/shaders';
 import { useGlide, useScene } from './stageContext';
@@ -16,20 +19,25 @@ const fit = (rect, view) => [
 const Step = ({ children, tall = false }) => {
   const text = useRef(null);
   const [away, setAway] = useState(false);
+  const wide = useWide(768);
+  const calm = useLevel() === CALM;
   useEffect(() => {
-    if (matchMedia('(min-width: 768px)').matches) return undefined;
+    if (wide || calm) return undefined;
     const watcher = new IntersectionObserver(
       ([entry]) => setAway(entry.isIntersecting),
       { rootMargin: '0px 0px -48% 0px' }
     );
     watcher.observe(text.current);
-    return () => watcher.disconnect();
-  }, []);
+    return () => {
+      watcher.disconnect();
+      setAway(false);
+    };
+  }, [wide, calm]);
   return (
-    <div className={`story-step flex items-end pb-[9svh] md:items-center md:pb-0 ${tall ? 'min-h-[72svh] md:min-h-[100svh]' : 'min-h-[64svh] md:min-h-[78svh]'}`}>
+    <div className={`story-step flex items-start pb-[10svh] md:items-center md:pb-0 ${tall ? 'min-h-[72svh] md:min-h-[100svh]' : 'min-h-[64svh] md:min-h-[78svh]'}`}>
       <div
         ref={text}
-        className={`type-lead story-calm max-w-[28rem] text-onPrimary-main transition-[opacity,translate] duration-500 focus-within:translate-none! focus-within:opacity-100! pointer-all ${
+        className={`type-lead story-calm max-md:sticky! max-md:top-[56svh] max-w-[28rem] text-onPrimary-main transition-[opacity,translate] duration-500 focus-within:translate-none! focus-within:opacity-100! pointer-all ${
           away ? '-translate-y-4 opacity-0' : ''
         }`}
       >
@@ -73,6 +81,7 @@ const Pull = ({ value, onChange }) => {
         value === SOURCE ? 'text-white' : 'text-[#f5c542]'
       }`}
       onPointerDown={(event) => {
+        if (event.button) return;
         event.currentTarget.setPointerCapture(event.pointerId);
         from.current = { x: event.clientX, value, moved: false };
       }}

@@ -28,7 +28,7 @@ const Ending = () => {
   return (
     <section
       ref={section}
-      className='relative flex min-h-[calc(100svh-15.5rem)] w-full flex-col story-frame pt-20 lg:min-h-[calc(100svh-10.25rem)] side:pt-16'
+      className='relative flex min-h-[calc(100svh-15.5rem)] w-full flex-col story-frame pt-20 lg:min-h-[calc(100svh-10.25rem)] lg:pt-[clamp(1rem,7svh-2rem,5rem)] side:pt-16'
     >
       <Still name='robot' className='mx-auto h-[38svh]' />
       <button
@@ -36,15 +36,16 @@ const Ending = () => {
         type='button'
         aria-label='Touch the robot'
         onClick={() => stage?.poke()}
-        className='needs-dots mx-auto block min-h-56 w-full max-w-2xl grow cursor-pointer pointer-all'
+        className='needs-dots mx-auto block min-h-56 w-full max-w-2xl grow lg:min-h-[min(14rem,20svh)] cursor-pointer pointer-all'
       />
-      <h2 className='relative z-1 mt-2 pb-[0.12em] text-center text-rox-italic text-[clamp(3.6rem,min(17vw,18svh),14rem)] leading-[0.9] tracking-[-0.03em] text-balance'>
+      <h2 className='relative z-1 mt-2 pb-[0.12em] text-center text-rox-italic text-[clamp(3.6rem,min(17vw,18svh),14rem)] lg:text-[clamp(3.6rem,min(17vw,18svh,26svh-5rem),14rem)] leading-[0.9] tracking-[-0.03em] text-balance'>
         {isUpwork ? 'Tell me about your project' : 'Come say hi'}
       </h2>
       <div className='story-calm mx-auto mt-3 flex w-full max-w-3xl flex-col items-center text-center pointer-all'>
-        <p className='type-lead max-w-[34rem] text-onPrimary-main'>
+        <p className='type-lead max-w-[34rem] text-onPrimary-main lg:max-w-[46rem]'>
           I can build the app, the website and the AI inside. I design the interface too, so you can
-          come to me with just an idea. {isUpwork ? 'Send me a message on Upwork.' : 'I’m also open to remote roles.'}
+          come to me with just an idea. {isUpwork ? 'Send me a message on Upwork.' : 'I’m also open to remote roles.'}{' '}
+          My day overlaps with US Eastern and UK hours.
         </p>
         {!isUpwork && (
           <>

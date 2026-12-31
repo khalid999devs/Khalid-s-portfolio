@@ -156,6 +156,8 @@ export const createDots = (canvas, onReady) => {
       gl.viewport(0, 0, w, h);
     },
 
+    lost: () => !live,
+
     /** False until the program is compiled, which the page doesn't wait for. */
     ready() {
       if (!live) return false;

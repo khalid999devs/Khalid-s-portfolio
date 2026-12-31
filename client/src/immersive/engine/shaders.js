@@ -4,8 +4,8 @@
 export const KIND = { sky: 0, cloud: 1, body: 2, pairs: 3, bits: 4, picture: 5, robot: 6, memory: 7, agents: 8, letter: 9 };
 
 // Dots beside the 40,000 of a shape: distant stars, then loose squares.
-export const STARS = 2200;
-export const EXTRA = 7000;
+const STARS = 2200;
+export const EXTRA = 5900;
 
 // Layers of the texture that holds three pictures, the robot and the sheet.
 export const ROBOT = 3;
@@ -62,7 +62,7 @@ uniform vec4 uTo;
 uniform vec2 uView;       // css px
 uniform float uRatio;     // device px per css px
 uniform float uTime;
-uniform float uGain;      // makes up for the dots a lower tier leaves out
+uniform float uGain;      // makes up for the dots whose file has not arrived
 uniform vec2 uTilt;       // radians
 uniform vec4 uPointer;    // x, y in css px, reach, strength
 uniform vec2 uJoint[33];
@@ -398,7 +398,7 @@ vec4 bits(int id) {
   int cols = int(uCells.x);
   vec2 at = vec2(float(cell % cols), float(cell / cols));
   vec2 inner = vec2(0.72, 0.80);
-  // As many squares as this device draws, set like pixels.
+  // Set like pixels.
   float many = float(uSide * uSide) / 66.0;
   float wide = floor(sqrt(many * inner.x / (inner.y * uCells.z)));
   float high = floor(many / wide);

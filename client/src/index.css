@@ -173,7 +173,7 @@
   /* The same margins and the same air for every section. */
   .story-frame {
     width: 100%;
-    max-width: 1440px;
+    max-width: calc(max(90rem, min(76vw, 105rem)) + 2 * clamp(1.25rem, 5vw, 5rem));
     margin-inline: auto;
     padding-inline: clamp(1.25rem, 5vw, 5rem);
   }
@@ -232,7 +232,13 @@
   .is-alone + .story-night {
     opacity: 1;
   }
+  /*
+    Always its own layer, and without the glow its words would inherit. Both
+    made the picture stop for a moment while the panel came in.
+  */
   .code-panel {
+    text-shadow: none;
+    will-change: transform, opacity;
     animation: panel-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
   .code-panel[data-leaves] {
@@ -259,7 +265,7 @@
   }
   .floats-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 5.5rem;
+    grid-template-columns: minmax(0, 1fr) min(5.5rem, 24vw);
     align-items: baseline;
     gap: 0.25rem 1.25rem;
     padding-block: 1.25rem;
@@ -348,6 +354,99 @@
   .story-link:hover {
     text-decoration-color: #fff;
   }
+  .copy-icon {
+    flex: none;
+    width: var(--size, 1.25em);
+    aspect-ratio: 1;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+  .copy-icon > * {
+    transition: translate 0.4s cubic-bezier(0.22, 1, 0.36, 1), fill 0.25s, stroke-dashoffset 0.3s 0.15s;
+  }
+  .copy-icon > rect + rect {
+    fill: #0b0b0c;
+  }
+  .copy-icon > path {
+    stroke: #0b0b0c;
+    stroke-width: 2;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  .copy-icon[data-done] > rect {
+    translate: -3px 3px;
+    fill: currentColor;
+  }
+  .copy-icon[data-done] > rect + rect {
+    translate: 3px -3px;
+  }
+  .copy-icon[data-done] > path {
+    stroke-dashoffset: 0;
+  }
+  /* Only the two squares, with room for a finger. What it does stands beside it when it is pointed at. */
+  .copy {
+    --size: 1.25rem;
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    color: #d5d5d5;
+    cursor: pointer;
+    transition: color 0.3s;
+  }
+  .copy[data-said] {
+    color: #fff;
+  }
+  .copy > span {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 0.25rem);
+    white-space: nowrap;
+    color: #fff;
+    opacity: 0;
+    translate: 0 -50%;
+    transition: opacity 0.25s;
+    pointer-events: none;
+  }
+  .copy.is-left > span {
+    right: calc(100% + 0.25rem);
+    left: auto;
+  }
+  @media (max-width: 47.99rem) {
+    .copy:not(.is-left) > span {
+      top: auto;
+      bottom: 100%;
+      left: 50%;
+      translate: -50% 0;
+    }
+  }
+  .copy[data-said] > span,
+  .copy:focus-visible > span {
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    .copy:hover {
+      color: #fff;
+    }
+    .copy:hover > span {
+      opacity: 1;
+    }
+    .copy:not([data-said]):hover rect {
+      translate: 1px -1px;
+    }
+    .copy:not([data-said]):hover rect + rect {
+      translate: -1px 1px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .copy-icon > * {
+      transition: none;
+    }
+  }
   /* A finger needs more room than the words take. */
   @media (pointer: coarse) {
     .story-link {
@@ -375,6 +474,9 @@
     transition:
       transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 0.3s;
+  }
+  .story-button:not([data-line]):hover {
+    box-shadow: 0 0 0 3px rgb(255 255 255 / 0.25);
   }
   /* The second of two. Dark inside, so no dot runs through its words. */
   .story-button[data-line] {
@@ -562,8 +664,10 @@
     box-sizing: border-box;
   }
 
-  html {
-    scroll-behavior: smooth;
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 
   body {
@@ -621,9 +725,6 @@
   .sec-x-padding {
     @apply px-1.25 sm:px-2.5 md:px-5 lg:px-7.5;
   }
-  .sec-project-x-padding {
-    @apply px-2 sm:px-6 md:px-14 lg:px-20;
-  }
   /*
     Eight utilities were removed here: .flex-center, .nav-height, .btn,
     .color-container, .size-btn-container, .size-btn, .common-padding and
@@ -647,57 +748,6 @@
     @apply pointer-events-auto;
   }
 }
-
-.text-flicker {
-  position: relative;
-  text-decoration: none;
-  cursor: pointer;
-  display: inline-block;
-  transition: color 0.3s !important;
-}
-.text-flicker::after {
-  content: '';
-  display: block;
-  width: 100%;
-  height: 0.4px;
-  background: white;
-  transform: scaleX(1);
-  opacity: 0;
-  position: absolute;
-  top: 90%;
-  transition: transform 0.15s ease-in-out !important;
-}
-
-.text-flicker.thick-underline::after {
-  height: 2px !important;
-}
-
-.text-flicker:hover::after {
-  opacity: 1;
-  transform: scaleX(1);
-}
-
-.text-flicker:hover {
-  animation: flicker 0.2s ease-in-out 2.5 !important;
-}
-
-@keyframes flicker {
-  0% {
-    opacity: 1;
-    transform: rotateX(0deg);
-  }
-  50% {
-    opacity: 0.5;
-    transform: rotateX(180deg);
-  }
-  100% {
-    opacity: 1;
-    transform: rotateX(360deg);
-  }
-}
-
-/* cursor animation */
-
 
 /*
   The pages behind the home page. Text stands on three lines only: the left
@@ -862,13 +912,19 @@
 
   /* Nine squares. Four step back and the rest is a cross. */
   .menu-sign {
+    --dot: 5px;
     display: grid;
-    grid-template-columns: repeat(3, 5px);
-    gap: 4px;
+    grid-template-columns: repeat(3, var(--dot));
+    gap: calc(var(--dot) * 0.8);
+  }
+  @supports (width: round(down, 1rem, 1px)) {
+    .menu-sign {
+      --dot: round(down, 0.3125rem, 1px);
+    }
   }
   .menu-sign > i {
-    width: 5px;
-    height: 5px;
+    width: var(--dot);
+    height: var(--dot);
     background: currentColor;
     transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -1017,12 +1073,12 @@
   }
   .waiting {
     display: grid;
-    grid-template-columns: repeat(3, 6px);
-    gap: 6px;
+    grid-template-columns: repeat(3, 0.375rem);
+    gap: 0.375rem;
   }
   .waiting > i {
-    width: 6px;
-    height: 6px;
+    width: 0.375rem;
+    height: 0.375rem;
     background: #fff;
     animation: waiting 1.4s ease-in-out var(--wait) infinite;
   }
@@ -1048,6 +1104,9 @@
     [class~='bg-current'] {
       background: CanvasText;
     }
+    .logo rect {
+      fill: CanvasText;
+    }
     .story-button,
     .story [role='switch'] {
       border: 1px solid;
@@ -1065,6 +1124,14 @@
   @media print {
     .bar {
       position: absolute !important;
+    }
+    /* White on paper is nothing. This grey shows with and without the dark ground. */
+    .logo rect {
+      fill: #777;
+    }
+    /* Printed, it is a black box behind every line. */
+    :is(.story, .page, .foot) {
+      text-shadow: none;
     }
     /* No squares build a picture that nobody has scrolled to. */
     .page img {

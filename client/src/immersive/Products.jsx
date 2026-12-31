@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
+import { FaGooglePlay } from 'react-icons/fa6';
 import { KIND } from './engine/shaders';
 import { useNear, useScene, useStage } from './stageContext';
 import { PRODUCTS } from './facts';
@@ -37,7 +38,7 @@ const Product = ({ product, layer }) => {
   });
 
   return (
-    <article ref={section} className='relative min-h-[150svh] w-full md:min-h-[175svh]'>
+    <article ref={section} className='relative min-h-[150svh] w-full md:min-h-[135svh]'>
       <div className='grid items-center gap-x-[clamp(1rem,2.2vw,2rem)] gap-y-8 story-frame sticky top-0 min-h-svh content-center py-16 *:min-w-0 lg:content-normal lg:grid-cols-12 side:grid-cols-12 side:py-8'>
         <div ref={anchor} data-still className='relative aspect-[4/3] w-full lg:col-span-7 side:col-span-6'>
           {/* The same way as the button beside it, so the keyboard stops there only once. */}
@@ -60,8 +61,10 @@ const Product = ({ product, layer }) => {
           <h3 className='text-rox-italic text-[min(17.2vw,clamp(3.4rem,2.4rem+3.4vw,6rem))] leading-[0.9] tracking-[-0.03em] lg:text-[min(40px+3.6vw,clamp(3.4rem,2.4rem+3.4vw,6rem))] side:text-[2.75rem]'>{product.name}</h3>
           <p className='type-item mt-5'>{product.line}</p>
           <p className='type-lead mt-4 text-onPrimary-main'>{product.detail}</p>
+          <p className='type-note mt-4 text-secondary-light side:hidden'>{product.tools}</p>
           <div className='mt-8 story-pair'>
             <a href={product.href} target='_blank' rel='noopener noreferrer' className='story-button'>
+              {product.href.includes('play.google.com') && <FaGooglePlay aria-hidden='true' className='size-[1.1em]' />}
               {product.open}
             </a>
             <Link to={link(product.id)} aria-label={`${product.how} it, ${product.name}`} className='story-button' data-line>
@@ -84,6 +87,7 @@ const Products = () => (
       <Product key={product.id} product={product} layer={layer} />
     ))}
     <div className='relative story-frame py-24 pointer-all'>
+      <h3 className='type-part mb-8'>More I&rsquo;ve built</h3>
       <More />
       <Link
         to='/projects'

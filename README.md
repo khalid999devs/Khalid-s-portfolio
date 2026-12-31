@@ -112,6 +112,12 @@ Behind a login at `/admin-login`. Every route under `/admin` is gated.
   script loads to the API. A repeat is counted against the first report, at
   most 100 distinct errors are kept, and neither an address nor a cookie is
   recorded. They live in memory and one private file, not in the database.
+- **Links that show the right preview.** Chats and most crawlers run no
+  JavaScript, so every public address is a file with its own title, sentence,
+  picture and structured data. The build writes them and draws a 1200 by 630
+  picture for each. For what changes after the build, the API writes the page
+  into the `live/` folder of the website, answers 404 for what is gone, and
+  renews the sitemap. The panel draws the picture in the browser and sends it.
 - **Scheduled dependency audit.** `npm audit` runs in the background every three
   days and the result is cached, so the panel reads a stored value.
 
@@ -296,7 +302,7 @@ stateDiagram-v2
 
 ## The home page
 
-No 3D library. One vertex shader, one draw call, 43,000 dots.
+No 3D library. One vertex shader, one draw call, up to 45,900 dots.
 
 - **One buffer of dots, many shapes.** A dot has no position of its own. The
   shader works it out from its number, so a shape is a function and the way from
@@ -485,6 +491,8 @@ describes a specific host. The general points:
 - `sequelize.sync()` does not run at boot. Run `npm run migrate`.
 - Point `UPLOADS_DIR` at a mounted volume, or the next deploy removes every
   uploaded file.
+- The API writes pages into the website's folder. `SITE_DIR` says where it is
+  when it is not beside the API as `khalidahammed.com`.
 - `TRUST_PROXY_HOPS` has to match the number of proxies in front of the app.
 - Check where the host installs packages. cPanel runs npm in a folder of its
   own with its own lockfile, so its install button ignored the committed one.

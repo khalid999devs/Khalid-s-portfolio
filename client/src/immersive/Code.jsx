@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { fromLink, numbersOf, piecesOf, toLink } from './engine/source';
+import { isUpwork } from '../config';
+import { fromLink, LIMIT, numbersOf, piecesOf, toLink } from './engine/source';
 import { KIND } from './engine/shaders';
 import { useStage } from './stageContext';
 import { codeBefore } from './spoken';
@@ -31,11 +32,14 @@ const Live = ({ value, first, digits, name, onNear, onChange }) => {
       role='slider'
       tabIndex={0}
       aria-label={name}
+      aria-valuemin={-LIMIT}
+      aria-valuemax={LIMIT}
       aria-valuenow={value.toFixed(3)}
       className={`-mx-0.5 cursor-ew-resize touch-none select-none rounded-xs px-0.5 underline decoration-white/35 decoration-dotted underline-offset-4 hover:bg-white/15 ${value === first ? 'text-white' : 'text-[#f5c542]'}`}
       onPointerEnter={onNear}
       onFocus={onNear}
       onPointerDown={(event) => {
+        if (event.button) return;
         event.currentTarget.setPointerCapture(event.pointerId);
         from.current = { x: event.clientX, value: now.current, moved: false };
       }}
@@ -129,8 +133,7 @@ const Panel = ({ kind, engine, leaves, onClose, onGone }) => {
   }, [kind]);
 
   const share = async () => {
-    const { origin, pathname } = window.location;
-    const url = `${origin}${pathname}${toLink(kind, stage.code.read(kind))}`;
+    const url = `${window.location.origin}${isUpwork ? '/' : '/coding-lab/code'}${toLink(kind, stage.code.read(kind))}`;
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ url });
       else {

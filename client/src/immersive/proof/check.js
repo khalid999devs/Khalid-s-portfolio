@@ -3,7 +3,7 @@
 const MONTHS =
   'January February March April May June July August September October November December'.split(' ');
 
-export const inThousands = (million) => Math.round(million * 1000);
+const inThousands = (million) => Math.round(million * 1000);
 
 /**
  * Compares a sentence with its source. `million` is written with `decimals`

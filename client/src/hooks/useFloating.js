@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createFloating } from '../animations/floating';
 
 const GAP = 88; // between the mouse and the picture
+const EDGE = 12; // between the row and the picture
+const BAR = 84; // the height of the header
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -16,15 +18,21 @@ export const useFloating = () => {
   const motion = useRef(null);
   const side = useRef('right');
   const mouse = useRef(null);
+  const row = useRef(null);
   const [at, setAt] = useState(null);
   const [on, setOn] = useState(false);
 
-  /** Puts the picture beside a point on the screen, inside the list. */
-  const place = useCallback((x, y, follows) => {
+  /** Puts the picture beside `x` on the screen, inside the list, and above or below the row, so its words stay free. */
+  const place = useCallback((x, follows) => {
     if (!picture.current) return;
     motion.current ??= createFloating(picture.current);
     const outer = box.current.getBoundingClientRect();
     const wide = picture.current.offsetWidth;
+    const half = picture.current.offsetHeight / 2;
+    const line = row.current.getBoundingClientRect();
+    const above = line.top - BAR;
+    const below = innerHeight - line.bottom;
+    const over = above > 2 * half + EDGE || above > below;
     const right = x - outer.left + GAP;
     const left = right - 2 * GAP - wide;
     // It changes sides only when there is no room left on its own.
@@ -33,23 +41,23 @@ export const useFloating = () => {
     }
     motion.current[follows && !still() ? 'to' : 'jump'](
       clamp(side.current === 'right' ? right : left, 0, outer.width - wide),
-      clamp(y - outer.top, 0, outer.height)
+      (over ? line.top - EDGE - half : line.bottom + EDGE + half) - outer.top
     );
   }, []);
 
   // The list moves under a mouse that rests. The picture stays with the mouse.
   useEffect(() => {
     if (!on) return undefined;
-    const onScroll = () => mouse.current && place(...mouse.current, true);
+    const onScroll = () => mouse.current !== null && place(mouse.current, true);
     addEventListener('scroll', onScroll, { passive: true });
     return () => removeEventListener('scroll', onScroll);
   }, [on, place]);
   useEffect(() => () => motion.current?.stop(), []);
 
   const onPointerMove = (event) => {
-    if (event.pointerType !== 'mouse') return;
-    mouse.current = [event.clientX, event.clientY];
-    place(...mouse.current, on);
+    if (event.pointerType !== 'mouse' || !row.current) return;
+    mouse.current = event.clientX;
+    place(mouse.current, on);
   };
   const hide = () => setOn(false);
 
@@ -57,6 +65,7 @@ export const useFloating = () => {
   const rowProps = (key, onPoint) => ({
     onPointerEnter: (event) => {
       if (event.pointerType !== 'mouse') return;
+      row.current = event.currentTarget;
       onPointerMove(event);
       setAt(key);
       setOn(true);
@@ -64,10 +73,10 @@ export const useFloating = () => {
     },
     onFocus: (event) => {
       if (!event.currentTarget.matches(':focus-visible')) return;
-      const line = event.currentTarget.getBoundingClientRect();
+      row.current = event.currentTarget;
       mouse.current = null;
       side.current = 'right';
-      place(line.right - GAP - (picture.current?.offsetWidth || 0), line.top + line.height / 2, false);
+      place(row.current.getBoundingClientRect().right - GAP - (picture.current?.offsetWidth || 0), false);
       setAt(key);
       setOn(true);
     },
