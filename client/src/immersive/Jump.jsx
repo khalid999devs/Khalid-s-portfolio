@@ -106,8 +106,9 @@ const Jump = () => {
   }, [reading, done]);
 
   useEffect(() => {
-    const watcher = new ResizeObserver(() => drawChart(chart.current, shot.current));
-    watcher.observe(chart.current);
+    const canvas = chart.current;
+    const watcher = new ResizeObserver(() => drawChart(canvas, shot.current));
+    watcher.observe(canvas);
     return () => watcher.disconnect();
   }, []);
 
