@@ -9,7 +9,7 @@
 
   w.__build = '__BUILD__';
 
-  // The intro loader belongs to the public pages only.
+  // The loader belongs to the public pages only.
   if (!new RegExp('__PUBLIC_PATHS__', 'i').test(location.pathname)) {
     d.documentElement.setAttribute('data-boot-off', '');
   }

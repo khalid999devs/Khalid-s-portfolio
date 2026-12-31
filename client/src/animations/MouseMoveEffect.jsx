@@ -1,115 +1,62 @@
 import { useEffect, useRef } from 'react';
-import useWindowSize from '../hooks/useWindowSize';
+import { levelNow, LIGHT } from './level';
 
+const CELL = 50;
+const POOL = 64;
+const LIT_MS = 1100;
+const LIT = [
+  { opacity: 0 },
+  { opacity: 1, offset: 0.27 },
+  { opacity: 1, offset: 0.63 },
+  { opacity: 0 },
+];
+const TAKEN = 'a, button, input, label, img, p, h1, h2, h3, li, [role=slider], [role=dialog]';
+
+/** Squares of an invisible grid light up behind the mouse and fade again. */
 const MouseMoveEffect = () => {
-  const blocksContainerRef = useRef(null);
-  const isSizeChanged = useWindowSize();
+  const box = useRef(null);
 
   useEffect(() => {
-    const blocksContainer = blocksContainerRef.current;
-    if (!blocksContainer) return;
+    if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const cells = [...box.current.children];
+    const lit = cells.map(() => ({ place: '', until: 0 }));
+    let next = 0;
+    let last = '';
 
-    const blockSize = 50;
-    const screenWidth = window.innerWidth;
-    const screenHeight = window.innerHeight;
-    const numCols = Math.ceil(screenWidth / blockSize);
-    const numRows = Math.ceil(screenHeight / blockSize);
-    const numBlocks = numCols * numRows;
-
-    const blockElements = [];
-
-    function shuffleArray(array) {
-      for (let i = array.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [array[i], array[j]] = [array[j], array[i]];
-      }
-      return array;
-    }
-
-    function highlightRandomNeighbors(event) {
-      const index = parseInt(event.target.dataset.index);
-      const neighbors = [
-        index - 1,
-        index + 1,
-        index - numCols,
-        index + numCols,
-        index - numCols - 1,
-        index - numCols + 1,
-        index + numCols - 1,
-        index + numCols + 1,
-      ].filter(
-        (i) =>
-          i >= 0 &&
-          i < numBlocks &&
-          Math.abs((i % numCols) - (index % numCols)) <= 1
-      );
-      event.target.classList.add('highlight');
-      setTimeout(() => {
-        event.target.classList.remove('highlight');
-      }, 500);
-
-      shuffleArray(neighbors)
-        .slice(0, 1)
-        .forEach((nIndex) => {
-          const neighbor = blocksContainer.children[nIndex];
-          if (neighbor) {
-            neighbor.classList.add('highlight');
-            setTimeout(() => {
-              neighbor.classList.remove('highlight');
-            }, 500);
-          }
-        });
-    }
-
-    function createBlocks() {
-      // Appended one at a time, deliberately. Batching these into a
-      // DocumentFragment is the obvious micro-optimisation and it was tried,
-      // but it changes when layout is flushed and that shifted a single
-      // antialiased pixel on /about-me -- 6/255 at a glyph edge, reproducible
-      // in both builds. Not worth a rendering change; the listener count below
-      // is where the actual cost was.
-      for (let i = 0; i < numBlocks; i++) {
-        const block = document.createElement('div');
-        block.classList.add('block');
-        block.dataset.index = i;
-        blocksContainer.appendChild(block);
-        blockElements.push(block);
-      }
-    }
-
-    createBlocks();
-
-    /**
-     * One delegated listener on the container rather than one per block.
-     *
-     * This grid is `ceil(w/50) * ceil(h/50)` divs -- 858 at 1080p, over 3,300
-     * on a 4K display -- and each previously carried its own `mousemove`
-     * listener, all rebuilt on every resize.
-     *
-     * The handler already resolved its target through
-     * `event.target.dataset.index`, so delegation needs no change to the logic:
-     * identical DOM, identical classes, identical highlight behaviour.
-     */
-    function onContainerMouseMove(event) {
-      if (event.target === blocksContainer) return;
-      highlightRandomNeighbors(event);
-    }
-
-    blocksContainer.addEventListener('mousemove', onContainerMouseMove);
-
-    return () => {
-      blocksContainer.removeEventListener('mousemove', onContainerMouseMove);
-      blocksContainer.innerHTML = '';
+    // A square that is still lit is left alone, or it would go out in one frame.
+    const light = (x, y, spare = 0) => {
+      const now = performance.now();
+      const place = `${x} ${y}`;
+      if (lit[(next + spare) % POOL].until > now) return;
+      if (lit.some((one) => one.place === place && one.until > now)) return;
+      lit[next] = { place, until: now + LIT_MS };
+      const cell = cells[next];
+      next = (next + 1) % POOL;
+      cell.style.translate = `${x * CELL}px ${y * CELL}px`;
+      cell.animate(LIT, { duration: LIT_MS, easing: 'ease' });
     };
-  }, [isSizeChanged]);
+    const onMove = (event) => {
+      if (event.pointerType !== 'mouse' || still.matches || levelNow() <= LIGHT || event.target.closest?.(TAKEN)) return;
+      const x = Math.floor(event.clientX / CELL);
+      const y = Math.floor(event.clientY / CELL);
+      if (last === `${x} ${y}`) return;
+      last = `${x} ${y}`;
+      light(x, y);
+      // One of the eight around it goes along.
+      const way = Math.floor(Math.random() * 8);
+      const [dx, dy] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]][way];
+      light(x + dx, y + dy, 24);
+    };
+    addEventListener('pointermove', onMove, { passive: true });
+    return () => removeEventListener('pointermove', onMove);
+  }, []);
 
   return (
-    <div className='blocks-container fixed top-0 left-0 w-screen h-screen overflow-hidden'>
-      <div
-        ref={blocksContainerRef}
-        id='blocks'
-        className='bg-body-main w-[105vw] h-screen flex flex-wrap justify-start content-start overflow-hidden z-50 fixed'
-      ></div>
+    <div ref={box} aria-hidden='true' className='pointer-events-none fixed inset-0 -z-1 overflow-hidden'>
+      {Array.from({ length: POOL }, (_, i) => (
+        <div key={i} className='absolute top-0 left-0 size-[50px] border border-white/30 opacity-0' />
+      ))}
     </div>
   );
 };

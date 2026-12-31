@@ -1,82 +1,39 @@
-import { useEffect, useState } from 'react';
-import { takeAbout } from '../api/public';
+import { useEffect, useMemo, useState } from 'react';
+import { knownAbout } from '../api/known';
+import { fetchAbout } from '../api/public';
+import { newer } from '../api/shape';
 import {
   achievements as fallbackAchievements,
   education as fallbackEducation,
   experience as fallbackExperience,
 } from '../Constants';
+import { aboutLists } from '../utils/aboutEntries';
+
+const WRITTEN = {
+  experience: fallbackExperience,
+  achievements: fallbackAchievements,
+  education: fallbackEducation,
+};
 
 /**
- * Employment, education and achievements, from the API.
- *
- * These used to be hardcoded arrays in `Constants`, so adding a job meant
- * editing source and redeploying. They are rows now, editable from the admin
- * panel.
- *
- * The API returns a neutral shape (`title`, `subtitle`, `period`, `link`) and
- * this maps it back to the field names the About page already renders, rather
- * than rewriting the page. The markup is untouched, only where the data comes
- * from changed.
- *
- * The Constants arrays stay as the fallback. If the API is unreachable the
- * About page still renders the same content it always did instead of showing
- * three empty sections, which is the failure mode that would actually be
- * noticed by a visitor.
+ * Employment, education and achievements: what the build read, then the API's
+ * answer when it differs. An API that stays silent changes nothing.
  */
 export const useAboutEntries = () => {
-  const [entries, setEntries] = useState({
-    experience: fallbackExperience,
-    achievements: fallbackAchievements,
-    education: fallbackEducation,
-  });
+  const [{ about, answered }, setKnown] = useState({ about: knownAbout, answered: false });
 
   useEffect(() => {
     let cancelled = false;
-
-    takeAbout()
+    fetchAbout()
       .then((res) => {
-        if (cancelled || !res?.succeed) return;
-        const { experience = [], education = [], achievement = [] } = res.result ?? {};
-
-        // An empty table would blank the page. Falling back per section means a
-        // half-populated database still shows whatever it does have.
-        setEntries({
-          experience: experience.length
-            ? experience.map((item) => ({
-                company: item.title,
-                designation: item.subtitle,
-                date: item.period,
-                link: item.link,
-              }))
-            : fallbackExperience,
-
-          achievements: achievement.length
-            ? achievement.map((item) => ({
-                title: item.title,
-                from: item.subtitle,
-                date: item.period,
-                link: item.link,
-              }))
-            : fallbackAchievements,
-
-          education: education.length
-            ? education.map((item) => ({
-                degree: item.title,
-                institute: item.subtitle,
-                date: item.period,
-              }))
-            : fallbackEducation,
-        });
+        if (cancelled || !res?.succeed || !res.result) return;
+        setKnown((was) => ({ about: newer(was.about, res.result), answered: true }));
       })
-      .catch(() => {
-        // Keep the fallback. The About page is not the place to surface an API
-        // outage to a visitor.
-      });
-
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, []);
 
-  return entries;
+  return useMemo(() => aboutLists(about, answered, WRITTEN), [about, answered]);
 };

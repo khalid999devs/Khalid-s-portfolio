@@ -1,0 +1,73 @@
+import { useEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
+import { useLocation } from 'react-router-dom';
+import { isCovered, onCovered } from '../../animations/passage';
+import { StageContext } from '../../immersive/stageContext';
+
+// These two bring their own.
+const OWN = ['/', '/contact'];
+const SKY = 0; // KIND.sky, without the shaders in the first file
+const clamp = (x) => Math.min(1, Math.max(0, x));
+
+// The galaxy stands behind the title and steps back while somebody reads.
+const fit = (_, view) => {
+  const gone = clamp(scrollY / (view.height * 0.9));
+  const left = document.documentElement.scrollHeight - scrollY - view.height;
+  const wide = view.width > 900;
+  return [
+    view.width * (wide ? 0.78 + 0.06 * gone : 0.72),
+    view.height * (wide ? 0.4 : 0.26) - view.height * 0.3 * gone,
+    Math.max(view.width, view.height * 0.8) * (0.5 + 0.12 * gone),
+    Math.max((1 - gone) ** 2 * (wide ? 0.55 : 0.4), 0.22 * clamp(1 - left / (view.height * 0.8))),
+  ];
+};
+
+/** The stars of the home page behind every other page. One canvas stays while the pages change. */
+const Space = ({ children }) => {
+  const own = OWN.includes(useLocation().pathname);
+  const box = useRef(null);
+  const canvas = useRef(null);
+  const [stage, setStage] = useState(null);
+
+  useEffect(() => {
+    if (own) return undefined;
+    let running = null;
+    let gone = false;
+    let forget = () => {};
+    const begin = async () => {
+      const { createStage } = await import('../../immersive/engine/stage');
+      if (gone) return;
+      running = createStage(canvas.current, { opens: false, onFail: (error) => console.error(error) });
+      if (!running) return;
+      running.add({ order: 0, kind: SKY, fit, section: box.current, anchor: box.current });
+      forget = onCovered((covered) => running.rest(covered));
+      setStage(running);
+    };
+    // The page comes first, unless the galaxy hides it anyway.
+    const wait = window.requestIdleCallback ?? ((run) => setTimeout(run, 200));
+    const forgo = window.cancelIdleCallback ?? clearTimeout;
+    const idle = isCovered() ? begin() && 0 : wait(begin, { timeout: 1500 });
+    return () => {
+      gone = true;
+      if (idle) forgo(idle);
+      forget();
+      setStage(null);
+      running?.destroy();
+    };
+  }, [own]);
+
+  return (
+    <StageContext.Provider value={stage}>
+      {!own && (
+        <div ref={box} aria-hidden='true' className='space fixed inset-x-0 top-0 -z-1 h-lvh pointer-none'>
+          <canvas ref={canvas} className={`block h-full w-full transition-opacity duration-1000 ${stage ? '' : 'opacity-0'}`} />
+        </div>
+      )}
+      {children}
+    </StageContext.Provider>
+  );
+};
+
+Space.propTypes = { children: PropTypes.node };
+
+export default Space;
