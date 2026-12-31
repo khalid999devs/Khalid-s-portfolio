@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
+import Still from './Still';
 import { KIND } from './engine/shaders';
 import { useGlide, useScene } from './stageContext';
 import Title from './Title';
@@ -124,6 +125,7 @@ const Pairs = () => {
     <section ref={section} className='relative w-full story-frame'>
       <div ref={network} className='absolute top-[162svh] bottom-0 w-px md:top-[180svh] pointer-none' />
       <div className='md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-10'>
+        <Still name='pairs' className='md:sticky md:top-[12svh] md:order-2 md:h-[70svh]' />
         <div className='needs-dots sticky top-[8svh] h-[46svh] md:order-2 md:top-[8svh] md:h-[84svh]'>
           <div ref={anchor} aria-hidden='true' className='h-full w-full [container-type:size]'>
             <p

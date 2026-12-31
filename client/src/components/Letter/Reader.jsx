@@ -73,7 +73,7 @@ const Reader = ({ ref, anchor, onAwake }) => {
           opens: false,
           onFirst: done,
           onFail(error) {
-            console.error(error);
+            if (error) console.error(error);
             stop();
             flat();
             done();

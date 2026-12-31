@@ -296,7 +296,7 @@ stateDiagram-v2
 
 ## The home page
 
-No 3D library. One vertex shader, one draw call, 43,000 squares at most.
+No 3D library. One vertex shader, one draw call, 43,000 dots.
 
 - **One buffer of dots, many shapes.** A dot has no position of its own. The
   shader works it out from its number, so a shape is a function and the way from
@@ -304,10 +304,15 @@ No 3D library. One vertex shader, one draw call, 43,000 squares at most.
   number.
 - **The portrait and the robot are files.** 4 to 8 bytes a dot, cut into three
   files. The first one holds the whole picture and the next two make it finer,
-  so nobody waits for the last one and a weak phone never asks for it.
-- **It fits the device.** 10,000, 20,000 or 40,000 dots by screen, memory and
-  connection. If frames get slow it draws fewer, and it stops when the page is
-  out of sight.
+  so nobody waits for the last one.
+- **It fits the device.** The whole site has one level, from full to calm. It
+  begins as a guess from the processor, memory, screen and graphics chip, and
+  the engine corrects it in both directions by what its frames really cost. A
+  lower level draws fewer pixels, gives the scrolling back to the browser and
+  lets pictures fade in. A calm device gets no engine and no galaxy, only still
+  pictures of the scenes, and everything that can be pressed still works. The
+  next visit starts at the level the last one ended with. See
+  `client/src/animations/level.js`.
 - **Something is always there.** The galaxy is pure mathematics, so it can be
   drawn before any file has arrived. If a file never arrives the galaxy stays.
   Without WebGL2 there is a still picture and every word.

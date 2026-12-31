@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
 import { FaAppStoreIos } from 'react-icons/fa6';
+import Still from './Still';
 import { KIND } from './engine/shaders';
 import { useScene, useStage } from './stageContext';
 import Title from './Title';
@@ -206,6 +207,7 @@ const Jump = () => {
           </div>
         </div>
 
+        <Still name='jump' className='max-md:h-[33svh] md:order-2 md:row-span-2 md:h-[64svh]' />
         <div className='needs-dots w-full select-none md:sticky md:top-[9svh] md:order-2 md:row-span-2'>
           <div ref={anchor} className='relative h-[33svh] min-h-60 w-full md:h-[74svh] side:min-h-0 side:h-[64svh]'>
             <div className='absolute inset-x-0 bottom-[4%] h-px bg-white/25' />

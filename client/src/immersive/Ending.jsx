@@ -4,6 +4,7 @@ import { isUpwork } from '../config';
 import { useAppContext } from '../hooks/useAppContext';
 import { resumeUrl } from '../assets';
 import Address from '../components/Contact/Address';
+import Still from './Still';
 import { KIND } from './engine/shaders';
 import { useNear, useScene, useStage } from './stageContext';
 
@@ -29,6 +30,7 @@ const Ending = () => {
       ref={section}
       className='relative flex min-h-[calc(100svh-15.5rem)] w-full flex-col story-frame pt-20 lg:min-h-[calc(100svh-10.25rem)] side:pt-16'
     >
+      <Still name='robot' className='mx-auto h-[38svh]' />
       <button
         ref={anchor}
         type='button'

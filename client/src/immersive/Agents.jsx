@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Still from './Still';
 import { KIND } from './engine/shaders';
 import { useScene, useStage } from './stageContext';
 import { arrive } from './agents/model';
@@ -33,6 +34,9 @@ const useCount = (goal) => {
   }, [goal]);
   return shown;
 };
+
+// How often one agent is right, in percent.
+const [LEAST, MOST] = [80, 99];
 
 const Agents = () => {
   const stage = useStage();
@@ -77,40 +81,46 @@ const Agents = () => {
         </p>
       </div>
 
+      <Still name='agents' className='my-8' />
       <div
         ref={anchor}
         aria-hidden='true'
         className='needs-dots my-10 h-[58svh] w-full md:my-6 md:h-[clamp(15rem,36svh,24rem)] side:my-6 side:h-[52svh]'
       />
 
-      <div className='flex flex-wrap items-end justify-between gap-x-16 gap-y-8 pointer-all'>
+      <div className='flex flex-wrap items-end justify-between gap-x-16 gap-y-10 pointer-all'>
         <div>
           <p aria-hidden='true'>
             <span className='type-huge block tabular-nums max-md:text-[clamp(min(5.5rem,27vw),30vw,9rem)]'>{shown}%</span>
             <span className='type-lead mt-3 block text-onPrimary-dark'>of the runs come out right</span>
           </p>
           <p aria-live='polite' className='sr-only'>{share}% of the runs come out right</p>
+          <p className='type-note mt-1 text-secondary-light'>Every dot is one run.</p>
         </div>
-        <div className='story-calm flex min-w-0 flex-col items-start gap-6 md:items-end'>
-          <button type='button' onClick={() => setCheck(!check)} className='story-button'>
-            {check ? 'Take the check away' : 'Check every step'}
-          </button>
-          <label className='type-note flex max-w-full flex-wrap items-center gap-4 text-onPrimary-dark'>
-            <span className='flex-[1_1_2.5rem]'>One agent</span>
+        <div className='story-calm story-aside'>
+          <label className='block'>
+            <span className='flex items-baseline justify-between gap-4'>
+              <span className='type-body text-onPrimary-dark'>Each agent gets it right</span>
+              <span className='type-lead text-white tabular-nums'>{right}%</span>
+            </span>
             <input
               type='range'
-              min='80'
-              max='99'
+              min={LEAST}
+              max={MOST}
               value={right}
               onChange={(event) => setRight(Number(event.target.value))}
-              className='w-40 max-w-full accent-white'
+              style={{ '--at': (right - LEAST) / (MOST - LEAST) }}
+              className='mt-2 w-full'
             />
-            <span className='w-10 text-white tabular-nums'>{right}%</span>
           </label>
-          <p className='type-note max-w-xs text-secondary-light md:text-right'>
-            Every dot is one run. The check catches each mistake and lets
-            that agent try once more.
-          </p>
+          <div className='mt-5 flex flex-wrap items-center gap-x-5 gap-y-4'>
+            <button type='button' onClick={() => setCheck(!check)} className='story-button'>
+              {check ? 'Take the check away' : 'Check every step'}
+            </button>
+            <p className='type-note flex-[1_1_10rem] text-secondary-light text-pretty'>
+              It catches each mistake and lets that agent try once more.
+            </p>
+          </div>
         </div>
       </div>
     </section>

@@ -1,3 +1,4 @@
+import { contextOf, isWeak } from './chip';
 import { EXTRA, FRAGMENT, LAYERS, VERTEX } from './shaders';
 
 // The texture is 200 dots wide, so the coarse file is its first 50 rows.
@@ -11,14 +12,6 @@ const UNIFORMS = [
   'uLayer', 'uPairs', 'uOdd', 'uMemory', 'uPoke', 'uAgents', 'uEdit', 'uNod',
 ];
 
-// Chips from before 2017 or so. They manage, but not with everything.
-const WEAK = /Adreno \(TM\) ([34]\d\d|50\d|51\d)|Mali-(4|T)\d|PowerVR (SGX|Rogue G6|Rogue GE8)|HD Graphics( [2-5]\d{3})?(?! ?\d)|VideoCore|GMA /i;
-const chipOf = (gl) => {
-  const name = String(gl.getParameter(gl.RENDERER));
-  const more = name === 'WebKit WebGL' && gl.getExtension('WEBGL_debug_renderer_info');
-  return more ? String(gl.getParameter(more.UNMASKED_RENDERER_WEBGL)) : name;
-};
-
 const compile = (gl, type, source) => {
   const shader = gl.createShader(type);
   gl.shaderSource(shader, source);
@@ -26,21 +19,11 @@ const compile = (gl, type, source) => {
   return shader;
 };
 
-/**
- * The renderer: one program, one texture, one draw call. Null without WebGL 2,
- * and where the processor would have to draw: every new scene would hold the
- * whole browser up for a second.
- */
+/** The renderer: one program, one texture, one draw call. Null where there is no context, see chip.js. */
 export const createDots = (canvas, onReady) => {
-  const gl = canvas.getContext('webgl2', {
-    alpha: true,
-    antialias: false,
-    depth: false,
-    stencil: false,
-    powerPreference: 'high-performance',
-    failIfMajorPerformanceCaveat: true,
-  });
-  if (!gl) return null;
+  const context = contextOf(canvas, { powerPreference: 'high-performance' });
+  if (!context) return null;
+  const { gl, chip } = context;
 
   // Each is { made, at }. `own` draws one scene from the numbers of the code view.
   let main = null;
@@ -146,7 +129,7 @@ export const createDots = (canvas, onReady) => {
   canvas.addEventListener('webglcontextrestored', build);
 
   return {
-    weak: WEAK.test(chipOf(gl)),
+    weak: isWeak(chip),
 
     add(bytes, first) {
       parts.push([bytes, first]);

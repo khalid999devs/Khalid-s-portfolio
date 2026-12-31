@@ -4,6 +4,8 @@ import { FaGithub } from 'react-icons/fa6';
 import { add, bitAt, bitsOf, MOST, signed, WIDTH } from './bits/adder';
 import { KIND } from './engine/shaders';
 import { useScene, useStage } from './stageContext';
+import { CALM } from '../animations/level';
+import { useLevel } from '../hooks/useLevel';
 import { useWide } from '../hooks/useWide';
 import Title from './Title';
 
@@ -58,6 +60,21 @@ Switches.propTypes = {
   rows: PropTypes.number,
 };
 
+/** The answer where no engine draws it. */
+const Cells = ({ bits, rows }) => (
+  <div aria-hidden='true' className='absolute inset-0 grid' style={{ gridTemplateColumns: `repeat(${WIDTH / rows}, 1fr)` }}>
+    {Array.from({ length: WIDTH }, (_, i) => (
+      <i
+        key={i}
+        className={`rounded-sm border border-white/25 bg-clip-content px-[14%] py-[15%] transition-colors duration-300 ${
+          bitAt(bits, WIDTH - 1 - i) ? 'bg-white' : ''
+        }`}
+      />
+    ))}
+  </div>
+);
+Cells.propTypes = { bits: PropTypes.number, rows: PropTypes.number };
+
 /** The name and the value of a row, left of it, or above it where there is less room. */
 const Side = ({ name, children }) => (
   <div className='absolute flex items-baseline justify-between gap-x-4 max-lg:inset-x-[0.6%] max-lg:bottom-full max-lg:pb-1 lg:top-1/2 lg:right-full lg:w-(--side) lg:-translate-y-1/2 lg:flex-col lg:justify-start'>
@@ -76,6 +93,7 @@ const Computer = () => {
   const [{ a, b, minus }, setInput] = useState(START);
   const goal = useRef({ values: new Float32Array(66), wait: new Float32Array(66) });
   const rows = wide ? 1 : 2;
+  const calm = useLevel() === CALM;
   const space = aside ? GAP.side : GAP.above;
 
   useScene(section, anchor, { order: 8, kind: KIND.bits, fit });
@@ -161,6 +179,7 @@ const Computer = () => {
             <span aria-hidden='true' className='absolute inset-x-[0.6%] top-[18%] h-px bg-white/45 lg:top-1/2 lg:left-[calc(-1*var(--side))]' />
           </div>
           <div className='relative' style={line}>
+            {calm && <Cells bits={sum} rows={rows} />}
             <Side name='Answer'>
               <output className={lamps.overflow ? 'text-[#f5c542]' : ''}>{number.format(signed(sum))}</output>
             </Side>

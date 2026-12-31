@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useLocation } from 'react-router-dom';
+import { CALM } from '../../animations/level';
 import { isCovered, onCovered } from '../../animations/passage';
+import { useLevel } from '../../hooks/useLevel';
 import { StageContext } from '../../immersive/stageContext';
 
 // These two bring their own.
@@ -15,8 +17,8 @@ const fit = (_, view) => {
   const left = document.documentElement.scrollHeight - scrollY - view.height;
   const wide = view.width > 900;
   return [
-    view.width * (wide ? 0.78 + 0.06 * gone : 0.72),
-    view.height * (wide ? 0.4 : 0.26) - view.height * 0.3 * gone,
+    view.width * (wide ? 0.78 + 0.06 * gone : 0.92),
+    view.height * (wide ? 0.4 : 0.165) - view.height * 0.3 * gone,
     Math.max(view.width, view.height * 0.8) * (0.5 + 0.12 * gone),
     Math.max((1 - gone) ** 2 * (wide ? 0.55 : 0.4), 0.22 * clamp(1 - left / (view.height * 0.8))),
   ];
@@ -28,16 +30,17 @@ const Space = ({ children }) => {
   const box = useRef(null);
   const canvas = useRef(null);
   const [stage, setStage] = useState(null);
+  const calm = useLevel() === CALM;
 
   useEffect(() => {
-    if (own) return undefined;
+    if (own || calm) return undefined;
     let running = null;
     let gone = false;
     let forget = () => {};
     const begin = async () => {
       const { createStage } = await import('../../immersive/engine/stage');
       if (gone) return;
-      running = createStage(canvas.current, { opens: false, onFail: (error) => console.error(error) });
+      running = createStage(canvas.current, { opens: false, onFail: (error) => error && console.error(error) });
       if (!running) return;
       running.add({ order: 0, kind: SKY, fit, section: box.current, anchor: box.current });
       forget = onCovered((covered) => running.rest(covered));
@@ -54,11 +57,14 @@ const Space = ({ children }) => {
       setStage(null);
       running?.destroy();
     };
-  }, [own]);
+  }, [own, calm]);
 
   return (
     <StageContext.Provider value={stage}>
-      {!own && (
+      {!own && calm && (
+        <img src='/stills/sky.webp' alt='' decoding='async' className='space absolute inset-x-0 top-0 -z-1 h-[40lvh] w-full object-cover object-[41%_0] pointer-none md:h-lvh md:object-right' />
+      )}
+      {!own && !calm && (
         <div ref={box} aria-hidden='true' className='space fixed inset-x-0 top-0 -z-1 h-lvh pointer-none'>
           <canvas ref={canvas} className={`block h-full w-full transition-opacity duration-1000 ${stage ? '' : 'opacity-0'}`} />
         </div>

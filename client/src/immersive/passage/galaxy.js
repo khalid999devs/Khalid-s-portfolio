@@ -1,3 +1,4 @@
+import { contextOf } from '../engine/chip';
 import { DICE, FRAGMENT, SKY } from '../engine/shaders';
 import { PATHS } from './places';
 
@@ -95,15 +96,9 @@ const UNIFORMS = [
   'uPart', 'uView', 'uRatio', 'uTime', 'uGain', 'uAt', 'uForm', 'uFly', 'uLight', 'uPage', 'uPath', 'uEnd', 'uFlow',
 ];
 
-/** Draws the galaxy between two pages and behind the menu. Null where dots.js has none either. */
+/** Draws the galaxy between two pages and behind the menu. Null where there is no context, see engine/chip.js. */
 export const createGalaxy = (canvas) => {
-  const gl = canvas.getContext('webgl2', {
-    alpha: true,
-    antialias: false,
-    depth: false,
-    stencil: false,
-    failIfMajorPerformanceCaveat: true,
-  });
+  const gl = contextOf(canvas)?.gl;
   if (!gl) return null;
 
   let program = null;

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { firstLevel, guessLevel } from '../src/animations/level.js';
+import { isSoftware, isWeak } from '../src/immersive/engine/chip.js';
 import { createGovernor } from '../src/immersive/engine/quality.js';
 
 const [CALM, LIGHT, MEDIUM, FULL] = [0, 1, 2, 3];
@@ -99,4 +100,13 @@ test('the next visit starts where the last one ended, for three days', () => {
   assert.equal(firstLevel(window({ level: 9, at: now })).level, FULL);
   assert.equal(firstLevel(window(null)).level, FULL);
   assert.equal(firstLevel(window('closed')).level, FULL);
+});
+
+test('the name of the chip says who draws', () => {
+  const software = ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))', 'llvmpipe (LLVM 15.0.7, 256 bits)', 'ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)', 'Apple Software Renderer'];
+  const weak = ['ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11 vs_5_0)', 'Intel(R) HD Graphics, or similar', 'Adreno (TM) 506', 'Mali-T830', 'PowerVR Rogue GE8320'];
+  const fine = ['Apple GPU', 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro)', 'ANGLE (Intel, Intel(R) UHD Graphics 620)', 'ANGLE (Intel, Intel(R) HD Graphics 620)', 'Adreno (TM) 740', 'Mali-G57 MC2', 'ANGLE (NVIDIA, NVIDIA GeForce GTX 1650)', 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics)'];
+  software.forEach((name) => assert.ok(isSoftware(name), name));
+  weak.forEach((name) => assert.ok(isWeak(name) && !isSoftware(name), name));
+  fine.forEach((name) => assert.ok(!isWeak(name) && !isSoftware(name), name));
 });
