@@ -16,7 +16,7 @@ import { HELP, INTRO } from './aboutText';
 const Row = ({ name, detail, time, link }) => {
   const href = outside(link);
   return (
-    <li className='grid items-baseline gap-x-8 gap-y-1 border-t border-white/20 py-5 last:border-b lg:grid-cols-[minmax(0,1fr)_auto]'>
+    <li className='grid grid-cols-1 items-baseline gap-x-8 gap-y-1 border-t border-white/20 py-5 last:border-b lg:grid-cols-[minmax(0,1fr)_fit-content(40%)]'>
       <h3 className='type-item wrap-anywhere'>
         {href ? (
           <a href={href} target='_blank' rel='noopener noreferrer' className='story-link'>{name}</a>
@@ -24,7 +24,7 @@ const Row = ({ name, detail, time, link }) => {
           name
         )}
       </h3>
-      <p className='type-note text-secondary-light max-lg:order-3 lg:text-right'>{period(time)}</p>
+      <p className='type-note wrap-anywhere text-secondary-light max-lg:order-3 lg:text-right'>{period(time)}</p>
       {detail && <p className='type-body wrap-anywhere text-onPrimary-dark lg:col-span-2'>{detail}</p>}
     </li>
   );
@@ -78,7 +78,7 @@ const About = () => {
         <Part title='What I can do for you'>
           <p className='type-item text-pretty'>{HELP}</p>
           {tools.length > 0 && (
-            <dl className='mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2'>
+            <dl className='mt-10 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2'>
               {tools.map(([group, names]) => (
                 <div key={group} className='border-t border-white/20 pt-5'>
                   <dt className='type-note text-secondary-light'>{group}</dt>

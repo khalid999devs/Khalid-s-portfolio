@@ -231,6 +231,10 @@
     line-height: 1.5;
     color: #919191;
   }
+  .post-tags > * {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
   .post-cover {
     margin-top: 1.5rem;
   }
@@ -256,6 +260,7 @@
     margin-top: 0.75rem;
   }
   .post-contents a {
+    overflow-wrap: anywhere;
     display: grid;
     grid-template-columns: 0.3rem minmax(0, 1fr);
     align-items: baseline;
@@ -350,6 +355,7 @@
   }
   .post-body :is(ul, ol) {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.6em;
   }
   .post-body li {

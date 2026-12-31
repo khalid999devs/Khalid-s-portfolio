@@ -65,6 +65,9 @@ const Contact = () => {
   };
 
   const onSent = () => {
+    keepDraft(null);
+    // The page was left while it was on its way.
+    if (!words.current) return;
     // Before the words leave the page, since the squares take their places.
     const taken = Boolean(reader.current?.take(words.current));
     flushSync(() => {
@@ -72,7 +75,6 @@ const Contact = () => {
       setAt(null);
       setFlies(taken);
     });
-    keepDraft(null);
     toTop();
     if (!taken) reader.current?.glad(true);
     heading.current.focus({ preventScroll: true });

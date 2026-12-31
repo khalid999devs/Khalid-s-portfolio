@@ -143,7 +143,7 @@ const Index = ({ projects }) => {
               </h2>
               <span className='type-note'>{yearOf(project.date)}</span>
               {project.subtitle && (
-                <span className='col-span-2 type-note text-onPrimary-dark'>{project.subtitle}</span>
+                <span className='col-span-2 type-note wrap-anywhere text-onPrimary-dark'>{project.subtitle}</span>
               )}
             </Link>
           </li>

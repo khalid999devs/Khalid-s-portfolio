@@ -62,6 +62,8 @@ const Letter = ({ kind, onKind, draft, onDraft, calm, at, onAt, since, reader, o
       onSent();
       return;
     }
+    // The page was left while it was on its way.
+    if (!form.current) return;
     setSending(false);
     if (answer.why === 'field' && ['name', 'message', 'email'].includes(answer.field)) {
       complain({ [answer.field]: 'My server did not accept this. Can you look at it again?' });
@@ -185,11 +187,11 @@ const Letter = ({ kind, onKind, draft, onDraft, calm, at, onAt, since, reader, o
         {left < LOW && <p className='mt-2 type-note text-secondary-light' data-no-ink>{left} letters left</p>}
       </div>
 
-      {/* Nobody can see or reach this one. Programs fill it in. */}
+      {/* Nobody can see or reach this one. Programs fill it in, and with this name no browser does. */}
       <div aria-hidden='true' className='absolute top-0 -left-[200vw]' data-no-ink>
         <label>
           Leave this empty
-          <input tabIndex={-1} name='middleName' autoComplete='off' value={draft.middleName} onChange={(event) => write('middleName', event.target.value)} />
+          <input tabIndex={-1} name='topic' autoComplete='off' value={draft.middleName} onChange={(event) => write('middleName', event.target.value)} />
         </label>
       </div>
 

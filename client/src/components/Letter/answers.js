@@ -47,13 +47,21 @@ const EMAIL = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:".]+(\.[^\s@<>()[\]\\,;:".
 
 export const isEmail = (value) => EMAIL.test(value.trim());
 
+// The same as isBlank in server/utils/plainText.js.
+const VISIBLE = /[^\p{C}\p{Z}\p{M}\u115f\u1160\u2800\u3164\uffa0]/u;
+const isBlank = (text) => !VISIBLE.test(text);
+
+/** How long the letter was open. A clock that was set back says less than nothing. */
+export const tookSince = (since, now = Date.now(), open = Math.round(performance.now())) =>
+  now >= since ? now - since : open;
+
 /** What is wrong, by field, in the order of the page. Empty when it can go. */
 export const wrongIn = ({ name, message, email }) => {
   const wrong = {};
-  if (!name.trim()) wrong.name = 'What should I call you?';
+  if (isBlank(name)) wrong.name = 'What should I call you?';
   if (!email.trim()) wrong.email = "I can't write back without your email.";
   else if (!isEmail(email)) wrong.email = "I don't think this address works. Can you look at it again?";
-  if (!message.trim()) wrong.message = 'Write a few words here so I know what it is about.';
+  if (isBlank(message)) wrong.message = 'Write a few words here so I know what it is about.';
   return wrong;
 };
 
@@ -164,7 +172,8 @@ export const textOf = (kind, draft) => {
   if (answers.terms) lines.push(`The work is ${answers.terms}.`);
   if (answers.building?.includes('unsure')) lines.push("I'm not sure yet what I need.");
   else if (answers.building) lines.push(`I'm thinking of ${listed(answers.building.map((id) => wordOf(BUILDING, id)))}.`);
-  return `${lines.join(' ')}\n\n${answers.message}\n\nYou can write back to ${answers.email}.`;
+  // A pasted text can be cut in the middle of an emoji. No address can hold half of one.
+  return `${lines.join(' ')}\n\n${answers.message}\n\nYou can write back to ${answers.email}.`.replace(/\p{Cs}/gu, '');
 };
 
 export const SUBJECTS = { role: 'A role for you', project: 'A project for you', other: 'Hello Khalid' };

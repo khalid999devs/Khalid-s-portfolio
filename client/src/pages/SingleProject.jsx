@@ -82,9 +82,9 @@ const Project = ({ project, full, next }) => {
           <Loud most='15rem'>{project.title}</Loud>
         </h1>
         <div className='page-grid mt-8 gap-y-8 md:mt-14'>
-          <p className='type-item page-label pointer-all'>{project.subtitle}</p>
-          <div className='page-text grid gap-8'>
-            <dl className='grid gap-x-8 gap-y-5 pointer-all sm:grid-cols-2'>
+          <p className='type-item page-label wrap-anywhere pointer-all'>{project.subtitle}</p>
+          <div className='page-text grid grid-cols-1 gap-8'>
+            <dl className='grid grid-cols-1 gap-x-8 gap-y-5 pointer-all sm:grid-cols-2'>
               {roles.length > 0 && <Fact label='My role'>{roles.join(', ')}</Fact>}
               {(project.locationYear || project.date) && (
                 <Fact label='Where and when'>{place(project.locationYear || project.date)}</Fact>

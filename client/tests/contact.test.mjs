@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { afterEach, test } from 'node:test';
 import {
-  answersOf, BUILDING, DOORS, EMPTY, firstName, isEmail, jobOf, keepDraft, keptDraft, LIMITS, meantBy, sentenceOf, settled, stillNeeded, TERMS, textOf, wrongIn,
+  answersOf, BUILDING, DOORS, EMPTY, firstName, isEmail, jobOf, keepDraft, keptDraft, LIMITS, meantBy, sentenceOf, settled, stillNeeded, TERMS, textOf, tookSince, wrongIn,
 } from '../src/components/Letter/answers.js';
 
 const server = createRequire(import.meta.url)('../../server/utils/messageFields.js');
@@ -49,6 +50,38 @@ test('only the name, the message and the email are needed', () => {
   assert.deepEqual(Object.keys(wrongIn(EMPTY)), ['name', 'email', 'message']);
   assert.deepEqual(wrongIn({ ...EMPTY, name: 'A', message: 'x', email: 'a@b.co' }), {});
   assert.deepEqual(Object.keys(wrongIn({ ...FULL, name: '  ', email: 'sarah@' })), ['name', 'email']);
+});
+
+test('letters that nobody sees are no answer, here and on the server', () => {
+  for (const nothing of ['\u200b', '\u3164', '\u200d\ufe0f', '\u202e \u2066', '\u0000']) {
+    assert.deepEqual(Object.keys(wrongIn({ ...FULL, name: nothing, message: nothing })), ['name', 'message']);
+    assert.throws(() => arrives('other', { ...FULL, name: nothing }), { field: 'name' });
+  }
+  for (const word of ['\u{1f469}\u200d\u{1f4bb}', '\u09a8\u09be\u09ae', '\u05e9\u05dc\u05d5\u05dd', '7']) {
+    assert.deepEqual(wrongIn({ ...FULL, name: word, message: word }), {});
+    arrives('other', { ...FULL, name: word, message: word });
+  }
+});
+
+test('half an emoji at the end does not break the way over the own mail', () => {
+  assert.doesNotThrow(() => encodeURIComponent(textOf('other', { ...FULL, message: 'Hi \ud83d' })));
+  assert.match(textOf('other', { ...FULL, message: 'Hi \u{1f600}' }), /\u{1f600}/u);
+});
+
+test('a clock that was set back does not make a person look like a machine', () => {
+  assert.equal(tookSince(1000, 9000), 8000);
+  assert.ok(tookSince(Date.now() + 3_600_000, Date.now(), 60_000) >= 60_000);
+});
+
+test('a full Bengali message fits, whatever the keyboard writes', () => {
+  const message = '\u09df'.repeat(LIMITS.message);
+  assert.ok(arrives('other', { ...FULL, message }).row.message.length <= LIMITS.message);
+});
+
+test('browsers find no field of an address book in the trap', () => {
+  const form = readFileSync(new URL('../src/components/Letter/Letter.jsx', import.meta.url), 'utf8');
+  const [, trap] = form.match(/<input tabIndex=\{-1\} name='([^']+)'/);
+  assert.doesNotMatch(trap, /name|mail|phone|tel|street|address|city|zip|country|company|url/i);
 });
 
 test('what the form calls an address the server takes too', () => {

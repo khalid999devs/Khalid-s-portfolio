@@ -6,11 +6,16 @@
 // a text around. The joiner inside an emoji of several people stays.
 const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
 
-const oneLine = (value) => value.normalize('NFC').replace(/\s+/g, ' ').replace(HIDDEN, '').trim();
+// Some Bengali letters become two in this form, and a full text would no longer fit.
+const composed = (value) => {
+  const text = value.normalize('NFC');
+  return text.length > value.length ? value : text;
+};
+
+const oneLine = (value) => composed(value).replace(/\s+/g, ' ').replace(HIDDEN, '').trim();
 
 const manyLines = (value) =>
-  value
-    .normalize('NFC')
+  composed(value)
     .replace(/\r\n?|[\u2028\u2029]/g, '\n')
     .replace(HIDDEN, '')
     .replace(/[^\S\n]+$/gm, '')

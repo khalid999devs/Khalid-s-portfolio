@@ -19,7 +19,7 @@ const AT_ONCE = 12;
 const { description } = publicRoutes.find(({ id }) => id === 'blog');
 
 const filterLook =
-  'cursor-pointer py-1 underline-offset-[0.4em] transition-colors hover:text-white aria-pressed:text-white aria-pressed:underline';
+  'max-w-full cursor-pointer py-1 text-left wrap-anywhere underline-offset-[0.4em] transition-colors hover:text-white aria-pressed:text-white aria-pressed:underline';
 
 const Filters = ({ tags, all, tag, onChange }) => (
   <div role='group' aria-label='Show' className='type-lead mt-12 flex flex-wrap gap-x-7 gap-y-2 text-secondary-light pointer-all md:mt-16'>

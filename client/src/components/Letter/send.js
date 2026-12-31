@@ -1,5 +1,5 @@
 import { HttpError, request } from '../../api/http';
-import { answersOf } from './answers';
+import { answersOf, tookSince } from './answers';
 
 const LONGEST_MS = 20000;
 
@@ -23,11 +23,13 @@ export const sendLetter = async (kind, draft, since) => {
   const words = JSON.stringify(answers);
   if (last.words !== words) last = { words, key: newKey() };
   try {
-    await request('/api/messages', {
+    const answer = await request('/api/messages', {
       method: 'POST',
-      body: { ...answers, key: last.key, took: Math.max(0, Date.now() - since) },
+      body: { ...answers, key: last.key, took: tookSince(since) },
       signal: AbortSignal.timeout?.(LONGEST_MS),
     });
+    // The login page of a public network also answers with 200.
+    if (!answer?.succeed) return { why: 'server' };
     last = { words: '', key: '' };
     return { sent: true };
   } catch (error) {
