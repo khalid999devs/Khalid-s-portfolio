@@ -9,14 +9,16 @@ const PrimaryButton = ({
   type,
   state = 'normal', //normal||small
   btnState,
+  disabled = false,
 }) => {
   return (
     <button
       type={type || 'button'}
+      disabled={disabled}
       className={
         `${
           state === 'small' ? 'py-2.5 px-4 text-xs' : 'py-3 px-5'
-        } flex items-center justify-center bg-primary-main text-body-main rounded-2xl transition-all duration-300 border hover:border-primary-main border-body-main hover:bg-body-main hover:text-primary-main gap-2 group ${
+        } flex items-center justify-center bg-primary-main text-body-main rounded-2xl transition-all duration-300 border hover:border-primary-main border-body-main hover:bg-body-main hover:text-primary-main gap-2 group disabled:pointer-events-none disabled:opacity-50 ${
           btnState === 'error' &&
           'text-primary-main bg-red-600 border-red-600 hover:bg-red-800 hover:border-red-800'
         } ` + classes
@@ -50,6 +52,7 @@ PrimaryButton.propTypes = {
   type: PropTypes.string,
   state: PropTypes.string,
   btnState: PropTypes.string,
+  disabled: PropTypes.bool,
 };
 
 export default PrimaryButton;

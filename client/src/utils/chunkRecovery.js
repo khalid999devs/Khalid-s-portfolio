@@ -15,6 +15,8 @@ export const optionalImport = (load) => {
 };
 
 const reloadOnce = () => {
+  // Without a connection a reload only takes the page away.
+  if (!navigator.onLine) return false;
   try {
     const last = Number(sessionStorage.getItem(RELOAD_KEY)) || 0;
     if (Date.now() - last < RELOAD_WINDOW_MS) return false;

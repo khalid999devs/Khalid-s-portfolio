@@ -1,289 +1,227 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { reqFileWrapper } from '../axios/requests';
-import {
-  prefetchProject,
-  prefetchProjectOnHover,
-  takeProject,
-} from '../api/public';
-import { loadingGif, projectPlaceholder } from '../assets';
-import { BsFillCaretRightFill } from 'react-icons/bs';
-import { FaGithub } from 'react-icons/fa';
-
-import TextDividerHeading from '../components/project/TextDividerHeading';
-import LiveProjectButton from '../components/project/LiveProjectButton';
-import {
-  OutlinedBigIcon,
-  OutlinedSmallButton,
-} from '../components/Buttons/OutlinedButton';
-import ProjectVideos from './Project/ProjectVideos';
-import { useAppContext } from '../hooks/useAppContext';
-import HRLine from '../components/utils/HRLine';
-import useTextRevealAnimation from '../animations/useTextRevealAnimation';
+import { lazy, Suspense, useMemo, useRef } from 'react';
+import PropTypes from 'prop-types';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { prefetchProject, prefetchProjectOnHover } from '../api/public';
+import { outside } from '../components/Contact/contact';
+import { inOrder, slideOf } from '../components/project/picks';
+import Gallery from '../components/project/Gallery';
+import ProjectBar from '../components/project/ProjectBar';
+import ProjectLinks from '../components/project/ProjectLinks';
+import Story from '../components/project/Story';
+import Trouble from '../components/project/Trouble';
+import Picture from '../components/Squares/Picture';
+import Loud from '../components/Text/Loud';
+import Part from '../components/Text/Part';
 import Loader from '../components/utils/Loader';
-import { wordBlinkAnimation } from '../animations/wordBlinkAnimation';
-import PageTransition from '../animations/PageTransition';
-import ProjectSlider from '../components/project/ProjectSlider';
-import FloatingActionBtn from '../components/utils/FloatingActionBtn';
 import MetaCard from '../components/utils/MetaCard';
+import { projectAt, projectPath, projectTitle } from '../Constants/routes';
+import { usePageScroll } from '../hooks/usePageScroll';
+import { useProject } from '../hooks/useProject';
+import { useProjects } from '../hooks/useProjects';
+import { HARD_PART, partsOf, place, toolName } from '../utils/present';
+import { pictureProps } from '../utils/pictures';
+import { projectLinks } from '../utils/projectLinks';
+import { projectCover } from '../utils/projectMedia';
+import ProjectVideos from './Project/ProjectVideos';
 
-const SingleProject = () => {
-  const navigate = useNavigate();
-  const loc = useLocation();
-  const {
-    appData: { projects },
-  } = useAppContext();
-  const { value } = useParams();
-  const [project, setProject] = useState({});
-  const [projLoading, setProjLoading] = useState(true);
-  useTextRevealAnimation('project-text-reveal');
-  const projectDescParent = useRef(null);
-  const projectDesc = useRef(null);
+const Check = lazy(() => import('../components/project/Check'));
+const TIEPROOF = 19;
 
-  const nextProject = useMemo(() => {
-    const count = projects?.length;
-    if (!count || count < 2 || !project?.value) return {};
+const Fact = ({ label, children }) => (
+  <div className='min-w-0'>
+    <dt className='type-note text-secondary-light'>{label}</dt>
+    <dd className='type-body mt-1 wrap-anywhere'>{children}</dd>
+  </div>
+);
+Fact.propTypes = { label: PropTypes.string.isRequired, children: PropTypes.node };
 
-    const next = projects.findIndex((item) => item.value === project.value) + 1;
-    return projects[next >= count ? 0 : next];
-  }, [project, projects]);
+const Next = ({ project }) => (
+  <Link
+    to={projectPath(project)}
+    className='group block pointer-all'
+    onPointerEnter={prefetchProjectOnHover(project.id)}
+    onClick={() => prefetchProject(project.id)}
+  >
+    <div className='page-grid items-end gap-y-8 border-t border-white/20 pt-8'>
+      <div className='fit-room min-w-0 md:col-span-8'>
+        <p className='type-lead text-onPrimary-dark'>Next project</p>
+        <Loud as='h2' most='11rem' className='mt-3 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-4'>
+          {project.title}
+        </Loud>
+      </div>
+      <Picture {...projectCover(project, '(min-width: 768px) 32vw, 100vw')} alt='' className='aspect-4/3 w-full md:col-span-4' />
+    </div>
+  </Link>
+);
+Next.propTypes = { project: PropTypes.object.isRequired };
 
-  useEffect(() => {
-    window.scrollTo({
-      left: 0,
-      top: 0,
-    });
-  }, [loc.pathname, project]);
+const Project = ({ project, full, next }) => {
+  const wide = pictureProps(project.bannerImg, '100vw');
+  const cover = projectCover(project, '100vw');
+  const links = projectLinks(project, outside);
+  const [linksAt, endAt] = [useRef(null), useRef(null)];
+  const videos = project.videos?.filter((video) => video?.url) || [];
+  const all = inOrder(project.sliderContents?.filter((slide) => slide?.url) || []);
+  const told = partsOf(project.overview).some(({ title }) => title === HARD_PART) ? slideOf(project.id, all) : null;
+  const slides = all.filter((slide) => slide !== told);
+  const roles = project.role?.filter(Boolean) || [];
+  const tools = [...new Set((project.techStack || []).map(toolName).filter(Boolean))];
 
-  useEffect(() => {
-    takeProject(value.split('@').pop())
-      .then((res) => {
-        if (res?.succeed) {
-          setProject(res.result);
-        }
-        setProjLoading(false);
-      })
-      .catch(() => {
-        setProjLoading(false);
-        navigate('/error');
-      });
-  }, [value, navigate]);
-
-  useEffect(() => {
-    let trigger;
-    if (projectDescParent.current && projectDesc.current) {
-      trigger = wordBlinkAnimation(
-        projectDesc.current,
-        null,
-        projectDescParent.current,
-        true,
-        true,
-        6
-      );
-    }
-    // Also re-runs per project, so without this every project viewed in one
-    // session leaves a trigger behind.
-    return () => trigger?.kill();
-  }, [project]);
-
-  if (projLoading) {
-    // Full height, so the footer does not rise into view and drop again.
-    return <Loader classes={'min-h-screen'} />;
-  }
+  // Before the long read, so nobody has to look for the product itself.
+  const visuals = (
+    <>
+      {videos.length > 0 && <ProjectVideos videos={videos} title={project.title} />}
+      {slides.length > 0 && <Gallery slides={slides} title={project.title} />}
+    </>
+  );
 
   return (
-    <div className='w-full pb-28 flex flex-col gap-20 lg:gap-24 min-h-screen screen-max-width pt-40'>
-      <MetaCard
-        title={project?.title}
-        description={project?.overview}
-        image={
-          project.thumbnailContents && project.thumbnailContents.length
-            ? reqFileWrapper(project.thumbnailContents[0].url)
-            : reqFileWrapper(project?.bannerImg)
-        }
-      />
-
-      {projLoading && (
-        <div className='w-full min-h-100 flex items-center justify-center'>
-          <img
-            src={loadingGif}
-            alt='Loading...'
-            className='max-w-22.5 h-auto'
-          />
+    <div className='grid gap-16 *:min-w-0 md:gap-[clamp(5rem,13svh,8rem)]'>
+      <header className='story-frame'>
+        <h1 className='fit-room pointer-all'>
+          <Loud most='15rem'>{project.title}</Loud>
+        </h1>
+        <div className='page-grid mt-8 gap-y-8 md:mt-14'>
+          <p className='type-item page-label pointer-all'>{project.subtitle}</p>
+          <div className='page-text grid gap-8'>
+            <dl className='grid gap-x-8 gap-y-5 pointer-all sm:grid-cols-2'>
+              {roles.length > 0 && <Fact label='My role'>{roles.join(', ')}</Fact>}
+              {(project.locationYear || project.date) && (
+                <Fact label='Where and when'>{place(project.locationYear || project.date)}</Fact>
+              )}
+            </dl>
+            {links.length > 0 && <ProjectLinks ref={linksAt} links={links} />}
+          </div>
         </div>
-      )}
+        {cover.src && (
+          <Picture
+            {...cover}
+            wide={wide}
+            alt={projectTitle(project)}
+            eager
+            className={`mt-12 w-full md:mt-16 ${wide.src ? 'aspect-4/3 md:aspect-15/4' : 'aspect-4/3 max-h-[80svh]'}`}
+          />
+        )}
+      </header>
 
-      {(project?.siteLink || project?.designLink) && (
-        <FloatingActionBtn
-          siteLink={project.siteLink}
-          designLink={project.designLink}
-        />
-      )}
+      {!full && <Loader classes='min-h-[40svh]' />}
 
-      <div className='flex w-full flex-col gap-20 sec-project-x-padding'>
-        <div className='flex flex-col w-full md:justify-start '>
-          <h4 className='text-[12px] sm:text-sm text-montreal-mono text-onPrimary-main '>
-            {project.subtitle}
-          </h4>
-
-          {project.title && (
-            <h1 className='text-[2.5rem] sm:text-[3rem] md:text-[4rem] uppercase wrap-break-word text-left text-letter-reveal pointer-all'>
-              {project.title}
-            </h1>
+      {project.overview ? (
+        <Story
+          id={project.id}
+          overview={project.overview}
+          picture={
+            told && (
+              <Picture
+                {...pictureProps(told.url, '(min-width: 768px) 62vw, 100vw', told.width)}
+                alt={`${project.title}, a closer look`}
+                className='w-full'
+                style={{ aspectRatio: `${told.width || 4} / ${told.height || 3}` }}
+              />
+            )
+          }
+        >
+          {visuals}
+          {project.id === TIEPROOF && (
+            <Suspense fallback={<div className='min-h-160' />}>
+              <Check />
+            </Suspense>
           )}
-        </div>
+        </Story>
+      ) : (
+        visuals
+      )}
 
-        <div className='flex flex-row justify-start lg:justify-between items-start flex-wrap gap-10 sm:gap-14 lg:gap-6'>
-          <TextDividerHeading
-            role='ROLE/SERVICES'
-            text={project?.role?.join(' — ')}
-          />
-
-          <TextDividerHeading
-            role='CODE LINK'
-            text={
-              <div
-                className='flex items-center gap-3 group uppercase cursor-pointer'
-                onClick={() => {
-                  window.open(
-                    project.codeLink || 'https://github.com/khalid999devs',
-                    '_blank'
-                  );
-                }}
-              >
-                <span className='group-hover:underline'>GITHUB</span>
-                <FaGithub className='text-white text-lg' />
-              </div>
-            }
-          />
-
-          <TextDividerHeading
-            role='LOCATION & YEAR'
-            text={project?.locationYear}
-          />
-        </div>
-      </div>
-
-      <div className='w-full h-auto sec-x-padding relative'>
-        {project.siteLink && <LiveProjectButton link={project.siteLink} />}
-        {/* Not before the project is known: the placeholder is for a project
-            without a banner. The size holds the banner's space while it loads. */}
-        {project.id && (
-          <img
-            src={
-              project.bannerImg
-                ? reqFileWrapper(project.bannerImg)
-                : projectPlaceholder
-            }
-            width={project.bannerImgSize?.width}
-            height={project.bannerImgSize?.height}
-            className='w-full min-h-50 max-h-75 md:max-h-100 object-cover h-auto pointer-all'
-            alt='BannerImg'
-            fetchPriority='high'
-          />
-        )}
-      </div>
-
-      <div
-        ref={projectDescParent}
-        className='flex w-full flex-col md:flex-row justify-between items-start gap-16 md:gap-24 sec-project-x-padding pointer-all'
-      >
-        {project.overview && (
-          <div ref={projectDesc} className='text-secondary-light flex-1 w-full'>
-            {project?.overview}
-          </div>
-        )}
-
-        <div className='flex-1 flex flex-col gap-3 w-full'>
-          <div className='flex items-center gap-1 pt-1'>
-            <span className='text-xs sm:text-sm text-secondary-main opacity-80 uppercase text-letter-reveal'>
-              # TECH STACK
-            </span>
-            <BsFillCaretRightFill className='text-secondary-main text-xs' />
-          </div>
-          <div className='flex flex-row flex-wrap gap-x-2 gap-y-3'>
-            {project?.techStack?.map((prop, i) => (
-              <OutlinedSmallButton
-                disableHover={true}
-                key={i}
-                text={prop}
-                classes={`uppercase`}
-              />
+      {tools.length > 0 && (
+        <Part title='Built with'>
+          <ul className='type-lead square-list'>
+            {tools.map((tool) => (
+              <li key={tool}>{tool}</li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </Part>
+      )}
+
+      {links.length > 0 && <ProjectBar links={links} title={project.title} from={linksAt} until={endAt} />}
+
+      <div ref={endAt} className='story-frame'>
+        {next && <Next project={next} />}
+        <Link to='/projects' className='type-lead mt-10 inline-block story-link pointer-all'>
+          See all projects
+        </Link>
       </div>
-
-      {/* project video / gif */}
-      {project?.videos?.length > 0 && (
-        <ProjectVideos videos={project?.videos} />
-      )}
-
-      {/* projects slider */}
-      {project.sliderContents && project.sliderContents.length ? (
-        <ProjectSlider sliderContents={project.sliderContents} />
-      ) : null}
-
-      {/* projects tabs */}
-      {projects?.length > 1 && nextProject?.value && (
-        <>
-          <HRLine />
-
-          <div className='relative w-full sec-project-x-padding flex flex-col gap-3.5 justify-center items-center'>
-            <div className='text-secondary-light text-sm'>Next Project</div>
-            <h2 className='text-4xl '>{nextProject.title}</h2>
-
-            {/*
-              `border-b-[0.5]` was removed, deliberately keeping the 1px border
-              that `border-b` gives. The value had no unit, so Tailwind 3 read
-              it as a colour and emitted `border-bottom-color: .5`, which the
-              browser discarded -- the rule never did anything. Tailwind 4 parses
-              it as a width, so keeping it would have quietly halved a border
-              that has always rendered at 1px. If 0.5px was the intent, say so
-              and it becomes border-b-[0.5px]; this preserves what ships today.
-            */}
-            <div className='w-full overflow-hidden h-auto border-b border-secondary-main/40'>
-              <div
-                className='bg-primary-dark mt-4 rounded-t-md max-h-22.5 max-w-50 w-full p-3 pb-0 overflow-hidden m-auto translate-y-2 transition-transform duration-300 cursor-pointer pointer-all hover:translate-y-0'
-                onPointerEnter={prefetchProjectOnHover(nextProject?.id)}
-                onClick={() => {
-                  prefetchProject(nextProject?.id);
-                  navigate(
-                    `/singleProject/${
-                      nextProject?.value + '@' + nextProject?.id
-                    }`
-                  );
-                }}
-              >
-                <div className='rounded-t-lg '>
-                  <img
-                    loading='lazy'
-                    decoding='async'
-                    src={reqFileWrapper(
-                      nextProject?.thumbnailContents?.[0]?.url ||
-                        nextProject?.bannerImg
-                    )}
-                    alt='next project image'
-                    className='rounded-t-lg h-full'
-                  />
-                </div>
-              </div>
-              {/* <HRLine classes={`my-0!`} /> */}
-            </div>
-
-            <div className='mt-10'>
-              <OutlinedBigIcon
-                text={'All works'}
-                onClick={() => {
-                  navigate('/projects');
-                }}
-              />
-            </div>
-          </div>
-        </>
-      )}
     </div>
   );
 };
+Project.propTypes = {
+  project: PropTypes.object.isRequired,
+  full: PropTypes.bool.isRequired,
+  next: PropTypes.object,
+};
 
-export default PageTransition(SingleProject);
+const Missing = () => (
+  <div className='story-frame pointer-all'>
+    <MetaCard title="This project isn't here" />
+    <meta name='robots' content='noindex' />
+    <h1 className='fit-room'>
+      <span className='type-title block'>This project</span> <Loud>isn&apos;t here</Loud>
+    </h1>
+    <div className='page-grid mt-8 md:mt-14'>
+      <div className='page-text'>
+        <p className='type-lead max-w-lg text-onPrimary-main'>
+          I may have renamed it or taken it down. The rest of my work is still in one place.
+        </p>
+        <Link to='/projects' className='type-body mt-8 story-button'>See all projects</Link>
+      </div>
+    </div>
+  </div>
+);
+
+const SingleProject = () => {
+  const { value } = useParams();
+  const { projects, state: list } = useProjects();
+  const { id, moved } = projectAt(value, projects);
+  const { state: own, project: known, retry } = useProject(id);
+  // Without a number only the list can say that there is no such project.
+  const state = !id && list === 'loading' ? 'loading' : own;
+  const at = projects.findIndex((item) => String(item.id) === id);
+  // The list already knows the name and the pictures, so the page opens with them.
+  const project = known || projects[at];
+  usePageScroll(state !== 'loading');
+
+  const next = useMemo(
+    () => (at >= 0 && projects.length > 1 ? projects[(at + 1) % projects.length] : undefined),
+    [projects, at]
+  );
+
+  if (moved) return <Navigate to={projectPath(moved)} replace />;
+
+  return (
+    <main className='min-h-svh page'>
+      {project && (
+        <MetaCard
+          title={projectTitle(project)}
+          path={projectPath(project)}
+          description={project.overview?.replace(/<[^>]*>/g, ' ')}
+          image={projectCover(project).src}
+        />
+      )}
+      {state === 'missing' && <Missing />}
+      {state === 'down' && (
+        <div className='story-frame'>
+          <Trouble as='h1' onRetry={retry}>
+            I can&apos;t load this project right now. Please try again in a minute.
+          </Trouble>
+        </div>
+      )}
+      {(state === 'ready' || state === 'loading') &&
+        (project ? (
+          <Project project={project} full={state === 'ready'} next={next} />
+        ) : (
+          <Loader classes='min-h-[70svh]' />
+        ))}
+    </main>
+  );
+};
+
+export default SingleProject;

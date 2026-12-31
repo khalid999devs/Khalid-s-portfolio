@@ -1,0 +1,573 @@
+/*
+  The blog. In a layer like everything else, see the note in index.css: a rule
+  outside of the layers would win over every utility.
+*/
+@layer components {
+  /* A title over one to four lines. See lines.js for the numbers. */
+  .post-headline {
+    font-family: 'Roxborough CF', serif;
+    font-size: min(var(--most, 10rem), 56svh / var(--rows-narrow), 96cqi / var(--narrow));
+    font-weight: 400;
+    line-height: 0.98;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+  }
+  .post-headline > span,
+  .post-headline > span > span {
+    display: block;
+  }
+  .post-headline > span > span {
+    margin-left: var(--shift, 0);
+  }
+  @container (min-width: 700px) {
+    .post-headline {
+      font-size: min(var(--most, 10rem), 50svh / var(--rows-wide), 96cqi / var(--wide));
+      line-height: 0.94;
+    }
+    .post-headline > span > span {
+      display: inline;
+    }
+    .post-headline > span > span + span {
+      margin-left: 0;
+    }
+  }
+
+  /* When and how long, with a square between. */
+  .post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: #bcbcbc;
+  }
+  .post-meta > time + span::before {
+    content: '';
+    display: inline-block;
+    width: 0.3rem;
+    height: 0.3rem;
+    margin-right: 0.75rem;
+    vertical-align: middle;
+    background: rgb(255 255 255 / 0.4);
+  }
+
+  /* A narrow figure one would touch the word after it. */
+  :is(.post-meta, .post-row-when) > * {
+    word-spacing: 0.07em;
+  }
+
+  .lead {
+    align-items: end;
+    row-gap: 2rem;
+  }
+  .lead .post-headline,
+  .post-row-title {
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .lead:hover .post-headline {
+    transform: translateX(0.08em);
+  }
+  @media (min-width: 768px) {
+    .lead > .lead-cover {
+      grid-column: 1 / span 4;
+    }
+    .lead > .lead-words {
+      grid-column: 5 / -1;
+    }
+    .lead.is-wide {
+      align-items: start;
+      row-gap: 3rem;
+    }
+    .lead.is-wide > .lead-cover {
+      grid-column: 5 / -1;
+      grid-row: 2;
+    }
+    .lead > .lead-words.is-alone,
+    .lead.is-wide > .lead-words {
+      grid-column: 1 / -1;
+    }
+    .lead.is-wide > .lead-words {
+      display: contents;
+    }
+    .lead.is-wide .fit-room {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+  }
+
+  .post-list {
+    margin-top: clamp(4.5rem, 12svh, 8rem);
+  }
+  .post-list > section + section:not([hidden]) {
+    margin-top: clamp(3.5rem, 9svh, 6rem);
+  }
+  .post-year {
+    align-self: start;
+    font-family: 'Roxborough CF', serif;
+    font-size: clamp(2.75rem, 2.2rem + 1.5vw, 3.75rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.25rem;
+  }
+  @media (min-width: 768px) {
+    .post-year {
+      position: sticky;
+      top: 6rem;
+      margin-top: 0.7rem;
+    }
+  }
+  .post-row {
+    border-top: 1px solid rgb(255 255 255 / 0.2);
+  }
+  .post-row:last-child {
+    border-bottom: 1px solid rgb(255 255 255 / 0.2);
+  }
+  .post-row > a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'title thumb' 'when thumb';
+    column-gap: 1.5rem;
+    row-gap: 0.5rem;
+    padding-block: 1.25rem;
+    transition: opacity 0.3s;
+  }
+  .post-row-title {
+    grid-area: title;
+    font-size: min(8vw, clamp(1.45rem, 1.15rem + 1.05vw, 2.25rem));
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .post-row-when {
+    grid-area: when;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: #bcbcbc;
+  }
+  .post-row-when > span {
+    color: #919191;
+  }
+  .post-row-summary {
+    display: none;
+  }
+  .post-row-thumb {
+    grid-area: thumb;
+    align-self: center;
+    width: 4.5rem;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: top;
+  }
+  @media (min-width: 1024px) {
+    .post-row > a {
+      grid-template-columns: minmax(0, 1fr) 9rem;
+      grid-template-areas: 'title when' 'summary when';
+      padding-block: 1.6rem 1.7rem;
+    }
+    .post-row-when {
+      display: block;
+      padding-top: 0.55rem;
+      text-align: right;
+    }
+    .post-row-when > span {
+      display: block;
+    }
+    .post-row-summary {
+      grid-area: summary;
+      display: block;
+      max-width: 34rem;
+      font-size: 1rem;
+      line-height: 1.5;
+      color: #a3a3a3;
+      text-wrap: balance;
+    }
+  }
+  @media (min-width: 1024px) and (hover: hover) {
+    .post-row-thumb {
+      display: none;
+    }
+    .post-list:has(.post-row > a:hover) .post-row > a:not(:hover) {
+      opacity: 0.45;
+    }
+    .post-row > a:hover .post-row-title {
+      transform: translateX(0.35em);
+    }
+  }
+  @media (min-width: 1024px) and (hover: none) {
+    .post-row > a {
+      grid-template-columns: minmax(0, 1fr) auto 4.5rem;
+      grid-template-areas: 'title when thumb' 'summary when thumb';
+    }
+  }
+
+  /* As tall as the pictures of posts are, so it is narrower than the others. */
+  .floats > .post-cover {
+    width: clamp(13rem, 19vw, 18rem);
+  }
+  .floats > .post-cover img {
+    object-position: top;
+  }
+
+  .post-columns {
+    margin-top: clamp(2.5rem, 7svh, 4.5rem);
+    row-gap: 2.5rem;
+  }
+  .post-aside > .post-stays {
+    position: sticky;
+    top: 6rem;
+  }
+  .post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: #919191;
+  }
+  .post-cover {
+    margin-top: 1.5rem;
+  }
+  @media (min-width: 768px) {
+    .post-cover {
+      /* All of it stays on the screen, whatever the height. */
+      max-width: min(100%, calc((100svh - 13rem) * 0.8));
+    }
+  }
+
+  .post-contents {
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    color: #a3a3a3;
+  }
+  .post-aside > .post-contents {
+    padding-top: 3rem;
+  }
+  .post-contents > p {
+    color: #fff;
+  }
+  .post-contents ol {
+    margin-top: 0.75rem;
+  }
+  .post-contents a {
+    display: grid;
+    grid-template-columns: 0.3rem minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 0.75rem;
+    padding-block: 0.4rem;
+    transition: color 0.3s;
+  }
+  .post-contents a::before {
+    content: '';
+    height: 0.3rem;
+    background: rgb(255 255 255 / 0.3);
+    transform: translateY(-0.2em);
+    transition: background-color 0.3s;
+  }
+  .post-contents a:is(:hover, [aria-current]) {
+    color: #fff;
+  }
+  .post-contents a[aria-current]::before {
+    background: #f5c542;
+  }
+
+  /* 62 to 72 letters in a line. Code and pictures may be wider. */
+  .post-body {
+    --between: 1.35em;
+    font-size: clamp(1.125rem, 1.06rem + 0.28vw, 1.3125rem);
+    line-height: 1.62;
+    letter-spacing: -0.004em;
+    color: #d5d5d5;
+    overflow-wrap: break-word;
+    hanging-punctuation: first;
+  }
+  .post-body > * + * {
+    margin-top: var(--between);
+  }
+  .post-body > :is(p, h2, h3, ul, ol, blockquote) {
+    max-width: 29.5em;
+  }
+  .post-body > p {
+    text-wrap: pretty;
+  }
+  .post-body > p:first-child {
+    max-width: 24em;
+    font-size: clamp(1.4rem, 1.2rem + 0.95vw, 2.05rem);
+    line-height: 1.24;
+    letter-spacing: -0.02em;
+    color: #fff;
+  }
+  .post-body > p:first-child + * {
+    margin-top: 1.9em;
+  }
+  .post-body strong {
+    font-weight: 500;
+    color: #fff;
+  }
+  .post-body em {
+    font-style: italic;
+    color: #fff;
+  }
+  .post-body a {
+    padding-block: 0;
+    color: #fff;
+  }
+  .post-body u {
+    text-decoration-color: rgb(255 255 255 / 0.4);
+    text-decoration-style: dotted;
+    text-underline-offset: 0.25em;
+  }
+  .post-body s {
+    color: #919191;
+  }
+  .post-body :is(h2, h3) {
+    font-weight: 400;
+    color: #fff;
+    text-wrap: balance;
+    outline: none;
+    scroll-margin-top: 6.5rem;
+  }
+  .post-body > h2 {
+    margin-top: 2.1em;
+    font-size: clamp(1.6rem, 1.35rem + 1.1vw, 2.3rem);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+  }
+  .post-body > h3 {
+    margin-top: 1.9em;
+    font-size: 1.18em;
+    line-height: 1.3;
+    letter-spacing: -0.012em;
+  }
+  .post-body > :is(h2, h3) + * {
+    margin-top: 0.8em;
+  }
+  .post-body :is(ul, ol) {
+    display: grid;
+    gap: 0.6em;
+  }
+  .post-body li {
+    position: relative;
+    padding-left: 1.35em;
+  }
+  .post-body li > :is(ul, ol, p + p) {
+    margin-top: 0.6em;
+  }
+  .post-body ul > li::before {
+    content: '';
+    position: absolute;
+    top: 0.62em;
+    left: 0;
+    width: 0.36em;
+    height: 0.36em;
+    background: #fff;
+  }
+  .post-body ul ul > li::before {
+    background: rgb(255 255 255 / 0.4);
+  }
+  .post-body ol {
+    counter-reset: item;
+  }
+  .post-body ol > li {
+    counter-increment: item;
+  }
+  .post-body ol > li::before {
+    content: counter(item);
+    position: absolute;
+    left: 0;
+    color: #919191;
+    font-variant-numeric: tabular-nums;
+  }
+  .post-body > blockquote {
+    margin-block: 1.7em;
+    font-family: 'Roxborough CF', serif;
+    font-size: clamp(1.7rem, 1.4rem + 1.35vw, 2.6rem);
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+    color: #fff;
+    max-width: 19em;
+    text-wrap: balance;
+  }
+  .post-body > hr {
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-block: 3em;
+    border: 0;
+    background: #fff;
+    box-shadow: 1.1rem 0 #fff, 2.2rem 0 #f5c542;
+  }
+  .post-body :not(pre) > code {
+    padding: 0.1em 0.3em;
+    font-family: 'PP Neue Montreal Mono', monospace;
+    font-size: 0.86em;
+    letter-spacing: -0.02em;
+    color: #fff;
+    background: rgb(255 255 255 / 0.1);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .post-body > .post-code,
+  .post-body > .post-figure {
+    margin-block: 2.2em;
+  }
+  .post-code {
+    background: #151517;
+  }
+  .post-code > figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1.25rem 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: #919191;
+  }
+  .post-code button {
+    margin: -0.4rem -0.6rem;
+    padding: 0.4rem 0.6rem;
+    cursor: pointer;
+    color: #d5d5d5;
+    transition: color 0.3s;
+  }
+  .post-code button:hover {
+    color: #fff;
+  }
+  .post-code pre {
+    padding: 0.9rem 1.25rem 1.35rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    font-family: 'PP Neue Montreal Mono', monospace;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    letter-spacing: -0.015em;
+    color: #d5d5d5;
+    tab-size: 2;
+    white-space: pre;
+  }
+  .post-code .is-comment {
+    color: #919191;
+  }
+  .post-code :is(.is-keyword, .is-added) {
+    color: #fff;
+  }
+  .post-code .is-keyword {
+    -webkit-text-stroke: 0.02em currentColor;
+  }
+  .post-code .is-string {
+    color: #a9c4b4;
+  }
+  .post-code .is-number {
+    color: #e0a98a;
+  }
+  .post-code .is-name {
+    color: #b3c3df;
+  }
+  .post-code .is-removed {
+    color: #919191;
+  }
+  .post-figure.is-high {
+    max-width: 28rem;
+  }
+  .post-figure > figcaption {
+    max-width: 38rem;
+    margin-top: 0.9rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: #a3a3a3;
+    text-wrap: pretty;
+  }
+
+  /*
+    How far the reader is. One layer is dim and the other is cut off after the
+    last square, so a step costs one small repaint and no layout.
+  */
+  .reading {
+    --at: 0;
+    --cell: calc(100% / (var(--squares) - 1));
+    position: fixed;
+    z-index: 40;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .reading[data-reading] {
+    opacity: 1;
+  }
+  .reading > * {
+    position: absolute;
+    inset: 0;
+  }
+  @media (max-width: 1023.98px) {
+    .reading {
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 0.75rem;
+      padding-inline: clamp(1.25rem, 5vw, 5rem);
+      background: #0b0b0c;
+    }
+    .reading > * {
+      inset: 4px clamp(1.25rem, 5vw, 5rem) auto;
+      height: 4px;
+    }
+    .reading > :is(i, b) {
+      background: repeating-linear-gradient(to right, currentColor 0 4px, transparent 4px calc((100% - 4px) / (var(--squares) - 1)));
+    }
+    .reading > b {
+      clip-path: inset(0 calc((100% - 4px) * (1 - var(--at) / (var(--squares) - 1)) + 4px) 0 0);
+    }
+    .reading > u {
+      right: auto;
+      left: calc(clamp(1.25rem, 5vw, 5rem) + (100% - 2 * clamp(1.25rem, 5vw, 5rem) - 4px) * var(--at) / (var(--squares) - 1));
+      width: 4px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .reading {
+      top: 50%;
+      right: calc(clamp(1.25rem, 5vw, 5rem) / 2 - 2px);
+      width: 4px;
+      height: calc((var(--squares) - 1) * 12px + 4px);
+      transform: translateY(-50%);
+    }
+    .reading > :is(i, b) {
+      background: repeating-linear-gradient(currentColor 0 4px, transparent 4px 12px);
+    }
+    .reading > b {
+      clip-path: inset(0 0 calc((var(--squares) - 1 - var(--at)) * 12px + 4px) 0);
+    }
+    .reading > u {
+      bottom: auto;
+      height: 4px;
+      transform: translateY(calc(var(--at) * 12px));
+    }
+  }
+  .reading > i {
+    color: rgb(255 255 255 / 0.22);
+  }
+  .reading > b {
+    color: #fff;
+  }
+  .reading > u {
+    background: #f5c542;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lead .post-headline,
+    .post-row-title,
+    .page-grid > .post-side-cover,
+    .reading {
+      transition: none;
+    }
+    .lead:hover .post-headline,
+    .post-row > a:hover .post-row-title {
+      transform: none;
+    }
+  }
+}

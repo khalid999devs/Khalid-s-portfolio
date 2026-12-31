@@ -1,42 +1,29 @@
-import { useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { textBlinkAnimation } from '../../../animations/textBlinkAnimation';
+import { Link, useLocation } from 'react-router-dom';
+import { useLenis } from 'lenis/react';
 import PropTypes from 'prop-types';
+import Logo from '../../Logo/Logo';
 
+/** The mark, the way home. Also in the admin bar. */
 const NavLogo = ({ onClick }) => {
-  const logoRef = useRef(null);
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (logoRef.current) {
-      textBlinkAnimation(logoRef.current);
-    }
-  }, [navigate]);
+  const { pathname } = useLocation();
+  const lenis = useLenis();
 
   return (
-    <div
-      className='relative flex items-center justify-center select-none gap-1 cursor-pointer'
+    <Link
+      to='/'
+      aria-label='Khalid Ahammed, home'
+      className='-m-2 flex w-fit items-center p-2 select-none pointer-all'
       onClick={() => {
-        navigate('/');
-        onClick && onClick();
+        // In the menu nobody sees the way, and the page behind it is held.
+        if (pathname === '/') lenis?.scrollTo(0, { force: true, immediate: Boolean(onClick) });
+        onClick?.();
       }}
     >
-      <span className='w-5 h-[0.5px] bg-onPrimary-main'></span>
-      <h1
-        ref={logoRef}
-        className='text-onPrimary-main text-pp-eiko! uppercase text-md'
-        style={{
-          fontFamily: 'PP Eiko',
-        }}
-      >
-        KHALID AHAMMED
-      </h1>
-    </div>
+      <Logo />
+    </Link>
   );
 };
 
-NavLogo.propTypes = {
-  onClick: PropTypes.func,
-};
+NavLogo.propTypes = { onClick: PropTypes.func };
 
 export default NavLogo;

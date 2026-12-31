@@ -1,112 +1,83 @@
 import { useEffect, useRef, useState } from 'react';
+import { NavLink } from 'react-router-dom';
 import NavLogo from './Admin/NavLogo';
-import { Link } from 'react-router-dom';
-import { OutlinedSmallButton } from '../Buttons/OutlinedButton';
 import PageNav from './PageNav';
-import { wordBlinkAnimation } from '../../animations/wordBlinkAnimation';
+import { mail } from '../Contact/contact';
 import { isUpwork } from '../../config';
 import { upworkedSocialLinks } from '../../Constants';
 import { resumeUrl } from '../../assets';
 import { useAppContext } from '../../hooks/useAppContext';
 
+// The CV is underlined from the start, so the page you are on is only brighter.
+const link =
+  'text-onPrimary-main underline-offset-[0.4em] transition-colors hover:text-white hover:underline aria-[current=page]:text-white';
+
 const Navbar = () => {
-  const [isPageMenu, setIsPageMenu] = useState(false);
-  const navBarRef = useRef(null);
+  const opener = useRef(null);
+  const [menu, setMenu] = useState(false);
+  const [away, setAway] = useState(false);
+  const [lifted, setLifted] = useState(false);
   const { settings } = useAppContext();
-  // Null when no resume has been uploaded, in which case the button is not
-  // rendered at all -- better than linking to a 404.
-  const resumeHref = resumeUrl(settings);
+  const resume = resumeUrl(settings);
 
+  // Out of the way while reading on, back with the first move up.
   useEffect(() => {
-    if (isPageMenu) {
-      document.body.style.overflow = 'hidden';
-      document.body.style.position = 'fixed';
-      document.body.style.width = '100%';
-    } else {
-      setTimeout(() => {
-        document.body.style.overflow = 'auto';
-        document.body.style.position = '';
-        document.body.style.width = '';
-      }, 1000);
-    }
-  }, [isPageMenu]);
-
-  useEffect(() => {
-    const triggers = [];
-    if (navBarRef.current) {
-      const animatingElements = [
-        ...document.querySelectorAll('.blink-animate-nav'),
-      ];
-
-      animatingElements.forEach((ele) => {
-        triggers.push(
-          wordBlinkAnimation(ele, null, navBarRef.current, false, false),
-        );
-      });
-    }
-
-    return () => triggers.forEach((trigger) => trigger?.kill());
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      setAway(y > last && y > 120);
+      setLifted(y > 24);
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   return (
     <>
-      <div ref={navBarRef} className='w-full fixed top-0 left-0 z-50'>
-        <div className='screen-max-width py-3.5 sec-x-padding flex items-center justify-between mix-blend-difference'>
-          <div>
-            <NavLogo />
-          </div>
-          {!isUpwork && resumeHref && (
-            <div className='hidden sm:inline-block'>
-              <OutlinedSmallButton
-                text={'My Resume'}
-                onClick={() => {
-                  window.open(resumeHref, '_blank', 'noopener,noreferrer');
-                }}
-              />
-            </div>
-          )}
-          <div className='flex items-center justify-between gap-6 text-sm'>
-            <Link
-              to={'/projects'}
-              className='blink-animate-nav text-flicker hidden! sm:inline! '
+      <header
+        className={`bar pointer-none fixed top-0 left-0 z-60 w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] has-focus-visible:translate-y-0 ${
+          away ? '-translate-y-[calc(100%+1.5rem)]' : ''
+        } ${menu ? 'opacity-0' : ''}`}
+      >
+        {/* Solid behind the links, soft only below them. */}
+        <div
+          className={`absolute inset-x-0 top-0 h-24 bg-linear-to-b from-body-main from-75% to-transparent transition-opacity duration-300 ${
+            lifted ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+        <div className='relative flex h-18 items-center justify-between gap-6 story-frame'>
+          <NavLogo />
+          <div className='flex items-center gap-8 type-note pointer-all'>
+            <nav aria-label='Pages' className='hidden gap-8 sm:flex'>
+              {!isUpwork && resume && (
+                <a href={resume} target='_blank' rel='noopener noreferrer' className={`${link} text-white! underline decoration-white/50 hover:decoration-white`}>
+                  My CV
+                </a>
+              )}
+              <NavLink to='/projects' className={link}>My projects</NavLink>
+              {isUpwork ? (
+                <a href={upworkedSocialLinks[0].path} target='_blank' rel='noopener noreferrer' className={link}>GitHub</a>
+              ) : (
+                <a href={mail('Hello Khalid')} className={link}>Email me</a>
+              )}
+            </nav>
+            {/* Larger than it looks, and its squares still end at the frame. */}
+            <button
+              ref={opener}
+              type='button'
+              aria-label='Open menu'
+              aria-haspopup='dialog'
+              className='-m-3 cursor-pointer p-3'
+              onClick={() => setMenu(true)}
             >
-              Projects
-            </Link>
-            {!isUpwork ? (
-              <Link
-                to={'mailto:khalidahammeduzzal@gmail.com'}
-                className=' blink-animate-nav text-flicker hidden! sm:inline!'
-              >
-                Email Me
-              </Link>
-            ) : (
-              <a
-                href={upworkedSocialLinks[0].path}
-                target='_blank'
-                rel='noreferrer'
-                className='transition-all blink-animate-nav duration-300 text-xs sm:text-sm text-flicker pointer-all'
-              >
-                {upworkedSocialLinks[0].title}
-              </a>
-            )}
-
-            {/* hamburger */}
-            <div
-              className='w-8 h-auto grid gap-1.5 select-none cursor-pointer'
-              onClick={() => {
-                setIsPageMenu(true);
-                // document.body.style.overflowY = 'hidden';
-              }}
-            >
-              <span className='w-full h-px bg-onPrimary-dark'></span>
-              <span className='w-full h-px bg-onPrimary-dark'></span>
-              <span className='w-full h-px bg-onPrimary-dark'></span>
-            </div>
+              <span className='menu-sign'>{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</span>
+            </button>
           </div>
         </div>
-      </div>
-      {/* nav menu page */}
-      <PageNav isPageMenu={isPageMenu} setIsPageMenu={setIsPageMenu} />
+      </header>
+      {menu && <PageNav opener={opener} onClosed={() => setMenu(false)} />}
     </>
   );
 };

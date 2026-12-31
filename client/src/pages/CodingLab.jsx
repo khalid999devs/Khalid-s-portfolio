@@ -1,66 +1,52 @@
-import { useNavigate } from 'react-router-dom';
-import { OutlinedBigIcon } from '../components/Buttons/OutlinedButton';
-import SectionLabel from '../components/utils/SectionLabel';
-import PageTransition from '../animations/PageTransition';
+import { Link } from 'react-router-dom';
+import Picture from '../components/Squares/Picture';
+import Loud from '../components/Text/Loud';
 import MetaCard from '../components/utils/MetaCard';
+import { useFloating } from '../hooks/useFloating';
+import { usePageScroll } from '../hooks/usePageScroll';
 
-// Deliberately unlinked: the route exists but nothing navigates to it yet.
-// Anyone who reaches it directly should still land on a finished-looking page
-// with a way out, not on the word "CodingLab" alone.
+const DOORS = [
+  { id: 'jump', name: 'Jump', line: 'Make the camera worse and see which way still gets the height right.' },
+  { id: 'agents', name: 'Ten agents', line: 'Choose how often each one is right and see how many runs survive all ten.' },
+  { id: 'computer', name: '22 bit adder', line: 'Flip the boxes and watch it add your two numbers, block by block.' },
+  { id: 'memory', name: 'Drawing board', line: 'My computer has 704 bits of memory and a face fits in there. Draw yours.' },
+];
+const pictureOf = (id) => `/lab/${id}.webp`;
+const loadAll = () => DOORS.forEach(({ id }) => Object.assign(new Image(), { src: pictureOf(id) }));
+
 const CodingLab = () => {
-  const navigate = useNavigate();
+  const { box, picture, at, rowProps, listProps } = useFloating();
+  usePageScroll();
 
   return (
-    <div className='w-full pb-28 min-h-screen screen-max-width pt-40 sec-x-padding'>
-      {/* Every route owns its metadata -- see the note in App.jsx. */}
-      <MetaCard
-        title={'Coding Lab'}
-        description={
-          'A place for the experiments and half-built ideas that never make it into a case study. Opening soon.'
-        }
-      />
-      {/* Thin by design, so it is worth nothing in search until it is real.
-          React 19 hoists this into <head> the same way MetaCard's tags go. */}
-      <meta name='robots' content='noindex' />
-
-      <div className='flex flex-col gap-8 w-full md:pl-28'>
-        <SectionLabel text={'Coming soon'} />
-
-        <div className='flex w-full justify-center md:justify-start items-center gap-4'>
-          <h1 className='text-[2.2rem] sm:text-[3rem] md:text-[4rem] text-pp-eiko text-letter-reveal'>
-            CODING
-          </h1>
-
-          <h1 className='text-[2.2rem] sm:text-[3rem] md:text-[4rem] text-letter-reveal'>
-            LAB
-          </h1>
+    <main className='page'>
+      <MetaCard title='Coding Lab' />
+      <div className='story-frame'>
+        <h1 className='fit-room'><Loud>Coding Lab</Loud></h1>
+        <div className='page-grid mt-10 md:mt-14'>
+          <p className='page-text type-lead text-onPrimary-main'>
+            <span className='block max-w-xl'>These are the small things I made for this site. Take one apart.</span>
+          </p>
         </div>
-
-        <p className='max-w-140 text-sm sm:text-base text-secondary-light leading-relaxed'>
-          A place for the experiments, the half-built ideas and the things I
-          take apart to see how they work — the ones that never turn into a case
-          study. It is still being put together.
-        </p>
-
-        <p className='text-[10px] sm:text-xs text-secondary-light opacity-80 uppercase text-montreal-mono'>
-          Meanwhile, the finished work lives here
-        </p>
-
-        <div className='flex flex-row flex-wrap gap-3 items-center justify-center md:justify-start'>
-          <OutlinedBigIcon
-            classes='border-[0.2px]! border-onPrimary-main/50 rounded-[3px]!'
-            text='Selected works'
-            onClick={() => navigate('/projects')}
-          />
-          <OutlinedBigIcon
-            classes='border-[0.2px]! border-onPrimary-main/50 rounded-[3px]!'
-            text='Back home'
-            onClick={() => navigate('/')}
-          />
+        <div ref={box} className='floats mt-16 pointer-all [--third:0rem] md:mt-24' {...listProps}>
+          <ul>
+            {DOORS.map(({ id, name, line }) => (
+              <li key={id}>
+                <Link to={`/#${id}`} className={`floats-row md:py-9 ${id === at ? 'is-shown' : ''}`} {...rowProps(id, loadAll)}>
+                  <h2 className='type-part floats-name'>{name}</h2>
+                  <p className='type-lead text-onPrimary-main'>{line}</p>
+                  <img src={pictureOf(id)} alt='' width={960} height={720} loading='lazy' decoding='async' className='floats-thumb' />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div ref={picture} aria-hidden='true' className='floats-picture'>
+            <Picture src={pictureOf(at ?? DOORS[0].id)} alt='' className='aspect-4/3 w-full' />
+          </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 
-export default PageTransition(CodingLab);
+export default CodingLab;

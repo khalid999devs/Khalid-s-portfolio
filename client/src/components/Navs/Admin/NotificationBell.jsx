@@ -9,6 +9,7 @@ import {
   MdRefresh,
 } from 'react-icons/md';
 import { reqs } from '../../../axios/requests';
+import { isUpwork } from '../../../config';
 import IconButton from '../../Buttons/IconButton';
 
 /**
@@ -53,6 +54,7 @@ const ACTION_LINKS = {
   accounts: { to: '/admin/settings#accounts', label: 'Open accounts' },
   projects: { to: '/admin/projects', label: 'Open projects' },
   messaging: { to: '/admin/messaging', label: 'Open Mail & SMS' },
+  ...(isUpwork ? {} : { messages: { to: '/admin/messages', label: 'Open messages' } }),
   visits: { to: '/admin', label: 'Open dashboard' },
 };
 

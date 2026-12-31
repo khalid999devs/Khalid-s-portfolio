@@ -1,7 +1,14 @@
 import { reqs } from '../axios/requests';
+import { isUpwork } from '../config';
 import { HttpError, request } from './http';
+import { asAbout, asCard, asProject, asSettings } from './shape';
 
 const PREFETCH_TTL_MS = 30000;
+
+// The answer in the shape the build embeds, see shape.js.
+export const inShape = (shape) => (answer) =>
+  answer?.succeed && answer.result ? { ...answer, result: shape(answer.result) } : answer;
+const build = { upwork: isUpwork };
 
 const postProjects = (body, options) =>
   request(reqs.GET_PROJECT, { ...options, method: 'POST', body });
@@ -22,21 +29,20 @@ const readProjects = (path, body, options) =>
     return postProjects(body, options);
   });
 
-export const fetchSettings = (options) => request(reqs.GET_SETTINGS, options);
+export const fetchSettings = (options) =>
+  request(reqs.GET_SETTINGS, options).then(inShape((row) => asSettings(row, build)));
 
 export const fetchProjects = (options) =>
-  readProjects(reqs.GET_PROJECT, { mode: 'all' }, options);
+  readProjects(reqs.GET_PROJECT, { mode: 'all' }, options).then(
+    inShape((rows) => rows.map((row) => asCard(row, build)))
+  );
 
-// The GET route takes a numeric id. Anything else goes to the POST, which
-// answers a malformed id the way it always has.
-const fetchProject = (id) => {
-  const body = { mode: 'single', projectId: id };
-  return /^\d+$/.test(id)
-    ? readProjects(`${reqs.GET_PROJECT}/${id}`, body)
-    : postProjects(body);
-};
+const fetchProject = (id) =>
+  readProjects(`${reqs.GET_PROJECT}/${id}`, { mode: 'single', projectId: id }).then(
+    inShape((row) => asProject(row, build))
+  );
 
-const fetchAbout = () => request(reqs.GET_ABOUT);
+export const fetchAbout = () => request(reqs.GET_ABOUT).then(inShape((row) => asAbout(row, build)));
 
 // A prefetch is used once and only while fresh, so a page never shows data
 // older than the visit that opened it.
@@ -44,7 +50,7 @@ const prefetched = new Map();
 
 // Resolves when the request has settled, whichever way; the outcome itself
 // belongs to whoever takes it.
-const prefetch = (key, load) => {
+export const prefetch = (key, load) => {
   const entry = prefetched.get(key);
   if (entry && Date.now() - entry.at < PREFETCH_TTL_MS) return entry.settled;
 
@@ -57,7 +63,7 @@ const prefetch = (key, load) => {
   return settled;
 };
 
-const take = (key, load) => {
+export const take = (key, load) => {
   const entry = prefetched.get(key);
   prefetched.delete(key);
   return entry && Date.now() - entry.at < PREFETCH_TTL_MS ? entry.pending : load();
@@ -73,7 +79,3 @@ export const prefetchProjectOnHover = (id) => (event) => {
 
 export const takeProject = (id) =>
   take(`project:${id}`, () => fetchProject(String(id)));
-
-export const prefetchAbout = () => prefetch('about', fetchAbout);
-
-export const takeAbout = () => take('about', fetchAbout);

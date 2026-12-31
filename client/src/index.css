@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* A phone lying on its side. */
+@custom-variant side (@media (orientation: landscape) and (max-height: 520px) and (min-width: 521px));
+
 /*
   Tailwind 4 reads its theme from CSS, but the JS config still works through
   @config and is kept deliberately: porting the palette and breakpoints to
@@ -83,14 +86,6 @@
 }
 
 @font-face {
-  font-family: 'Neue Montreal';
-  src: url('/Fonts/NeueMontreal-Regular.woff2') format('woff2');
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
   font-family: 'Roxborough CF';
   src: url('/Fonts/RoxboroughCF-RegularItalic.woff2') format('woff2');
   font-weight: normal;
@@ -108,11 +103,349 @@
 .text-montreal-medium {
   font-family: 'PP Neue Montreal', sans-serif;
 }
-.text-montreal-regular {
-  font-family: 'Neue Montreal', sans-serif;
-}
 .text-rox-italic {
   font-family: 'Roxborough CF';
+}
+
+/*
+  The scale of the home page. Six sizes, all fluid from a 360 px phone to a
+  large screen, so no size is ever chosen inside a section. The outer min() keeps
+  a long word on the screen when somebody doubles the text of their browser.
+*/
+@layer components {
+  .type-title {
+    font-family: 'PP Neue Montreal', sans-serif;
+    font-size: min(12.4vw, clamp(min(2.5rem, 11.2vw), 1.6rem + 3.5vw, 5.25rem));
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  .type-part {
+    font-family: 'PP Neue Montreal', sans-serif;
+    font-size: min(11vw, clamp(2.125rem, 1.6rem + 2vw, 3.625rem));
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .type-loud {
+    font-family: 'Roxborough CF', serif;
+    font-size: 1.1em;
+    letter-spacing: -0.02em;
+    /* On one line, unless the screen itself is too narrow for it. */
+    display: inline-block;
+    width: max-content;
+    max-width: calc(100vw - 1.5 * clamp(1.25rem, 5vw, 5rem));
+  }
+  .type-lead {
+    font-size: clamp(1.0625rem, min(4.72vw, 1.04rem + 0.36vw), 1.4rem);
+    line-height: 1.45;
+    letter-spacing: -0.008em;
+    text-wrap: pretty;
+  }
+  /* One line as wide as the page. */
+  .type-huge {
+    font-family: 'Roxborough CF', serif;
+    font-size: clamp(min(4rem, 18vw), 17.2vw, 17.5rem);
+    line-height: 0.86;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+  .type-item {
+    font-family: 'PP Neue Montreal', sans-serif;
+    font-size: min(9vw, clamp(1.5rem, 1.2rem + 1.2vw, 2.375rem));
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+  }
+  .type-body {
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  .type-note {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  /* The same margins and the same air for every section. */
+  .story-frame {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 5vw, 5rem);
+  }
+  /* The text beside a title always starts on the same line. */
+  .story-aside {
+    width: min(100%, 26rem);
+  }
+  @media (min-width: 80rem) {
+    .story-aside {
+      width: calc((100% - 2 * clamp(1rem, 2.2vw, 2rem)) / 3);
+    }
+  }
+  /* A line of a list. The columns stand on the same lines in every list. */
+  .story-row {
+    display: grid;
+    align-items: baseline;
+    gap: 0.25rem clamp(1rem, 2.2vw, 2rem);
+  }
+  @media (min-width: 48rem) {
+    .story-row {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+    .story-row > :nth-child(1) {
+      grid-column: span 4;
+    }
+    .story-row > :nth-child(2) {
+      grid-column: span 5;
+    }
+    .story-row > :nth-child(3) {
+      grid-column: span 3;
+    }
+    .story-row > :last-child {
+      text-align: right;
+    }
+  }
+  /*
+    While the code is open only the dots are left. To fade the page itself is too
+    much for some graphics cards, so a night falls over it and the dots stand on top.
+  */
+  .story-canvas {
+    transition: z-index 0s 0.35s;
+  }
+  .story-night {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    background: #0b0b0c;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s;
+  }
+  .story-canvas.is-alone {
+    z-index: 6;
+    transition: none;
+  }
+  .is-alone + .story-night {
+    opacity: 1;
+  }
+  .code-panel {
+    animation: panel-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .code-panel[data-leaves] {
+    animation: panel-out 0.26s ease-in forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .story-night,
+    .story-canvas {
+      transition: none;
+    }
+    .code-panel,
+    .code-panel[data-leaves] {
+      animation-duration: 1ms;
+    }
+  }
+  .floats {
+    position: relative;
+  }
+  .floats li {
+    border-top: 1px solid rgb(255 255 255 / 0.2);
+  }
+  .floats li:last-child {
+    border-bottom: 1px solid rgb(255 255 255 / 0.2);
+  }
+  .floats-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5.5rem;
+    align-items: baseline;
+    gap: 0.25rem 1.25rem;
+    padding-block: 1.25rem;
+    transition: opacity 0.3s;
+  }
+  .floats-row > * {
+    grid-column: 1;
+  }
+  .floats-name {
+    transition: translate 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .floats-thumb {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+  .floats-picture {
+    display: none;
+  }
+  @media (min-width: 48rem) {
+    .floats-row {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) var(--third, 7rem) 8rem;
+      padding-block: 1.5rem;
+    }
+    .floats-row > * {
+      grid-area: auto;
+    }
+    .floats-row > .floats-thumb {
+      grid-column: -2;
+    }
+  }
+  @media (min-width: 48rem) and (hover: hover) {
+    .floats-row {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) var(--third, 7rem);
+    }
+    .floats-thumb {
+      display: none;
+    }
+    .floats[data-on] .floats-row:not(.is-shown) {
+      opacity: 0.4;
+    }
+    .floats[data-on] .is-shown .floats-name {
+      translate: 0.75rem;
+    }
+    .floats-picture {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      width: clamp(15rem, 24vw, 24rem);
+      opacity: 0;
+      translate: 0 -50%;
+      scale: 0.92;
+      transition: opacity 0.25s, scale 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .floats[data-on] .floats-picture {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .floats-name,
+    .floats-picture {
+      transition: none;
+    }
+  }
+  .story-air {
+    padding-block: clamp(6rem, 16svh, 11rem);
+  }
+  .story-link {
+    /* Room for a finger, without moving the lines. */
+    padding-block: 0.35em;
+    text-decoration: underline;
+    text-decoration-color: rgb(255 255 255 / 0.4);
+    text-underline-offset: 0.35em;
+    text-decoration-thickness: 1px;
+    cursor: pointer;
+    transition: text-decoration-color 0.3s;
+  }
+  .story-link:hover {
+    text-decoration-color: #fff;
+  }
+  .story-button {
+    display: inline-flex;
+    gap: 0.65em;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    padding: 0.9em 1.6em;
+    border-radius: 999px;
+    background: #fff;
+    color: #0b0b0c;
+    cursor: pointer;
+    transition:
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.3s;
+  }
+  /* The second of two. Dark inside, so no dot runs through its words. */
+  .story-button[data-line] {
+    background: rgb(11 11 12 / 0.75);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45);
+  }
+  .story-button[data-line]:hover,
+  article:has(.work-picture:hover) .story-button[data-line] {
+    box-shadow: inset 0 0 0 1px #fff;
+  }
+  /* Words stay readable while bright dots pass behind them. */
+  :is(.story, .page, .foot) {
+    text-shadow: 0 0 2px #0b0b0c, 0 0 3px #0b0b0c, 0 0 5px #0b0b0c, 0 0 9px #0b0b0c;
+  }
+  :is(.story, .page, .foot) .story-button {
+    text-shadow: none;
+  }
+  @media (min-width: 768px) {
+    .story .md\:mix-blend-difference {
+      text-shadow: none;
+    }
+  }
+  @media (min-width: 1024px) {
+    .story .lg\:mix-blend-difference {
+      text-shadow: none;
+    }
+  }
+  .story-button:active {
+    transform: scale(0.95);
+  }
+  /*
+    On a narrow screen the squares fly right through the text. Behind it they
+    are dimmed, with soft edges so that no box is seen.
+  */
+  @media (max-width: 63.99rem) {
+    .story-calm {
+      position: relative;
+      isolation: isolate;
+    }
+    .story-calm::before {
+      content: '';
+      position: absolute;
+      inset: -2.25rem calc(-1 * var(--edge, 1.25rem));
+      z-index: -1;
+      background: #0b0b0c;
+      opacity: 0.78;
+      mask-image: linear-gradient(transparent, #000 2.25rem, #000 calc(100% - 2.25rem), transparent);
+      pointer-events: none;
+    }
+  }
+  /* Without WebGL 2 or JavaScript the page is its words, pictures and links. */
+  :is(html:not([data-js]), .story[data-flat]) .needs-dots {
+    display: none !important;
+  }
+  :is(html:not([data-js]) .story, .story[data-flat]) :is(.story-step, article) {
+    min-height: 0 !important;
+    padding-block: 2rem !important;
+  }
+  .story[data-flat] .story-canvas {
+    position: relative !important;
+  }
+  .story[data-flat] [role='switch']:not(.story-button) {
+    border: 1px solid rgb(255 255 255 / 0.4);
+  }
+  .story[data-flat] [role='switch'][aria-checked='true']:not(.story-button) {
+    background: #fff;
+  }
+  .story input[type='range'] {
+    height: 2rem;
+    touch-action: pan-y;
+  }
+  .story :focus-visible {
+    outline: 2px solid #f5c542;
+    outline-offset: 3px;
+  }
+  /* What gets the focus never stops behind the header, or behind the picture on a phone. */
+  .story :is(a, button, input, [role='slider'], [role='application']),
+  .page :is(a, button) {
+    scroll-margin-block: 5.5rem;
+  }
+  @media (max-width: 767px) {
+    .page ul:not(.gallery) > li > a.group {
+      scroll-margin-top: calc(44svh + 5rem);
+    }
+  }
+  /* A page change puts the focus on the new title. Nobody can press it, so it shows no mark. */
+  :is(.page, .story) h1:focus-visible {
+    outline: none;
+  }
 }
 
 /*
@@ -150,12 +483,12 @@
     width: 100%;
     /* overflow-x: hidden; */
     height: 100%;
-    background: #161616;
+    background: #0b0b0c;
     font-family: 'PP Neue Montreal', sans-serif;
   }
 
   canvas {
-    touch-action: none;
+    touch-action: pan-y pinch-zoom;
   }
 }
 
@@ -164,13 +497,6 @@
   margin-inline-end: auto;
   position: relative;
   max-width: 1560px;
-}
-
-.body-max-width {
-  margin-inline-start: auto;
-  margin-inline-end: auto;
-  position: relative;
-  max-width: 1360px;
 }
 
 .box-big-shadow {
@@ -207,9 +533,6 @@
   .sec-x-padding {
     @apply px-1.25 sm:px-2.5 md:px-5 lg:px-7.5;
   }
-  .sec-inner-x-padding {
-    @apply px-2.5 sm:px-3.75 md:px-8.75 lg:px-15;
-  }
   .sec-project-x-padding {
     @apply px-2 sm:px-6 md:px-14 lg:px-20;
   }
@@ -234,25 +557,6 @@
 
   .pointer-all {
     @apply pointer-events-auto;
-  }
-
-  .page-blocks-container {
-    @apply fixed top-0 left-0 w-screen h-screen flex flex-col pointer-events-none z-50;
-  }
-
-  .row {
-    @apply flex-1 w-full flex;
-  }
-
-  .block-motion {
-    @apply relative flex-1 bg-onPrimary-main m-[-0.25px];
-  }
-
-  .transition-in .block-motion {
-    @apply origin-top;
-  }
-  .transition-out .block-motion {
-    @apply origin-bottom;
   }
 }
 
@@ -305,49 +609,372 @@
 }
 
 /* cursor animation */
-.block {
-  width: 50px;
-  height: 50px;
-  border: 0.01px solid rgba(255, 255, 255, 0.005);
-  transition: border-color 0.3s ease;
+
+
+/*
+  The pages behind the home page. Text stands on three lines only: the left
+  edge of the frame, the start of the fifth of twelve columns and the right edge.
+*/
+@layer components {
+  .page {
+    position: relative;
+    width: 100%;
+    overflow-x: clip;
+    padding-top: clamp(8rem, 20svh, 12rem);
+  }
+  .page-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: min(5vw, clamp(1rem, 2.2vw, 2rem));
+  }
+  .page-grid > * {
+    grid-column: 1 / -1;
+  }
+  @media (min-width: 768px) {
+    .page-grid > .page-label {
+      grid-column: 1 / span 4;
+    }
+    .page-grid > .page-text {
+      grid-column: 5 / -1;
+    }
+  }
+  :is(.page, .bar, .menu, .foot) :focus-visible {
+    outline: 2px solid #f5c542;
+    outline-offset: 3px;
+  }
+
+  /* A line in the slanted serif, sized to its column. See Text/Loud.jsx. */
+  .fit-room {
+    container-type: inline-size;
+  }
+  .type-fit {
+    display: block;
+    font-family: 'Roxborough CF', serif;
+    font-size: min(var(--most, 17rem), 46svh, 98cqi / var(--narrow));
+    line-height: 0.92;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+  }
+  .type-fit > span {
+    display: block;
+    margin-left: var(--shift, 0);
+  }
+  @container (min-width: 700px) {
+    .type-fit {
+      font-size: min(var(--most, 17rem), 46svh, 98cqi / var(--wide));
+    }
+    .type-fit[data-split='phone'] > span {
+      display: inline;
+    }
+    .type-fit[data-split='phone'] > span + span {
+      margin-left: 0;
+    }
+  }
+
+  /* A square stands between two words and never at the end of a line. */
+  .square-list {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 0.2em;
+    margin-left: -1.7em;
+    clip-path: inset(0 0 0 1.5em);
+  }
+  .square-list > * {
+    display: flex;
+    align-items: center;
+  }
+  .square-list > ::before {
+    content: '';
+    width: 0.3em;
+    height: 0.3em;
+    margin-inline: 0.7em;
+    background: rgb(255 255 255 / 0.4);
+  }
+
+  /* All pictures of a project. On a phone one below the other. */
+  .gallery {
+    display: grid;
+    grid-auto-flow: dense;
+    gap: clamp(0.75rem, 1.4vw, 1.25rem);
+  }
+  .gallery > * {
+    aspect-ratio: 4 / 3;
+  }
+  @media (min-width: 768px) {
+    .gallery {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .gallery > [data-span='whole'] {
+      grid-column: 1 / -1;
+    }
+    .gallery > [data-span='half'] {
+      grid-column: span 3;
+    }
+    .gallery > [data-span^='large'] {
+      grid-column: 1 / span 4;
+      grid-row: span 2;
+    }
+    .gallery > [data-span='large-right'] {
+      grid-column: 3 / span 4;
+    }
+    .gallery > [data-span^='small'] {
+      grid-column: span 2;
+      aspect-ratio: auto;
+    }
+    /* Beside the large one, or `dense` puts it into a row of its own without a height. */
+    .gallery > [data-span='small-below'] {
+      grid-column: 1 / span 2;
+    }
+  }
+
+  .viewer {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: #0b0b0c;
+    color: #fff;
+    animation: viewer-in 0.3s;
+  }
+  .viewer::backdrop {
+    background: transparent;
+  }
+  .viewer-row {
+    display: flex;
+    height: calc(100% - 5rem);
+    overflow: auto hidden;
+    overscroll-behavior: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .viewer-row::-webkit-scrollbar {
+    display: none;
+  }
+  .viewer-row > li {
+    display: grid;
+    flex: 0 0 100%;
+    place-items: center;
+    padding: clamp(0.75rem, 2vw, 1.5rem) clamp(0.75rem, 3vw, 3rem) 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .viewer-row img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: calc(100dvh - 5rem - clamp(0.75rem, 2vw, 1.5rem));
+  }
+
+  /* Nine squares. Four step back and the rest is a cross. */
+  .menu-sign {
+    display: grid;
+    grid-template-columns: repeat(3, 5px);
+    gap: 4px;
+  }
+  .menu-sign > i {
+    width: 5px;
+    height: 5px;
+    background: currentColor;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  :is(button:hover, .menu-close) > .menu-sign > i:nth-child(even) {
+    transform: scale(0);
+  }
+  .menu-close:hover > .menu-sign > i:nth-child(even) {
+    transform: scale(0.5);
+  }
+
+  /* Clear, because the galaxy stands behind it, see animations/passage.js. */
+  .menu {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    color: #fff;
+    background: none;
+    transition: opacity 0.2s;
+  }
+  .menu::backdrop {
+    background: none;
+  }
+  .menu[data-closing] {
+    opacity: 0;
+  }
+  .menu-list {
+    width: fit-content;
+  }
+  .menu-list > li {
+    animation: row-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) calc(0.16s + var(--at) * 0.045s) backwards;
+  }
+  .menu-link {
+    --size: clamp(2.25rem, min(11.5vw, 8.4svh), 5.5rem);
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    width: fit-content;
+    padding-block: 0.05em;
+    font-size: var(--size);
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+    color: #a3a3a8;
+    text-shadow: 0 0 0.12em #0b0b0c;
+    transition:
+      color 0.4s,
+      translate 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* The lit square of the logo stands before the page that is pointed at. */
+  .menu-link::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 0.07em);
+    left: -0.42em;
+    width: 0.16em;
+    height: 0.16em;
+    background: #f5c542;
+    scale: 0;
+    transition: scale 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .menu-note {
+    font-size: max(0.875rem, min(0.17em, 1rem));
+    letter-spacing: 0;
+    color: #a3a3a8;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .menu-list:not(:hover, :focus-within) .menu-link[aria-current],
+  .menu-link:is(:hover, :focus-visible) {
+    color: #fff;
+    translate: 0.42em 0;
+    &::before {
+      scale: 1;
+    }
+    & > .menu-note {
+      opacity: 1;
+    }
+  }
+  .menu-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem 2.5rem;
+    margin-top: 2rem;
+    padding-block: 1.25rem 2rem;
+    border-top: 1px solid rgb(255 255 255 / 0.2);
+    animation: face-in 0.5s ease-out 0.45s backwards;
+  }
+
+  .row-in {
+    animation: row-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--wait, 0ms) backwards;
+  }
+  .waiting {
+    display: grid;
+    grid-template-columns: repeat(3, 6px);
+    gap: 6px;
+  }
+  .waiting > i {
+    width: 6px;
+    height: 6px;
+    background: #fff;
+    animation: waiting 1.4s ease-in-out var(--wait) infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .menu-list > li,
+    .menu-foot,
+    .row-in,
+    .waiting > i {
+      animation: none;
+    }
+    .menu {
+      background: #0b0b0c;
+    }
+    .menu-link,
+    .menu-sign > i {
+      transition: none;
+    }
+  }
+
+  /* Forced colours paint every background over, and these squares are nothing else. */
+  @media (forced-colors: active) {
+    .menu-sign > i,
+    [class~='bg-current'] {
+      background: CanvasText;
+    }
+    .story-button,
+    .story [role='switch'] {
+      border: 1px solid;
+    }
+    label:has(input:checked) {
+      outline: 2px solid Highlight;
+    }
+  }
+  @media (forced-colors: active) and (prefers-color-scheme: light) {
+    .story-canvas,
+    .story section canvas {
+      filter: invert(1);
+    }
+  }
+  @media print {
+    .bar {
+      position: absolute !important;
+    }
+    /* No squares build a picture that nobody has scrolled to. */
+    .page img {
+      opacity: 1 !important;
+    }
+    .page canvas,
+    .space {
+      display: none;
+    }
+  }
 }
 
-.highlight {
-  border-color: rgba(255, 255, 255, 0.3);
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem);
+  }
 }
-
-/* Michibot interactive styles */
-.michibot-active {
-  filter: drop-shadow(0 0 20px rgba(99, 102, 241, 0.5))
-    drop-shadow(0 0 40px rgba(99, 102, 241, 0.3));
-  animation: pulse-glow 2s ease-in-out infinite;
-  will-change: transform;
-  backface-visibility: hidden;
-  transform: translateZ(0);
+@keyframes panel-out {
+  to {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
 }
-
-/* While the bot flies, the page beneath stays usable, and its movement is not
-   eased a second time by the element's own transition. */
-[data-flying] {
-  will-change: transform;
-  transition-property: filter;
+@keyframes viewer-in {
+  from {
+    background: transparent;
+  }
 }
-
-[data-flying],
-[data-flying] * {
-  pointer-events: none !important;
+@keyframes face-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
 }
-
-@keyframes pulse-glow {
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+@keyframes waiting {
   0%,
+  60%,
   100% {
-    filter: drop-shadow(0 0 20px rgba(99, 102, 241, 0.5))
-      drop-shadow(0 0 40px rgba(99, 102, 241, 0.3));
+    opacity: 0.18;
+    transform: scale(0.6);
   }
-  50% {
-    filter: drop-shadow(0 0 30px rgba(99, 102, 241, 0.7))
-      drop-shadow(0 0 50px rgba(99, 102, 241, 0.5));
+  30% {
+    opacity: 1;
+    transform: scale(1);
   }
 }
-
-/* Michibot tooltip/dialogue */

@@ -1,5 +1,3 @@
-import { useEffect, useRef } from 'react';
-import gsap from 'gsap';
 import PrimaryButton from '../Buttons/PrimaryButton';
 import { loadingGif } from '../../assets';
 import PropTypes from 'prop-types';
@@ -16,48 +14,6 @@ const Popup = ({
   loading,
   onClose,
 }) => {
-  const alertRef = useRef();
-  const timeline = useRef();
-
-  useEffect(() => {
-    const el = alertRef.current;
-
-    // Show or hide the alert based on the state prop
-    if (state) {
-      timeline.current = gsap.timeline();
-      timeline.current
-        .to(el, {
-          display: 'flex',
-        })
-        .to(
-          el,
-          {
-            scale: 1,
-            opacity: 1,
-            duration: 0.2,
-          },
-          0
-        );
-    } else {
-      timeline.current = gsap.timeline();
-      timeline.current
-        .to(el, {
-          scale: 0,
-          opacity: 0,
-          duration: 0.3,
-        })
-        .to(el, {
-          display: 'none',
-        });
-    }
-
-    // Cleanup animations on unmount
-    return () => {
-      timeline?.current?.kill();
-      gsap.killTweensOf(el);
-    };
-  }, [state]);
-
   // Close the alert manually
   const closePop = () => {
     setPopup((prev) => ({ ...prev, state: false }));
@@ -65,10 +21,11 @@ const Popup = ({
   };
 
   return (
-    // <div className='fixed '>
     <div
-      ref={alertRef}
-      className={`p-4 px-5 hidden flex-col items-center justify-between gap-4 min-h-50 max-w-100 w-full ${
+      role={type === 'error' ? 'alert' : 'status'}
+      className={`p-4 px-5 flex flex-col items-center transition-[opacity,scale,visibility] duration-200 ${
+        state ? '' : 'invisible scale-0 opacity-0'
+      } justify-between gap-4 min-h-50 max-w-[min(25rem,calc(100vw-2rem))] w-full ${
         type === 'success'
           ? 'bg-green-600'
           : type === 'error'
@@ -79,10 +36,10 @@ const Popup = ({
           ? 'bg-secondary-main'
           : 'bg-text-main'
       } shadow-lg rounded-xl fixed top-[50%] z-50 left-[50%] ${classes}`}
-      style={{ transform: 'translate(-50%,-50%)' }}
+      style={{ translate: '-50% -50%' }}
     >
       <p
-        className={`w-full text-lg p-2 text-left ${
+        className={`w-full max-h-[60vh] overflow-y-auto wrap-anywhere text-lg p-2 text-left ${
           type === 'warning'
             ? 'text-text-main'
             : type === 'normal'
@@ -115,7 +72,6 @@ const Popup = ({
         </div>
       )}
     </div>
-    // </div>
   );
 };
 

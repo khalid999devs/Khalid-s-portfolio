@@ -1,25 +1,16 @@
-import Hero from '../components/Home/Hero';
-import About from '../components/Home/About';
-import ProjectsShows from '../components/Home/Projects';
-import HRLine from '../components/utils/HRLine';
-import ProjectBanner from '../components/Home/ProjectBanner';
-import PageTransition from '../animations/PageTransition';
+import Story from '../immersive/Story';
 import MetaCard from '../components/utils/MetaCard';
+import { usePageScroll } from '../hooks/usePageScroll';
 
 const Home = () => {
+  usePageScroll();
   return (
-    <div className='w-full pb-16'>
+    <main className='w-full pb-16'>
       {/* Every route owns its metadata -- see the note in App.jsx. */}
       <MetaCard />
-      <Hero />
-      <HRLine />
-      <About />
-      <HRLine />
-      <ProjectBanner />
-      <HRLine />
-      <ProjectsShows />
-    </div>
+      <Story />
+    </main>
   );
 };
 
-export default PageTransition(Home);
+export default Home;

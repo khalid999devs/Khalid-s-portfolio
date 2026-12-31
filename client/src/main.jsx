@@ -14,15 +14,16 @@ import {
   AdminProjects,
   EditProject,
   CreateProject,
+  Blog,
+  WritePost,
+  PreviewPost,
+  Messages,
   Settings,
   Messaging,
 } from './pages/Admin/lazy.js';
 
 //client
-import Projects from './pages/Projects.jsx';
-import About from './pages/About.jsx';
-import SingleProject from './pages/SingleProject.jsx';
-import CodingLab from './pages/CodingLab.jsx';
+import { lazyPage, warmPages } from './pages/lazy.js';
 
 import Loader from './components/utils/Loader.jsx';
 import Started from './components/utils/Started.jsx';
@@ -33,28 +34,19 @@ import { installErrorReporting, reportError } from './utils/reportError.js';
 installErrorReporting();
 installChunkRecovery();
 
-const PAGES = {
-  home: <Home />,
-  projects: <Projects />,
-  about: <About />,
-  singleProject: <SingleProject />,
-  codingLab: <CodingLab />,
-};
-
 // The same children this used to spell out, built from the manifest the
 // sitemap generator also reads. One list, so a new page cannot exist in the
 // router and be missing from search.
 //
-// A route with no entry in PAGES throws at module load. React Router renders
-// an undefined element as nothing, which is a blank page that looks like a
-// routing bug and takes far longer to find than this.
+// A route without a page throws at module load. React Router renders an
+// undefined element as nothing, which is a blank page that looks like a routing
+// bug and takes far longer to find than this.
 const publicChildren = publicRoutes.map(({ id, path }) => {
-  const element = PAGES[id];
-  if (!element) throw new Error(`No page component for route "${id}"`);
+  if (path === '/') return { index: true, element: <Home /> };
 
-  return path === '/'
-    ? { index: true, element }
-    : { path: path.slice(1), element };
+  const page = lazyPage(id);
+  if (!page) throw new Error(`No page component for route "${id}"`);
+  return { path: path.slice(1), ...page };
 });
 
 const router = createBrowserRouter([
@@ -62,7 +54,22 @@ const router = createBrowserRouter([
     path: '/',
     element: <App />,
     errorElement: <ErrorPage />,
-    children: publicChildren,
+    children: [
+      ...publicChildren,
+      // Among the public pages, so it looks exactly like one.
+      ...(PreviewPost
+        ? [
+            {
+              path: 'admin/blog/:id/preview',
+              element: (
+                <Suspense fallback={<Loader classes='min-h-screen' />}>
+                  <PreviewPost />
+                </Suspense>
+              ),
+            },
+          ]
+        : []),
+    ],
   },
   {
     path: '/admin-login',
@@ -98,6 +105,13 @@ const router = createBrowserRouter([
         path: 'add-project',
         element: <CreateProject />,
       },
+      ...(Blog
+        ? [
+            { path: 'blog', element: <Blog /> },
+            { path: 'blog/:id', element: <WritePost /> },
+          ]
+        : []),
+      ...(Messages ? [{ path: 'messages', element: <Messages /> }] : []),
       {
         path: 'messaging',
         element: <Messaging />,
@@ -133,11 +147,30 @@ const mount = () =>
 // vite.config.js), so the app waits for it here and never renders unstyled.
 const stylesheet = document.querySelector('link[data-app-css]');
 
+// A page that comes with its route: the loader in index.html stays up for it.
+const firstPage = new Promise((resolve) => {
+  if (router.state.initialized) {
+    resolve();
+    return;
+  }
+  const stop = router.subscribe(({ initialized }) => {
+    if (!initialized) return;
+    stop();
+    resolve();
+  });
+});
+
 // The link's own handlers switch it on as well; done here too so the app
 // never depends on an inline handler having run.
-const start = () => {
+const start = async () => {
   if (stylesheet) stylesheet.media = 'all';
+  // WebKit may load it again here. Until then it is known, but not in use.
+  const styled = () => getComputedStyle(document.documentElement).getPropertyValue('--spacing');
+  for (let i = 0; stylesheet && !styled() && i < 120; i += 1) await new Promise((done) => setTimeout(done, 16));
+  await firstPage;
   mount();
+  // The admin panel leads to no public page.
+  if (!window.location.pathname.startsWith('/admin')) warmPages();
 };
 
 if (!stylesheet || stylesheet.sheet || stylesheet.media !== 'print') {

@@ -2,80 +2,18 @@ import { FiGithub } from 'react-icons/fi';
 import { RiLinkedinLine } from 'react-icons/ri';
 import { BsYoutube } from 'react-icons/bs';
 import { RiTwitterXFill } from 'react-icons/ri';
-import { MdSpaceDashboard } from 'react-icons/md';
-import { MdOutlineLaptopMac } from 'react-icons/md';
-import { MdOutlineAddToQueue } from 'react-icons/md';
-import { MdSettings } from 'react-icons/md';
-import { MdOutlineArticle } from 'react-icons/md';
 
+// Decided on the build flag itself, so the other links never enter the Upwork files.
+const UPWORK = import.meta.env.VITE_IS_UPWORK === 'true';
+
+/** `note` stands beside the name in the menu. */
 export const pageNavLinks = [
-  {
-    title: 'Home',
-    path: '/',
-  },
-  {
-    title: 'Projects',
-    path: '/projects',
-  },
-  {
-    title: 'About',
-    path: '/about-me',
-  },
-  // {
-  //   title: 'Coding Lab',
-  //   path: 'coding-lab',
-  // },
-];
-
-export const adminNavLinks = [
-  {
-    title: 'Dashboard',
-    path: '',
-    icon: MdSpaceDashboard,
-  },
-  {
-    title: 'Projects',
-    path: 'projects',
-    icon: MdOutlineLaptopMac,
-  },
-  {
-    title: 'Add Project',
-    path: 'add-project',
-    icon: MdOutlineAddToQueue,
-  },
-  {
-    title: 'Mail & SMS',
-    path: 'messaging',
-    icon: MdOutlineArticle,
-  },
-  {
-    title: 'Settings',
-    path: 'settings',
-    icon: MdSettings,
-  },
-];
-
-export const socialLinks = [
-  {
-    title: 'Github',
-    icon: FiGithub,
-    path: 'https://github.com/khalid999devs',
-  },
-  {
-    title: 'LinkedIn',
-    icon: RiLinkedinLine,
-    path: 'https://www.linkedin.com/in/khalid-ahammed',
-  },
-  {
-    title: 'X',
-    icon: RiTwitterXFill,
-    path: 'https://x.com/khalid999devs',
-  },
-  {
-    title: 'YouTube',
-    icon: BsYoutube,
-    path: 'https://www.youtube.com/@khalid999devs',
-  },
+  { title: 'Home', path: '/' },
+  { title: 'Projects', path: '/projects', note: (projects) => `${projects.length} things I built` },
+  { title: 'About', path: '/about-me', note: () => 'Who I am' },
+  ...(UPWORK ? [] : [{ title: 'Blog', path: '/blog', note: () => 'What surprised me' }]),
+  { title: 'Coding Lab', path: '/coding-lab', note: () => 'Take one apart' },
+  ...(UPWORK ? [] : [{ title: 'Contact', path: '/contact', note: () => 'Hire me or start a project' }]),
 ];
 
 export const upworkedSocialLinks = [
@@ -86,7 +24,26 @@ export const upworkedSocialLinks = [
   },
 ];
 
-export const workingFields = `Website Development—Web Application & Software Development—UI/UX—Mobile App Development`;
+export const socialLinks = UPWORK
+  ? upworkedSocialLinks
+  : [
+      ...upworkedSocialLinks,
+      {
+        title: 'LinkedIn',
+        icon: RiLinkedinLine,
+        path: 'https://www.linkedin.com/in/khalid-ahammed',
+      },
+      {
+        title: 'X',
+        icon: RiTwitterXFill,
+        path: 'https://x.com/khalid999devs',
+      },
+      {
+        title: 'YouTube',
+        icon: BsYoutube,
+        path: 'https://www.youtube.com/@khalid999devs',
+      },
+    ];
 
 export const experience = [
   {

@@ -1,107 +1,76 @@
-import { useEffect, useRef } from 'react';
-import { MdOutlineArrowRightAlt } from 'react-icons/md';
-import { BiSolidRightArrow } from 'react-icons/bi';
-import { socialLinks, upworkedSocialLinks } from '../../Constants';
+import PropTypes from 'prop-types';
+import { Link } from 'react-router-dom';
 import { isUpwork } from '../../config';
+import { resumeUrl } from '../../assets';
+import { useAppContext } from '../../hooks/useAppContext';
+import Address from '../Contact/Address';
+import Clock from '../Contact/Clock';
+import Socials from '../Contact/Socials';
+import Logo from '../Logo/Logo';
+import Loud from '../Text/Loud';
 
-const Footer = () => {
-  const timeRef = useRef(null);
-
-  useEffect(() => {
-    const timeContainer = timeRef.current;
-    if (!timeContainer) return undefined;
-
-    // Writes into the existing text node instead of replacing it. `innerText`
-    // swaps the node out, and that is a childList mutation: once a second it
-    // woke every MutationObserver watching the document, which made the whole
-    // page rescan itself on a timer. Setting the node's data is a characterData
-    // change, which nothing here observes.
-    const tick = () => {
-      const value = new Date().toLocaleTimeString();
-      const node = timeContainer.firstChild;
-      if (node && node.nodeType === Node.TEXT_NODE) node.data = value;
-      else timeContainer.textContent = value;
-    };
-
-    const iid = setInterval(tick, 1000);
-    return () => clearInterval(iid);
-  }, []);
+const Invitation = () => {
+  const { settings } = useAppContext();
+  const resume = resumeUrl(settings);
 
   return (
-    <div className='w-full  mt-8 mb-10'>
-      <div className='w-full screen-max-width sec-x-padding'>
-        <div className='w-full border border-secondary-light rounded-2xl pt-14 pb-10 px-10 xl:px-14'>
-          <div className='w-full pb-12 border-b-[0.7px] border-secondary-main/40'>
-            <div className='flex w-full flex-col gap-8 md:gap-3 md:flex-row md:justify-between md:items-end'>
-              <h1
-                className='text-white text-[1.5rem] md:text-[3rem] max-w-87.5 w-full'
-                style={{ lineHeight: '125%' }}
-              >
-                Let&apos;s create something great together
-              </h1>
-
-              {!isUpwork && (
-                <div className='flex items-center md:justify-end gap-1 group'>
-                  <MdOutlineArrowRightAlt className='text-white text-4xl transition-transform duration-1000 group-hover:translate-x-1' />
-                  <a
-                    href='mailto:khalidahammeduzzal@gmail.com'
-                    className='text-lg md:text-3xl text-pp-eiko uppercase text-flicker thick-underline'
-                  >
-                    SEND ME AN EMAIL
-                  </a>
-                </div>
-              )}
-            </div>
-
-            <div className='mt-6 flex w-full flex-col text-secondary-light gap-3 md:flex-row md:justify-between md:items-center'>
-              <p className='text-xs text-montreal-mono'>
-                BASED IN BANGLADESH — WORKING WORLDWIDE{' '}
+    <div className='story-frame pt-[clamp(6rem,16svh,11rem)] pb-20 md:pb-28'>
+      <h2 className='fit-room'>
+        <span className='type-title block'>Tell me what</span>{' '}
+        <Loud>you&apos;re building</Loud>
+      </h2>
+      <div className='page-grid mt-10 gap-y-8 md:mt-14'>
+        <div className='page-text'>
+          {isUpwork ? (
+            <p className='type-lead max-w-lg text-onPrimary-main'>
+              Send me a message on Upwork. My day overlaps with US Eastern and UK hours.
+            </p>
+          ) : (
+            <>
+              <p className='type-lead max-w-lg text-onPrimary-main'>
+                I&apos;m open to remote roles and to projects. My day overlaps with US Eastern and UK hours,
+                so we can talk live too.
               </p>
-              <div className='flex items-center gap-4'>
-                <div className='flex item-center gap-1 '>
-                  <p className='text-xs text-montreal-mono'>LOCAL TIME</p>
-                  <BiSolidRightArrow className='text-xs mt-0.5' />
-                </div>
-                <p className='text-white text-xs' ref={timeRef}>
-                  {new Date().toLocaleTimeString()}
-                </p>
+              <Address className='mt-8' />
+              <div className='mt-8 flex flex-wrap gap-3'>
+                <Link to='/contact?for=project' className='story-button'>Start a project</Link>
+                <Link to='/contact?for=role' className='story-button' data-line>
+                  <i aria-hidden='true' className='size-[0.5em] bg-[#f5c542]' />
+                  Hire me
+                </Link>
+                {resume && (
+                  <a href={resume} target='_blank' rel='noopener noreferrer' className='story-button' data-line>My CV</a>
+                )}
               </div>
-            </div>
-          </div>
-
-          <div className='w-full pt-8 flex flex-col gap-7 md:gap-4 md:flex-row md:items-center md:justify-between'>
-            <div className='w-8 m-auto md:m-0 h-7 rounded-lg text-onPrimary-main'>
-              <h2 className='text-pp-eiko text-lg font-semibold'>KA</h2>
-            </div>
-            {/* social links */}
-            <div className='flex w-full flex-wrap items-center justify-center flex-row gap-7 md:gap-8 lg:gap-14'>
-              {(isUpwork ? upworkedSocialLinks : socialLinks).map(
-                (link, index) => (
-                  <a
-                    key={index}
-                    href={link.path}
-                    target='_blank'
-                    rel='noreferrer'
-                    className='transition-all duration-300 text-sm text-flicker'
-                  >
-                    {link.title}
-                  </a>
-                )
-              )}
-            </div>
-
-            {/* Credit */}
-            <div className='flex flex-col items-center justify-center md:justify-end md:items-end gap-0.5 text-secondary-light text-[0.7rem] text-right'>
-              <p> &copy; {new Date().getFullYear()} Khalid Ahammed </p>
-              <p className='whitespace-nowrap'>
-                Made with 🤍 by Khalid Ahammed
-              </p>
-            </div>
-          </div>
+            </>
+          )}
         </div>
       </div>
     </div>
   );
 };
+
+/** On the home page the story ends with the same invitation, so only the last line stays, as on the contact page. */
+const Footer = ({ pathname }) => {
+  return (
+    <footer className='foot relative w-full pointer-all'>
+      {pathname !== '/' && pathname !== '/contact' && <Invitation />}
+      <div className='story-frame'>
+        <div className='page-grid items-center gap-y-6 border-t border-white/20 py-8 type-note text-onPrimary-dark'>
+          <div className='page-label flex items-center gap-4'>
+            <Link to='/' aria-label='Home' className='-m-3 p-3'><Logo /></Link>
+            <p>© {new Date().getFullYear()} Khalid Ahammed</p>
+          </div>
+          <div className='flex flex-col gap-x-10 gap-y-6 page-text lg:flex-row lg:items-center lg:justify-between'>
+            <Clock />
+            <Socials />
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+};
+
+Footer.propTypes = { pathname: PropTypes.string.isRequired };
 
 export default Footer;
