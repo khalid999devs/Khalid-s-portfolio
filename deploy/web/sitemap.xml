@@ -16,17 +16,22 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://khalidahammed.com/singleProject/scamoffer@16</loc>
+    <loc>https://khalidahammed.com/singleProject/focusbond@21</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://khalidahammed.com/singleProject/skillshikho@6</loc>
+    <loc>https://khalidahammed.com/singleProject/tieproof@19</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://khalidahammed.com/singleProject/agrologer@9</loc>
+    <loc>https://khalidahammed.com/singleProject/piccove@17</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://khalidahammed.com/singleProject/sourceripple@18</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -36,7 +41,27 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://khalidahammed.com/singleProject/scamoffer@16</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://khalidahammed.com/singleProject/jump-ai-contributions@15</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://khalidahammed.com/singleProject/skillshikho@6</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://khalidahammed.com/singleProject/giftpool@20</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://khalidahammed.com/singleProject/agrologer@9</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
