@@ -54,6 +54,11 @@ const Details = ({ session, now, facts, knownTags, cover, overlay, onClose, onAs
       )}
 
       <section>
+        <p className='field-name'>Cover</p>
+        <Cover upload={cover} cover={fields.cover} alt={fields.coverAlt} onChange={session.change} />
+      </section>
+
+      <section>
         <p className='field-help'>{whenLine({ state, publishedAt: post.publishedAt })}</p>
         <div className='field'>
           <label htmlFor={dateId}>
@@ -109,11 +114,6 @@ const Details = ({ session, now, facts, knownTags, cover, overlay, onClose, onAs
           </p>
         </div>
         <Tags tags={fields.tags} known={knownTags} onChange={(tags) => session.change({ tags })} />
-      </section>
-
-      <section>
-        <p className='field-name'>Cover</p>
-        <Cover upload={cover} cover={fields.cover} alt={fields.coverAlt} onChange={session.change} />
       </section>
 
       <section>

@@ -1229,7 +1229,28 @@
     height: calc(100svh - 3.75rem);
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
+    /* Chrome draws the bar below only without the two of index.css. */
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  /* A Mac hides its own bar, and then nothing says that the column goes on. */
+  .details::-webkit-scrollbar {
+    width: 0.625rem;
+  }
+  .details::-webkit-scrollbar-thumb {
+    border: 0.1875rem solid #0b0b0c;
+    border-radius: 1rem;
+    background: rgb(255 255 255 / 0.35);
+  }
+  .details::after {
+    content: '';
+    position: sticky;
+    bottom: 0;
+    display: block;
+    height: 2rem;
+    margin-top: -2rem;
+    background: linear-gradient(transparent, #0b0b0c);
+    pointer-events: none;
   }
   .details[data-overlay] {
     position: fixed;
