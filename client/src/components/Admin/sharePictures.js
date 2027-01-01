@@ -60,14 +60,17 @@ const drawMissing = async () => {
   const { data } = await axios.get(SHARE, QUIETLY);
   for (const wanted of data.result) {
     const at = `${SHARE}/${encodeURIComponent(wanted.name)}`;
+    let cover = null;
     try {
-      const cover = wanted.cover
+      cover = wanted.cover
         ? await createImageBitmap((await axios.get(`${at}/cover`, { ...QUIETLY, responseType: 'blob' })).data)
         : null;
       const file = await paint(wanted, cover);
       if (file) await axios.put(at, file, { ...QUIETLY, headers: { 'Content-Type': 'image/jpeg' } });
     } catch (error) {
       console.warn(`No share picture for ${wanted.title}`, error);
+    } finally {
+      cover?.close();
     }
   }
 };

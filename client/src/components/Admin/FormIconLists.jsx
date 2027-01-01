@@ -8,15 +8,12 @@ const FormIconLists = ({
   name,
   label,
   items = [],
-  containerClasses,
-  type = 'verticle',
+  type = 'vertical',
 }) => {
   return (
     <div
       className={
-        `grid gap-[1.1rem] w-full ${
-          type === 'horizontal' && 'md:grid-cols-[max(180px)_1fr] gap-4'
-        } ` + containerClasses
+        `grid w-full ${type === 'horizontal' ? 'gap-4 md:grid-cols-[max(180px)_1fr]' : 'gap-[1.1rem]'}`
       }
     >
       <div className='max-w-45 w-full'>
@@ -42,8 +39,7 @@ FormIconLists.propTypes = {
   name: PropTypes.string,
   label: PropTypes.string,
   items: PropTypes.array,
-  containerClasses: PropTypes.string,
-  type: PropTypes.string,
+  type: PropTypes.oneOf(['vertical', 'horizontal']),
 };
 
 export default FormIconLists;

@@ -145,6 +145,13 @@ const isTypeAllowedForField = (fieldname, detected) => {
   return Boolean(allowed && detected && allowed.includes(detected.kind));
 };
 
+/** The file types a field takes, in words: "PNG, JPEG or WEBP". */
+const namesForField = (fieldname) => {
+  const names = SIGNATURES.filter(({ kind }) => FIELD_RULES[fieldname]?.includes(kind))
+    .map(({ extension }) => extension.toUpperCase());
+  return [names.slice(0, -1).join(', '), names.at(-1)].filter(Boolean).join(' or ');
+};
+
 module.exports = {
   SIGNATURES,
   FIELD_RULES,
@@ -155,4 +162,5 @@ module.exports = {
   POST_PICTURE_FIELD,
   detectFileType,
   isTypeAllowedForField,
+  namesForField,
 };

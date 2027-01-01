@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import PropTypes from 'prop-types';
+import { linkFrom } from './Blog/links';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Placeholder } from '@tiptap/extensions';
@@ -63,6 +64,7 @@ const Tool = ({ onClick, on, title, children, disabled }) => (
     onMouseDown={(e) => e.preventDefault()}
     onClick={onClick}
     disabled={disabled}
+    aria-label={title}
     title={title}
     className={`${button} ${on ? active : ''}`}
   >
@@ -116,8 +118,10 @@ const RichTextEditor = ({ value, onChange, placeholder = 'Message', minHeight = 
 
   const setLink = () => {
     const previous = editor.getAttributes('link').href || '';
-    const url = window.prompt('Link URL', previous);
-    if (url === null) return;
+    const typed = window.prompt('Where should the link go?', previous);
+    if (typed === null) return;
+    // Without https:// a mail program would not know what to open.
+    const url = linkFrom(typed) ?? typed.trim();
 
     if (url === '') {
       editor.chain().focus().extendMarkRange('link').unsetLink().run();

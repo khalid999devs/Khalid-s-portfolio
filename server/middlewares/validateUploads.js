@@ -4,7 +4,7 @@ const { renameSync, unlinkSync } = require('fs');
 const { relative, sep } = require('path');
 const { BadRequestError } = require('../errors');
 const { UPLOADS_ROOT } = require('../utils/uploadPaths');
-const { detectFileType, isTypeAllowedForField } = require('../utils/mediaTypes');
+const { detectFileType, isTypeAllowedForField, namesForField } = require('../utils/mediaTypes');
 
 /**
  * Decides what each uploaded file actually is, and rejects anything else.
@@ -58,9 +58,7 @@ const validateUploads = (req, res, next) => {
 
       if (!isTypeAllowedForField(file.fieldname, detected)) {
         throw new BadRequestError(
-          detected
-            ? `${detected.type} is not accepted for "${file.fieldname}".`
-            : `Could not identify "${file.originalname}" as a supported media file.`
+          `“${file.originalname}” can't be used here. It has to be ${namesForField(file.fieldname)}.`
         );
       }
 

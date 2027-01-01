@@ -4,54 +4,39 @@ import PropTypes from 'prop-types';
 const PrimaryButton = ({
   text,
   onClick,
-  classes,
-  Icon,
-  type,
+  classes = '',
+  Icon = IoArrowForward,
+  type = 'button',
   state = 'normal', //normal||small
-  btnState,
   disabled = false,
 }) => {
   return (
     <button
-      type={type || 'button'}
+      type={type}
       disabled={disabled}
       className={
         `${
           state === 'small' ? 'py-2.5 px-4 text-xs' : 'py-3 px-5'
-        } flex items-center justify-center bg-primary-main text-body-main rounded-2xl transition-all duration-300 border hover:border-primary-main border-body-main hover:bg-body-main hover:text-primary-main gap-2 group disabled:pointer-events-none disabled:opacity-50 ${
-          btnState === 'error' &&
-          'text-primary-main bg-red-600 border-red-600 hover:bg-red-800 hover:border-red-800'
-        } ` + classes
+        } flex items-center justify-center bg-primary-main text-body-main rounded-2xl transition-all duration-300 border hover:border-primary-main border-body-main hover:bg-body-main hover:text-primary-main gap-2 group disabled:pointer-events-none disabled:opacity-50 ${classes}`
       }
       onClick={onClick}
     >
-      <span>{text || 'Button'}</span>
-      {Icon ? (
-        <Icon
-          className={`group-hover:text-primary-main text-body-main hover:transition-all duration-300 ${
-            state === 'small' ? 'text-[1rem]' : 'text-xl'
-          } ${btnState === 'error' && 'text-primary-main'}`}
-        />
-      ) : (
-        <IoArrowForward
-          className={`group-hover:text-primary-main text-body-main hover:transition-all duration-300 ${
-            state === 'small' ? 'text-[1rem]' : 'text-xl'
-          } ${btnState === 'error' && 'text-primary-main'}`}
-        />
-      )}
+      <span>{text}</span>
+      <Icon
+        className={`group-hover:text-primary-main text-body-main duration-300 ${state === 'small' ? 'text-[1rem]' : 'text-xl'}`}
+      />
     </button>
   );
 };
 
 
 PrimaryButton.propTypes = {
-  text: PropTypes.string,
+  text: PropTypes.string.isRequired,
   onClick: PropTypes.func,
   classes: PropTypes.string,
   Icon: PropTypes.elementType,
   type: PropTypes.string,
   state: PropTypes.string,
-  btnState: PropTypes.string,
   disabled: PropTypes.bool,
 };
 

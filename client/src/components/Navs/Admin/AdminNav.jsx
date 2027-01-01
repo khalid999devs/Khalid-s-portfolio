@@ -23,10 +23,10 @@ const AdminNav = () => {
             to={item.path}
             end={item.path === ''}
             className={({ isActive }) =>
-              `py-2.5 px-4 flex items-center gap-3 group duration-300 transition-all text-lg text-secondary-light w-full whitespace-nowrap group hover:bg-primary-dark hover:text-onPrimary-main rounded-lg ${
-                isActive &&
-                !(window.location.pathname !== '/admin' && item.path === '') &&
-                'bg-primary-dark text-onPrimary-main!'
+              `py-2.5 px-4 flex items-center gap-3 group duration-300 transition-all text-lg text-secondary-light w-full whitespace-nowrap hover:bg-primary-dark hover:text-onPrimary-main rounded-lg ${
+                isActive || (item.path === 'projects' && pathname.startsWith('/admin/edit-project'))
+                  ? 'bg-primary-dark text-onPrimary-main!'
+                  : ''
               }`
             }
           >

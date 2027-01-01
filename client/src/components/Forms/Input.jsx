@@ -11,10 +11,8 @@ const Input = ({
   show,
   onShowClick,
   classes,
-  inputClasses,
   textArea = false,
   size = 'normal',
-  labelClass,
 }) => {
   const id = useId();
   const said = alert?.msg ? { 'aria-describedby': `${id}-said`, 'aria-invalid': alert.state === 'error' } : {};
@@ -23,15 +21,7 @@ const Input = ({
     <div className={`grid gap-2 w-full min-w-0 ${classes || ''}`}>
       <label
         htmlFor={id}
-        className={
-          `${
-            size === 'small'
-              ? 'text-sm'
-              : size === 'normal'
-              ? 'text-sm'
-              : 'text-md'
-          } text-secondary-light font-medium opacity-90 ${labelClass || ''}`
-        }
+        className={`${size === 'big' ? 'text-md' : 'text-sm'} text-secondary-light font-medium opacity-90`}
       >
         {label}
       </label>
@@ -43,13 +33,7 @@ const Input = ({
             {...said}
             {...inputProps}
             className={
-              `p-3.5 ${
-                size === 'small'
-                  ? 'py-2 border-b rounded-md'
-                  : size === 'normal'
-                  ? 'py-2.5 border rounded-lg placeholder:font-extralight'
-                  : 'py-3 border rounded-lg placeholder:font-extralight'
-              } text-md border-secondary-main/50 outline-none focus:border-onPrimary-main w-full placeholder:text-secondary-main placeholder:opacity-100 bg-transparent text-primary-main ${show === undefined ? '' : 'pr-12'} ${inputClasses || ''}`
+              `p-3.5 ${size === 'big' ? 'py-3' : 'py-2.5'} border rounded-lg placeholder:font-extralight text-md border-secondary-main/50 outline-none focus:border-onPrimary-main w-full placeholder:text-secondary-main placeholder:opacity-100 bg-transparent text-primary-main ${show === undefined ? '' : 'pr-12'}`
             }
           />
         ) : (
@@ -58,7 +42,7 @@ const Input = ({
             {...said}
             {...inputProps}
             className={
-              `p-3.5 py-2.5 text-sm border border-secondary-main/50 outline-none focus:border-onPrimary-main rounded-lg w-full bg-transparent placeholder:text-secondary-main placeholder:opacity-80 placeholder:font-extralight ${inputClasses || ''}`
+              `p-3.5 py-2.5 text-sm border border-secondary-main/50 outline-none focus:border-onPrimary-main rounded-lg w-full bg-transparent placeholder:text-secondary-main placeholder:opacity-80 placeholder:font-extralight`
             }
           ></textarea>
         )}
@@ -105,10 +89,8 @@ Input.propTypes = {
   show: PropTypes.bool,
   onShowClick: PropTypes.func,
   classes: PropTypes.string,
-  inputClasses: PropTypes.string,
   textArea: PropTypes.bool,
-  size: PropTypes.string,
-  labelClass: PropTypes.string,
+  size: PropTypes.oneOf(['normal', 'big']),
 };
 
 export default Input;

@@ -1,7 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import axios from 'axios';
 import { onSignedIn, onSignedOut, repeatAfterSignIn } from '../src/axios/signIn.js';
+
+// The bundler finds files without their ending and knows the address of the server.
+registerHooks({
+  resolve(name, context, next) {
+    if (name === './requests') {
+      return { url: 'data:text/javascript,export const reqs = { ADMIN_LOGIN: "/login" }', shortCircuit: true };
+    }
+    return next(name === './words' ? './words.js' : name, context);
+  },
+});
+const { signIn } = await import('../src/axios/posts.js');
 
 const AUTH = '/api/admin/auth';
 
@@ -72,5 +84,15 @@ test('leaving the panel while it asks ends the question, and the next page can a
   assert.equal((await http.get('/a')).status, 200);
   assert.equal(told, 1);
   forget();
+  stop();
+});
+
+test('a wrong password in the sign-in is said there, and opens no second one', { timeout: 2000 }, async () => {
+  axios.defaults.adapter = async (config) => {
+    throw new axios.AxiosError('refused', 'ERR', config, null, { status: 401, data: { msg: 'Wrong password' }, config, headers: {} });
+  };
+  repeatAfterSignIn(axios, AUTH);
+  const stop = onSignedOut(() => assert.fail('asked'));
+  await assert.rejects(signIn('me', 'wrong'), /Wrong password/);
   stop();
 });

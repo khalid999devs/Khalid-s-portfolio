@@ -5,6 +5,8 @@ import { pictureProblem, shrinkPicture } from './shrink';
 // upload until it is there, so writing goes on meanwhile.
 
 const AT_ONCE = 2;
+// A slow site must not hold up the pictures behind it.
+const PATIENCE = 30000;
 
 const jobs = new Map();
 const listeners = new Set();
@@ -31,7 +33,7 @@ const set = (id, changes) => {
 /** A picture named by its address, for example in a text copied from a web page. */
 const fetchFile = async (source) => {
   try {
-    const answer = await fetch(source, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+    const answer = await fetch(source, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(PATIENCE) });
     if (!answer.ok) throw new Error(answer.status);
     const blob = await answer.blob();
     return new File([blob], 'picture', { type: blob.type });
@@ -48,6 +50,8 @@ const work = async (id) => {
       file = await fetchFile(source);
       const problem = pictureProblem(file);
       if (problem) throw new Error(problem);
+      // The page was left meanwhile.
+      if (!jobs.has(id)) return;
       set(id, { file, preview: URL.createObjectURL(file) });
     }
     const ready = await shrinkPicture(file);

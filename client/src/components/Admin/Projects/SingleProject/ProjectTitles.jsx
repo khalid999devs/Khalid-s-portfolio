@@ -145,7 +145,7 @@ const ProjectTitles = ({
           <PrimaryButton
             text={mode === 'create' ? 'Create Project' : 'NEXT PAGE'}
             disabled={mode === 'create' && busy}
-            Icon={mode === 'create' ? MdDone : null}
+            Icon={mode === 'create' ? MdDone : undefined}
             onClick={() =>
               mode === 'create'
                 ? handleCreateProject(titlesData)

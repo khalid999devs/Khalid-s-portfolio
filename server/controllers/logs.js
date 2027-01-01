@@ -72,11 +72,12 @@ const listLogs = async (req, res) => {
     offset: (page - 1) * pageSize,
   });
 
-  // Unfiltered, for the "3 failed of 412" header. Partial counts as failed:
-  // the number means "needs looking at".
+  // Of the whole channel, for the "3 failed of 412" header. Partial counts as
+  // failed: the number means "needs looking at".
+  const ofChannel = where.channel ? { channel: where.channel } : {};
   const [total, failed] = await Promise.all([
-    DeliveryLog.count(),
-    DeliveryLog.count({ where: { status: { [Op.in]: ['failed', 'partial'] } } }),
+    DeliveryLog.count({ where: ofChannel }),
+    DeliveryLog.count({ where: { ...ofChannel, status: { [Op.in]: ['failed', 'partial'] } } }),
   ]);
 
   res.json({

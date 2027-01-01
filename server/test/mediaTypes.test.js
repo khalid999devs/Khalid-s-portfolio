@@ -6,7 +6,7 @@ const { mkdtempSync, writeFileSync } = require('fs');
 const { tmpdir } = require('os');
 const { join } = require('path');
 
-const { detectFileType, isTypeAllowedForField } = require('../utils/mediaTypes');
+const { detectFileType, isTypeAllowedForField, namesForField } = require('../utils/mediaTypes');
 
 const scratch = mkdtempSync(join(tmpdir(), 'media-types-'));
 
@@ -100,6 +100,12 @@ test('each field accepts only the kinds it is meant to hold', () => {
   assert.ok(!isTypeAllowedForField('videos', png));
   assert.ok(!isTypeAllowedForField('notAField', png));
   assert.ok(!isTypeAllowedForField('bannerImg', null));
+});
+
+test('the types a field takes are said in words', () => {
+  assert.equal(namesForField('bannerImg'), 'PNG, JPEG or WEBP');
+  assert.equal(namesForField('videos'), 'MP4, MKV or WAV');
+  assert.equal(namesForField('resume'), 'PDF');
 });
 
 const PDF = Buffer.concat([

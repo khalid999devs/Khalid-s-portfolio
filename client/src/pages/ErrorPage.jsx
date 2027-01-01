@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { isRouteErrorResponse, useRouteError } from 'react-router-dom';
+import { isRouteErrorResponse, useLocation, useRouteError } from 'react-router-dom';
 import { arrive } from '../animations/passage';
 import Dotted from '../components/Squares/Dotted';
 import Logo from '../components/Logo/Logo';
@@ -8,8 +8,15 @@ import { isUpwork } from '../config';
 
 const link = 'type-body story-button';
 
+const wordsFor = (broke, panel) => {
+  if (!broke) return 'The address may have a typo, or I moved something. You didn’t break anything.';
+  if (panel) return 'Load the page again. What you wrote in a blog post is kept on this device.';
+  return 'That one is on me. Loading the page again usually helps.';
+};
+
 /** For an unknown address, and for a page that broke. Stands without the app around it. */
 const ErrorPage = () => {
+  const panel = /^\/admin(?:\/|$)/.test(useLocation().pathname);
   const error = useRouteError();
   const broke = Boolean(error) && !(isRouteErrorResponse(error) && error.status === 404);
 
@@ -41,17 +48,21 @@ const ErrorPage = () => {
           <div className='page-grid'>
             <div className='page-text'>
               <p className='type-lead max-w-md text-onPrimary-main'>
-                {broke
-                  ? "That one is on me. Loading the page again usually helps."
-                  : 'The address may have a typo, or I moved something. You didn’t break anything.'}
+                {wordsFor(broke, panel)}
               </p>
               <div className='mt-7 story-pair'>
                 {broke && (
                   <button type='button' className={link} onClick={() => window.location.reload()}>Load it again</button>
                 )}
-                <a href='/' className={link} data-line={broke || undefined}>Home</a>
-                <a href='/projects' className={link} data-line>See my projects</a>
-                {!isUpwork && <a href='/contact' className={link} data-line>Write to me</a>}
+                {panel ? (
+                  <a href='/admin' className={link} data-line={broke || undefined}>Back to the panel</a>
+                ) : (
+                  <>
+                    <a href='/' className={link} data-line={broke || undefined}>Home</a>
+                    <a href='/projects' className={link} data-line>See my projects</a>
+                    {!isUpwork && <a href='/contact' className={link} data-line>Write to me</a>}
+                  </>
+                )}
               </div>
             </div>
           </div>
