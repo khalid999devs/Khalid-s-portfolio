@@ -55,9 +55,10 @@ const ALONE = /^\/(contact\/?)?$/;
 /** On the home page the story ends with the same invitation, so only the last line stays, as on the contact page. */
 const Footer = ({ pathname }) => {
   return (
-    <footer className='foot relative w-full pointer-all'>
+    <footer className='foot relative flex w-full grow flex-col pointer-all'>
       {!ALONE.test(pathname) && <Invitation />}
-      <div className='story-frame'>
+      {/* A short page on a tall screen keeps its last line at the bottom. */}
+      <div className='mt-auto story-frame'>
         <div className='page-grid items-center gap-y-6 border-t border-white/20 py-8 type-note text-onPrimary-main'>
           <div className='page-label flex items-center gap-4'>
             <Link to='/' aria-label='Home' className='-m-3 p-3'><Logo /></Link>

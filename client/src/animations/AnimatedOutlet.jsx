@@ -33,7 +33,7 @@ const AnimatedOutlet = () => {
 
   return (
     <>
-      <div className='pointer-none'>
+      <div className='w-full flex-none pointer-none'>
         <Fragment key={shown.pathname}>{leaving ? shown.outlet : outlet}</Fragment>
       </div>
       <Footer pathname={shown.pathname} />

@@ -42,7 +42,7 @@ test('a title of any length keeps its words and breaks at the best place', () =>
   });
 });
 
-test('dates are the day it was in Dhaka', () => {
+test('dates are the day it was for the writer', () => {
   assert.equal(fullDate('2026-12-31T19:00:00.000Z'), '1 January 2027');
   assert.equal(shortDate('2026-12-30T14:00:00.000Z'), '30 December');
   assert.equal(fullDate(undefined), '');

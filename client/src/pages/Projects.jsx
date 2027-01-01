@@ -176,7 +176,7 @@ const Projects = () => {
   );
 
   return (
-    <main className='min-h-svh page'>
+    <main className='min-h-[min(100svh,60rem)] page'>
       <MetaCard title='Projects' />
       <div className='story-frame'>
         <h1 className='fit-room pointer-all'>

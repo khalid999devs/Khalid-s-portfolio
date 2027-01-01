@@ -11,6 +11,8 @@
     @slot;
   }
 }
+/* A large screen that lies. A monitor that stands is laid out like a tablet. */
+@custom-variant across (@media (min-width: 1024px) and (min-aspect-ratio: 1/1));
 /* A laptop with little height. */
 @custom-variant low (@media (min-width: 1024px) and (max-height: 42rem));
 /* A phone lying on its side. */

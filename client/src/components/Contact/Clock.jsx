@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
+import { HOME_ZONE } from '../../Constants/zone';
 
 const time = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'Asia/Dhaka',
+  timeZone: HOME_ZONE,
   hour: 'numeric',
   minute: '2-digit',
 });
@@ -14,16 +15,16 @@ const now = () => time.format(new Date());
 // A page rendered at build time has no clock.
 const never = () => null;
 
-/** Where Khalid is and what time it is there, whoever reads it. */
+/** What time it is for Khalid, whoever reads it. */
 const Clock = () => {
   const value = useSyncExternalStore(everySecond, now, never);
 
   return (
     <span>
-      I&rsquo;m in Bangladesh
+      I work remotely
       {value && (
         <>
-          , where it&rsquo;s <time className='whitespace-nowrap text-white'>{value}</time> now
+          . It&rsquo;s <time className='whitespace-nowrap text-white'>{value}</time> here now
         </>
       )}
     </span>

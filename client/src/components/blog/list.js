@@ -1,12 +1,14 @@
 // What the pages work out from the list of posts.
-// No imports: the tests and the build load this file in plain Node.
+// The tests and the build load this file in plain Node.
 
-const day = (options) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', ...options });
+import { HOME_ZONE } from '../../Constants/zone.js';
+
+const day = (options) => new Intl.DateTimeFormat('en-GB', { timeZone: HOME_ZONE, ...options });
 const FULL = day({ day: 'numeric', month: 'long', year: 'numeric' });
 const SHORT = day({ day: 'numeric', month: 'long' });
 const YEAR = day({ year: 'numeric' });
 
-// Always the day it was in Dhaka, so the build and every visitor see the same.
+// Always the day it was for the writer, so the build and every visitor see the same.
 const written = (format) => (value) => {
   const date = new Date(value ?? NaN);
   return Number.isNaN(date.getTime()) ? '' : format.format(date);

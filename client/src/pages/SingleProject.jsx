@@ -19,7 +19,7 @@ import { usePageScroll } from '../hooks/usePageScroll';
 import { useProject } from '../hooks/useProject';
 import { useProjects } from '../hooks/useProjects';
 import { projectDescription } from '../utils/describe';
-import { HARD_PART, partsOf, place, toolName } from '../utils/present';
+import { HARD_PART, partsOf, place, placed, toolName } from '../utils/present';
 import { pictureProps } from '../utils/pictures';
 import { projectLinks } from '../utils/projectLinks';
 import { projectCover } from '../utils/projectMedia';
@@ -89,7 +89,7 @@ const Project = ({ project, full, next }) => {
             <dl className='grid grid-cols-1 gap-x-8 gap-y-5 pointer-all sm:grid-cols-2'>
               {roles.length > 0 && <Fact label='My role'>{roles.join(', ')}</Fact>}
               {(project.locationYear || project.date) && (
-                <Fact label='Where and when'>{place(project.locationYear || project.date)}</Fact>
+                <Fact label={placed(project) ? 'Where and when' : 'When'}>{place(project.locationYear || project.date)}</Fact>
               )}
             </dl>
             {links.length > 0 && <ProjectLinks ref={linksAt} links={links} />}

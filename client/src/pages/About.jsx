@@ -58,7 +58,7 @@ const About = () => {
             src={myPic}
             alt='Portrait of Khalid Ahammed'
             eager
-            className='aspect-338/410 w-[min(62vw,16rem)] grayscale transition-[filter] duration-700 pointer-all hover:grayscale-0 *:[span]:hidden md:col-span-4 md:w-full md:max-w-sm md:justify-self-end'
+            className='aspect-800/784 w-[min(80vw,20rem)] grayscale transition-[filter] duration-700 pointer-all hover:grayscale-0 *:[span]:hidden md:col-span-4 md:w-full md:max-w-sm md:justify-self-end'
           />
           <div className='page-text pointer-all md:mt-6'>
             <p className='type-part'>{INTRO[0]}</p>

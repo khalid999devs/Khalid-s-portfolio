@@ -91,12 +91,12 @@ export const achievements = [
 export const education = [
   {
     degree: 'Computer Science and Engineering',
-    institute: 'Khulna University of Engineering & Technology, Bangladesh.',
+    institute: 'Khulna University of Engineering & Technology (KUET)',
     date: '2023 — 2027',
   },
   {
     degree: 'Higher Secondary School Certificate ',
-    institute: 'Notre Dame College, Dhaka, Bangladesh',
+    institute: 'Notre Dame College',
     date: '2020 — 2022',
   },
 ];

@@ -95,7 +95,7 @@ const projectPage = (project, { api, words = {}, changed }) => {
     [project.siteLink, 'Open the website'], [project.codeLink, 'See the code'], [project.designLink, 'See the design'],
     ...(project.links || []).map(named),
   ].filter(isWeb);
-  const facts = fact('My role', (project.role || []).join(', ')) + fact('Where and when', project.locationYear || project.date) + fact('Built with', (project.techStack || []).join(', '));
+  const facts = fact('My role', (project.role || []).join(', ')) + fact(/\p{L}/u.test(project.locationYear || project.date || '') ? 'Where and when' : 'When', project.locationYear || project.date) + fact('Built with', (project.techStack || []).join(', '));
   return {
     path,
     title: headTitle(own.title || projectTitle(project)),

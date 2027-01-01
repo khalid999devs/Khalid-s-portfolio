@@ -156,7 +156,7 @@ const PostPage = () => {
   const [next, ...later] = useMemo(() => nextOf(posts, slug, NEXT), [posts, slug]);
 
   return (
-    <main className='min-h-svh page'>
+    <main className='min-h-[min(100svh,60rem)] page'>
       {post && <MetaCard title={post.seoTitle || post.title} path={postPath(post)} description={postDescription(post)} image={image} />}
       {state === 'missing' && <Missing />}
       {state === 'down' && (

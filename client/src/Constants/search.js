@@ -48,7 +48,7 @@ export const PROJECT_WORDS = {
   },
   'init-3.0': {
     description:
-      'The website behind a tech festival with more than 5,000 students in Dhaka. People registered and paid online and got in with a QR code. React and Node.js.',
+      'The website behind a tech festival with more than 5,000 students. People registered and paid online and got in with a QR code. React and Node.js.',
   },
   agrologer: {
     description:
@@ -57,7 +57,7 @@ export const PROJECT_WORDS = {
   'golden-dot-properties-ltd.': {
     title: 'Golden Dot Properties, Real Estate Website',
     description:
-      'A real estate website in Next.js for a company that builds homes in Dhaka. Their staff add properties, answer questions and manage bookings on their own.',
+      'A real estate website in Next.js for a company that builds homes. Their staff add properties, answer questions and manage bookings on their own.',
   },
   chemgenie: {
     description:

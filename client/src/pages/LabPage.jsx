@@ -56,7 +56,7 @@ const LabPage = () => {
   }, [to, navigate]);
 
   return (
-    <main className='min-h-svh page'>
+    <main className='min-h-[min(100svh,60rem)] page'>
       {thing && (thing.builtin ? <Door thing={thing} /> : <Own thing={thing} />)}
       {!thing && (answer === 'pending' || moved) && <Loader classes='min-h-[70svh]' />}
       {!thing && !moved && answer === 'came' && <Missing />}

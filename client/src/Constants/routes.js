@@ -115,9 +115,9 @@ export const publicRoutes = [
   {
     id: 'about',
     path: '/about-me',
-    title: 'About Khalid Ahammed | Software Engineer in Bangladesh',
+    title: 'About Khalid Ahammed | Remote Software Engineer',
     description:
-      'Khalid Ahammed is a software engineer in Bangladesh who works remotely. A year at Liftoff in React Native and Swift. Co-founder of TieProof.',
+      'Khalid Ahammed is a software engineer who works remotely. A year at Liftoff in React Native and Swift. Co-founder of TieProof.',
     sitemap: true,
   },
   {

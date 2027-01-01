@@ -39,15 +39,15 @@ const Product = ({ product, layer }) => {
 
   return (
     <article ref={section} className='relative w-full md:min-h-[135svh] side:min-h-0'>
-      <div className='grid items-center gap-x-[clamp(1rem,2.2vw,2rem)] gap-y-8 story-frame min-h-svh content-center py-16 md:sticky md:top-0 *:min-w-0 lg:content-normal lg:grid-cols-12 side:static side:grid-cols-12 side:py-8'>
-        <div ref={anchor} data-still className='relative aspect-[4/3] w-full lg:col-span-7 side:col-span-6'>
+      <div className='grid items-center gap-x-[clamp(1rem,2.2vw,2rem)] gap-y-8 story-frame min-h-svh content-center py-16 md:sticky md:top-0 *:min-w-0 across:content-normal across:grid-cols-12 side:static side:grid-cols-12 side:py-8'>
+        <div ref={anchor} data-still className='relative aspect-[4/3] w-full across:col-span-7 side:col-span-6'>
           {/* The same way as the button beside it, so the keyboard stops there only once. */}
           <Link to={link(product.id)} tabIndex={-1} className='work-picture block h-full w-full pointer-all'>
             <img
               ref={image}
               src={`/work/${product.file}.webp`}
               srcSet={`/work/${product.file}-720.webp 720w, /work/${product.file}.webp 1440w`}
-              sizes='(min-width: 1024px) 55vw, 96vw'
+              sizes='(min-width: 1024px) and (min-aspect-ratio: 1/1) 55vw, 96vw'
               width={1440}
               height={1080}
               loading='lazy'
@@ -57,8 +57,8 @@ const Product = ({ product, layer }) => {
             />
           </Link>
         </div>
-        <div className='story-calm pointer-all lg:col-span-5 lg:pl-6 side:col-span-6'>
-          <h3 className='text-rox-italic text-[min(17.2vw,clamp(3.4rem,2.4rem+3.4vw,6rem))] leading-[0.9] tracking-[-0.03em] lg:text-[min(40px+3.6vw,clamp(3.4rem,2.4rem+3.4vw,6rem))] side:text-[2.75rem]'>{product.name}</h3>
+        <div className='story-calm pointer-all across:col-span-5 across:pl-6 side:col-span-6'>
+          <h3 className='text-rox-italic text-[min(17.2vw,clamp(3.4rem,2.4rem+3.4vw,6rem))] leading-[0.9] tracking-[-0.03em] across:text-[min(40px+3.6vw,clamp(3.4rem,2.4rem+3.4vw,6rem))] side:text-[2.75rem]'>{product.name}</h3>
           <p className='type-item mt-5'>{product.line}</p>
           <p className='type-lead mt-4 text-onPrimary-main'>{product.detail}</p>
           <p className='type-note mt-4 text-secondary-light side:hidden'>{product.tools}</p>
@@ -67,8 +67,8 @@ const Product = ({ product, layer }) => {
               {product.href.includes('play.google.com') && <FaGooglePlay aria-hidden='true' className='size-[1.1em]' />}
               {product.brief ? (
                 <>
-                  <span className='sm:max-lg:hidden xl:hidden'>{product.brief}</span>
-                  <span className='max-sm:hidden lg:max-xl:hidden'>{product.open}</span>
+                  <span className='sm:not-across:hidden xl:hidden'>{product.brief}</span>
+                  <span className='max-sm:hidden across:max-xl:hidden'>{product.open}</span>
                 </>
               ) : (
                 product.open

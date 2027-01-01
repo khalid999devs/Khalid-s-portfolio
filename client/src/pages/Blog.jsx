@@ -73,7 +73,7 @@ const Blog = () => {
   }, [shown]);
 
   return (
-    <main className='min-h-svh page'>
+    <main className='min-h-[min(100svh,60rem)] page'>
       <MetaCard title='Blog' />
       <div className='story-frame'>
         <header className='page-grid items-end gap-y-8'>

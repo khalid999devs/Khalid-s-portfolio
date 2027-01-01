@@ -69,7 +69,7 @@ test('names, dates and places read the same everywhere', () => {
   ['REST API', 'ESP32', 'OCR', 'T5', 'MQTT'].forEach((short) => assert.equal(toolName(short), short));
   assert.equal(period('Jul 2025 — Jun 2026'), 'July 2025 to June 2026');
   assert.equal(curved("Khalid's Portfolio"), 'Khalid’s Portfolio');
-  assert.equal(place('Bangladesh © 2024'), 'Bangladesh, 2024');
+  assert.equal(place('Montreal © 2024'), 'Montreal, 2024');
   assert.equal(yearOf('Jul 2025 — Jun 2026'), '2026');
   assert.equal(yearOf(undefined), '');
 });

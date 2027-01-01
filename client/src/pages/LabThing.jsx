@@ -9,7 +9,7 @@ const LabThing = () => {
   const { things } = useLab();
   const thing = [...things, ...LAB].find(({ slug }) => slug === id);
   if (!thing) return <Navigate to='/coding-lab' replace />;
-  return <main className='min-h-svh page'><Door thing={thing} /></main>;
+  return <main className='min-h-[min(100svh,60rem)] page'><Door thing={thing} /></main>;
 };
 
 export default LabThing;

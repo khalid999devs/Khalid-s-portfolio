@@ -77,9 +77,12 @@ export const period = (text) =>
     .replace(/\s*[—–]\s*|\s+-\s+|(?<=\d)-(?=\d)/g, ' to ')
     .replace(/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b\.?/g, (short) => MONTHS[short.slice(0, 3)]);
 
-/** 'Remote · 2026' and 'Bangladesh © 2024' become 'Remote, 2026'. */
+/** 'Remote · 2026' and 'Remote © 2026' become 'Remote, 2026'. */
 export const place = (text) =>
   period(String(text ?? '').replace(/\s*[·©|]\s*/g, ', '));
+
+/** Whether a place stands there too, or only a year. */
+export const placed = ({ locationYear, date }) => /\p{L}/u.test(locationYear || date || '');
 
 export const yearOf = (text) => {
   const years = String(text ?? '').match(/\b20\d\d\b/g);
