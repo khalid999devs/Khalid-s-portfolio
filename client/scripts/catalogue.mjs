@@ -106,7 +106,7 @@ const fetchLab = async (problems, upwork) => {
   });
 };
 
-/** Everything the public API says, asked once per build. Never throws. The Upwork copy has no blog. */
+/** Everything the public API says, asked once per build. Never throws. */
 export const fetchCatalogue = async ({ upwork = false } = {}) => {
   if (!API_URL) {
     return { ...NOTHING, problems: ['SITEMAP_API_URL is not set, so there are no projects'] };
@@ -123,7 +123,7 @@ export const fetchCatalogue = async ({ upwork = false } = {}) => {
     optional('/api/projects', []),
     optional('/api/settings', {}),
     optional('/api/about', {}),
-    upwork ? [] : fetchPosts(problems),
+    fetchPosts(problems),
     fetchLab(problems, upwork),
   ]);
   const projects = (Array.isArray(listed) ? listed : []).filter((project) => {

@@ -53,29 +53,8 @@ export const described = (text, more) => {
   return [said && `${said}${/[.!?…]$/.test(said) ? '' : '.'}`, more].filter(Boolean).join(' ');
 };
 
-// The blog is not part of the Upwork copy: no route, no link, no file.
+// The contact page has my address, so the Upwork copy has none of it.
 // Plain Node has no import.meta.env and always means the main site.
-const blogRoutes =
-  import.meta.env?.VITE_IS_UPWORK === 'true'
-    ? []
-    : [
-        {
-          id: 'blog',
-          path: '/blog',
-          title: 'Blog | Khalid Ahammed, Software Engineer',
-          description:
-            'Khalid Ahammed writes about what broke and what surprised him while building apps. Short posts on mobile, web, system design and AI.',
-          sitemap: true,
-        },
-        {
-          // Every post gets its own entry, like the projects.
-          id: 'post',
-          path: '/blog/:slug',
-          sitemap: false,
-        },
-      ];
-
-// The contact page has my address, so the Upwork copy has none of it either.
 const contactRoutes =
   import.meta.env?.VITE_IS_UPWORK === 'true'
     ? []
@@ -126,7 +105,20 @@ export const publicRoutes = [
     path: '/singleProject/:value',
     sitemap: false,
   },
-  ...blogRoutes,
+  {
+    id: 'blog',
+    path: '/blog',
+    title: 'Blog | Khalid Ahammed, Software Engineer',
+    description:
+      'Khalid Ahammed writes about what broke and what surprised him while building apps. Short posts on mobile, web, system design and AI.',
+    sitemap: true,
+  },
+  {
+    // Every post gets its own entry, like the projects.
+    id: 'post',
+    path: '/blog/:slug',
+    sitemap: false,
+  },
   ...contactRoutes,
   {
     // The way to the playable parts of the home page.

@@ -11,7 +11,7 @@ export const pageNavLinks = [
   { title: 'Home', path: '/' },
   { title: 'Projects', path: '/projects', note: ({ length }) => (length > 1 ? `${length} things I built` : '') },
   { title: 'About', path: '/about-me', note: () => 'Who I am' },
-  ...(UPWORK ? [] : [{ title: 'Blog', path: '/blog', note: () => 'What surprised me' }]),
+  { title: 'Blog', path: '/blog', note: () => 'What surprised me' },
   { title: 'Coding Lab', path: '/coding-lab', note: () => 'Take one apart' },
   ...(UPWORK ? [] : [{ title: 'Contact', path: '/contact', note: () => 'Hire me or start a project' }]),
 ];

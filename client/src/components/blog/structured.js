@@ -4,7 +4,8 @@
 import { postPath } from '../../Constants/routes.js';
 import { postDescription } from '../../utils/describe.js';
 
-const SITE = 'https://khalidahammed.com';
+// The Upwork copy is not indexed and never names the main site, see useHeadTags.js.
+const SITE = import.meta.env?.VITE_IS_UPWORK === 'true' ? '' : 'https://khalidahammed.com';
 const NAME = 'Khalid Ahammed';
 const BLOG = 'Blog';
 

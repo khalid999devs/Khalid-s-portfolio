@@ -1,8 +1,9 @@
 import { Fragment } from 'react';
 import PropTypes from 'prop-types';
 import { Link, useLocation } from 'react-router-dom';
-import { webLink } from '../../utils/present';
+import { isUpwork } from '../../config';
 import { reqFileWrapper } from '../../axios/requests';
+import { outside } from '../Contact/contact';
 import Picture from '../Squares/Picture';
 import Code from './Code';
 import Video from './Video';
@@ -20,7 +21,7 @@ const MAIL = /^mailto:[^\s<>]+$/i;
 const Anchor = ({ href, children, className = 'story-link' }) => {
   const { pathname } = useLocation();
   const go = useGoToPart();
-  const web = webLink(href);
+  const web = outside(href);
   if (web && OWN_SITE.test(web)) {
     const path = web.replace(OWN_SITE, '') || '/';
     const [page, part] = path.split('#');
@@ -29,7 +30,7 @@ const Anchor = ({ href, children, className = 'story-link' }) => {
     return <Link to={path} className={className}>{children}</Link>;
   }
   if (web) return <a href={web} target='_blank' rel='noopener noreferrer' className={className}>{children}</a>;
-  if (MAIL.test(href || '')) return <a href={href} className={className}>{children}</a>;
+  if (!isUpwork && MAIL.test(href || '')) return <a href={href} className={className}>{children}</a>;
   return children;
 };
 Anchor.propTypes = { href: PropTypes.string, children: PropTypes.node, className: PropTypes.string };
@@ -122,7 +123,8 @@ const BLOCKS = {
   pre: ({ text, language, file, marks }) => <Code text={text} language={language} file={file} marks={marks} />,
   figure: ({ picture, wide }, onOpen) => <Figure picture={picture} wide={wide} onOpen={onOpen} />,
   pictures: ({ pictures }, onOpen) => <Pictures pictures={pictures} onOpen={onOpen} />,
-  video: ({ id, caption }) => <Video id={id} caption={caption} />,
+  // A video leads to my channel, and from there to me.
+  video: ({ id, caption }) => !isUpwork && <Video id={id} caption={caption} />,
   table: ({ rows, head }) => <Table rows={rows} head={head} />,
   hr: () => <hr />,
   button: ({ children: [{ href, children }] }) => (

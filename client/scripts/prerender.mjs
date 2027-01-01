@@ -138,7 +138,7 @@ const GRAPHS = {
 const catalogue = readCatalogue();
 problems.push(...catalogue.problems);
 
-const posts = catalogue.posts.map(asPost);
+const posts = catalogue.posts.map((row) => asPost(row));
 const things = catalogue.lab ? thingsOf(catalogue.lab) : LISTED;
 
 const shares = await makeShares(catalogue, distDirectory);

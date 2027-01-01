@@ -7,7 +7,7 @@ const PLACES = {
   '/coding-lab': { r: 0.78, arm: 1 },
   '/contact': { r: 0.94, arm: 0 },
 };
-if (import.meta.env?.VITE_IS_UPWORK === 'true') ['/blog', '/contact'].forEach((path) => delete PLACES[path]);
+if (import.meta.env?.VITE_IS_UPWORK === 'true') delete PLACES['/contact'];
 
 export const PATHS = Object.keys(PLACES);
 const LENS = 0.55;

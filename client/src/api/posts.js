@@ -1,14 +1,16 @@
 import { asPost, asPostCard } from './postShape';
+import { isUpwork } from '../config';
 import { request } from './http';
 import { prefetch, take } from './public';
 import { inShape } from './shape';
 
 const POSTS = '/api/posts';
+const build = { upwork: isUpwork };
 
 // Not in api/public.js: only the blog needs this, and that file is in the first bundle.
-export const fetchPosts = () => request(POSTS).then(inShape((rows) => rows.map(asPostCard)));
+export const fetchPosts = () => request(POSTS).then(inShape((rows) => rows.map((row) => asPostCard(row, build))));
 
-const fetchPost = (slug) => request(`${POSTS}/${encodeURIComponent(slug)}`).then(inShape(asPost));
+const fetchPost = (slug) => request(`${POSTS}/${encodeURIComponent(slug)}`).then(inShape((row) => asPost(row, build)));
 
 export const prefetchPost = (slug) => prefetch(`post:${slug}`, () => fetchPost(slug));
 

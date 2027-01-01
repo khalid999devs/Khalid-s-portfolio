@@ -15,13 +15,11 @@ const PAGES = {
 const isUpwork = import.meta.env.VITE_IS_UPWORK === 'true';
 
 // Fetched when somebody goes there, so the home page never pays for it.
-const LATER = isUpwork
-  ? { labThing: () => import('./LabThing.jsx') }
-  : {
-      blog: () => import('./Blog.jsx'),
-      post: () => import('./Post.jsx'),
-      labThing: () => import('./LabPage.jsx'),
-    };
+const LATER = {
+  blog: () => import('./Blog.jsx'),
+  post: () => import('./Post.jsx'),
+  ...(isUpwork ? { labThing: () => import('./LabThing.jsx') } : { labThing: () => import('./LabPage.jsx') }),
+};
 const CONTACT = isUpwork ? {} : { contact: () => import('./Contact.jsx') };
 
 const AGAIN_MS = 1000;

@@ -24,6 +24,21 @@ test('an answer of the API becomes a post, whatever is missing', () => {
   assert.deepEqual(asPostCard({ slug: 'a', coverSize: { width: 4, height: 5, x: 1 } }).coverSize, { width: 4, height: 5 });
 });
 
+test('a post in the Upwork copy has every word but no way to reach me', () => {
+  const row = {
+    slug: 'a', title: 'A post', summary: 'Ask me@site.com', tags: ['web'], cover: 'uploads/posts/1/a.webp', seoDescription: 'More on khalidahammed.com',
+    body: '<p>Read <a href="https://khalidahammed.com/projects">my projects</a> or <a href="https://focusbond.online">FocusBond</a>, or call 01712-345678.</p><p><a href="mailto:me@site.com">Write</a></p>',
+  };
+  const shown = asPost(row, { upwork: true });
+  assert.equal(shown.summary, 'Ask ');
+  assert.equal(shown.cover, row.cover);
+  assert.doesNotMatch(JSON.stringify(shown), /khalidahammed|@|01712/);
+  assert.match(shown.body, />my projects</);
+  assert.match(shown.body, /href="https:\/\/focusbond\.online"/);
+  assert.equal(asPost(row).body, row.body);
+  assert.equal(asPostCard(row, { upwork: true }).summary, 'Ask ');
+});
+
 test('a title of any length keeps its words and breaks at the best place', () => {
   ['Six people, one timer', 'Rain', 'The AI that used every token to think', 'word '.repeat(40), 'react-native-pose-detection'].forEach((title) => {
     const { lines, wide, narrow, rows } = headlineOf(title);

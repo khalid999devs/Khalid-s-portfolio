@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { serverOrigin } from '../../axios/requests';
+import { isUpwork } from '../../config';
 import { FEED, FEED_TITLE, graphJson } from './structured';
 
 const add = (tag, attributes, text) => {
@@ -25,7 +26,7 @@ export const useHeadTags = ({ graph, tags = NONE, article = false, ready = true 
   });
 
   useEffect(() => {
-    if (given || !ready) return undefined;
+    if (isUpwork || given || !ready) return undefined;
     const added = [
       add('link', { rel: 'alternate', type: 'application/rss+xml', title: FEED_TITLE, href: serverOrigin + FEED }),
       add('script', { type: 'application/ld+json' }, graphJson(graph)),

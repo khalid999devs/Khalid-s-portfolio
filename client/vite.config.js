@@ -50,7 +50,7 @@ const galaxy = (bundle) =>
   compact(bootFile('galaxy.js').replace('__LEVEL__', () => `${guessLevel}\n${firstLevel}`)).replace('__WORKER__', () => workerIn(bundle));
 
 // Pages the Upwork copy does not have, see pages/lazy.js.
-const MAIN_ONLY = ['blog', 'post', 'contact'];
+const MAIN_ONLY = ['contact'];
 
 // '/singleProject/:value' becomes '/singleProject/[^/]+'; a trailing slash is allowed.
 const publicPathPattern = (isUpwork) =>
@@ -58,6 +58,33 @@ const publicPathPattern = (isUpwork) =>
     .filter(({ id }) => !(isUpwork && MAIN_ONLY.includes(id)))
     .map(({ path }) => (path === '/' ? '/' : `${path.replace(/:[^/]+/g, '[^/]+')}/?`))
     .join('|')})$`;
+
+const pattern = (path) => `^${path.replace(/:[^/]+/g, '[^/]+')}/?$`;
+
+/**
+ * Asks for the code of the page that is opened at once. Otherwise a browser only
+ * hears of it when the first bundle has arrived and run.
+ */
+const early = (bundle, isUpwork) => {
+  const chunks = Object.values(bundle || {}).filter(({ type }) => type === 'chunk');
+  const entry = chunks.find(({ isEntry }) => isEntry);
+  const withImports = (name, found = new Set()) => {
+    if (found.has(name)) return found;
+    found.add(name);
+    bundle[name]?.imports?.forEach((other) => withImports(other, found));
+    return found;
+  };
+  const known = entry ? withImports(entry.fileName) : new Set();
+  const fileOf = (id) => (id === 'labThing' ? (isUpwork ? 'LabThing' : 'LabPage') : id[0].toUpperCase() + id.slice(1));
+  const pages = publicRoutes
+    .filter(({ id }) => id !== 'home' && !(isUpwork && MAIN_ONLY.includes(id)))
+    .map(({ id, path }) => [pattern(path), chunks.find(({ facadeModuleId }) => facadeModuleId?.endsWith(`/src/pages/${fileOf(id)}.jsx`))])
+    .filter(([, chunk]) => chunk)
+    .map(([path, { fileName }]) => [path, [...withImports(fileName)].filter((name) => !known.has(name)).map((name) => `/${name}`)]);
+  return pages.length
+    ? `<script>${JSON.stringify(pages)}.forEach(([at,files])=>new RegExp(at).test(location.pathname)&&files.forEach(href=>document.head.append(Object.assign(document.createElement('link'),{rel:'modulepreload',crossOrigin:'',href}))))</script>\n`
+    : '';
+};
 
 /**
  * Puts the loader into index.html, so it paints as soon as the HTML
@@ -114,7 +141,7 @@ const bootShell = (apiOrigin, isUpwork) => ({
           '<!--page-meta-->',
           () =>
             `${preconnect}<style>${LAYERS}${bootFile('shell.css')}</style>\n` +
-            `    <script>document.documentElement.setAttribute('data-js','');\n${script}</script>\n` +
+            `    <script>document.documentElement.setAttribute('data-js','');\n${script}</script>\n    ${early(bundle, isUpwork)}` +
             '    <!--page-meta-->'
         )
         .replace(

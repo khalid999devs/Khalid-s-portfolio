@@ -3,7 +3,7 @@
 // `virtual:pictures` for the small copies of the pictures, `virtual:lab` for the
 // coding lab and `virtual:posts` for the blog, which the other pages never load.
 
-import { asPostCard } from '../src/api/postShape.js';
+import { asPost, asPostCard } from '../src/api/postShape.js';
 import { asAbout, asCard, asProject, asSettings, asThings } from '../src/api/shape.js';
 import { fetchCatalogue, NOTHING, saveCatalogue, warn } from './catalogue.mjs';
 import { copyPictures, makePictures } from './pictures.mjs';
@@ -15,9 +15,10 @@ const exported = (values) =>
     .join('\n');
 
 /** Only what the pages show. The Upwork copy must not even hold the other pictures. */
-const shown = ({ projects, details, lab }, build) => ({
+const shown = ({ projects, details, posts, lab }, build) => ({
   projects: projects.map((row) => asCard(row, build)),
   details: Object.fromEntries(Object.entries(details).map(([id, row]) => [id, asProject(row, build)])),
+  posts: posts.map((row) => asPost(row, build)),
   lab: lab && asThings(lab, build),
 });
 
@@ -34,7 +35,7 @@ const modules = ({ projects, details, settings, about, posts, lab, copies = {}, 
   }),
   'virtual:pictures': exported({ copies }),
   'virtual:lab': exported({ rows: lab && asThings(lab, build) }),
-  'virtual:posts': exported({ posts: (posts || []).map(asPostCard), copies: postCopies }),
+  'virtual:posts': exported({ posts: (posts || []).map((row) => asPostCard(row, build)), copies: postCopies }),
 });
 const NAMES = Object.keys(modules(NOTHING, {}));
 

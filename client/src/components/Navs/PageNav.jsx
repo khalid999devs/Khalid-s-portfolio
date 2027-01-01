@@ -107,7 +107,7 @@ const PageNav = ({ opener, onClosed }) => {
           </button>
         </div>
 
-        <nav aria-label='Menu' className='mt-auto pt-[min(20svh,100svh-31rem)] landscape:my-auto landscape:pt-0'>
+        <nav aria-label='Menu' className={`mt-auto pt-[min(20svh,100svh-31rem)] landscape:my-auto landscape:pt-0 ${isUpwork ? 'pb-12 landscape:pb-0' : ''}`}>
           <ul ref={list} className='menu-list' onPointerLeave={rest}>
             {pageNavLinks.map(({ title, path, note }, i) => (
               <li key={path} style={{ '--at': i }}>

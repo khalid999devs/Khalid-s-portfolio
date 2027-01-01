@@ -47,7 +47,7 @@ const withoutPersonal = (row) =>
       .filter(([field, value]) => !LINKS.includes(field) || webLink(value, REACHES_ME))
       .map(([field, value]) => [field, NOT_TEXT.includes(field) ? value : withoutContacts(value)])
   );
-const withoutContacts = (value) => {
+export const withoutContacts = (value) => {
   if (typeof value === 'string') return value.replace(CONTACT, '');
   return Array.isArray(value) ? value.map(withoutContacts) : value;
 };

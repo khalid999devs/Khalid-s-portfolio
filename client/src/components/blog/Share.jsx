@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import PropTypes from 'prop-types';
+import { isUpwork } from '../../config';
 import { postPath } from '../../Constants/routes';
 import { useCopy } from '../../hooks/useCopy';
 import CopyIcon from '../Copy/CopyIcon';
@@ -20,7 +21,7 @@ const Share = ({ post }) => {
 
   return (
     <div className='type-lead mt-14 flex flex-wrap items-center gap-x-9 gap-y-4 md:mt-16'>
-      <a href={mail(`About "${post.title}"`)} className='type-body story-button'>Write to me about it</a>
+      {!isUpwork && <a href={mail(`About "${post.title}"`)} className='type-body story-button'>Write to me about it</a>}
       {sends && <button type='button' className='type-body story-button' data-line onClick={send}>Send it to a friend</button>}
       <button type='button' className='type-body story-button' data-line onClick={() => copy(address())}>
         <CopyIcon done={said === 'Link copied'} />
