@@ -6,18 +6,18 @@
 
 - [Khalid Ahammed | Software Engineer, React Native and Applied AI](https://khalidahammed.com/): Khalid Ahammed is a full-stack engineer who builds iOS and Android apps, web products and the AI inside them. React Native and Swift. Open to remote work.
 - [Projects | Mobile Apps, Web and AI by Khalid Ahammed](https://khalidahammed.com/projects): iOS and Android apps, web products and AI tools I built. A camera app, virtual focus rooms, a number checker for reports and jump detection on the phone.
-- [About Khalid Ahammed | Software Engineer in Bangladesh](https://khalidahammed.com/about-me): Khalid Ahammed is a software engineer in Bangladesh who works remotely. A year at Liftoff in React Native and Swift. Co-founder of TieProof.
+- [About Khalid Ahammed | Remote Software Engineer](https://khalidahammed.com/about-me): Khalid Ahammed is a software engineer who works remotely. A year at Liftoff in React Native and Swift. Co-founder of TieProof.
 - [Blog | Khalid Ahammed, Software Engineer](https://khalidahammed.com/blog): Khalid Ahammed writes about what broke and what surprised him while building apps. Short posts on mobile, web, system design and AI.
 - [Contact Khalid Ahammed | Hire me or start a project](https://khalidahammed.com/contact): Write to Khalid Ahammed about a remote role or a project. He builds mobile apps, web products and the AI inside them. Or just say hi.
-- [Coding Lab, things to play with](https://khalidahammed.com/coding-lab): Small things to play with by Khalid Ahammed. A jump, ten agents, a 22 bit adder and a drawing board.
+- [Coding Lab, things to play with](https://khalidahammed.com/coding-lab): Small things Khalid Ahammed made to play with and to learn from. Most of them run right here in the browser. Open one and take it apart.
 
 ## Projects
 
 - [ChemGenie, Online Learning Platform](https://khalidahammed.com/singleProject/chemgenie@3): An online learning platform with more than 25,000 students. I built the part with the quizzes, the exams and the marking in React, Node.js and MySQL.
 - [Khalid's Portfolio, My Old Portfolio Site](https://khalidahammed.com/singleProject/khalid's-portfolio@4): My portfolio before the one you are looking at, in React with GSAP and Three.js. I built the animations and the admin panel behind it myself.
-- [Golden Dot Properties, Real Estate Website](https://khalidahammed.com/singleProject/golden-dot-properties-ltd.@5): A real estate website in Next.js for a company that builds homes in Dhaka. Their staff add properties, answer questions and manage bookings on their own.
+- [Golden Dot Properties, Real Estate Website](https://khalidahammed.com/singleProject/golden-dot-properties-ltd.@5): A real estate website in Next.js for a company that builds homes. Their staff add properties, answer questions and manage bookings on their own.
 - [SkillShikho, Online Learning Platform (LMS)](https://khalidahammed.com/singleProject/skillshikho@6): A learning platform with courses, webinars and payments. I led it and built the backend with Express, Prisma and PostgreSQL and the web apps in Next.js.
-- [INIT 3.0, Festival Registration and Check-In](https://khalidahammed.com/singleProject/init-3.0@7): The website behind a tech festival with more than 5,000 students in Dhaka. People registered and paid online and got in with a QR code. React and Node.js.
+- [INIT 3.0, Festival Registration and Check-In](https://khalidahammed.com/singleProject/init-3.0@7): The website behind a tech festival with more than 5,000 students. People registered and paid online and got in with a QR code. React and Node.js.
 - [Retors, Online Shop with Next.js and Sanity](https://khalidahammed.com/singleProject/retors@8): An online shop I built with Next.js and TypeScript. The products live in Sanity and the payments go through Stripe. The code is on GitHub.
 - [Agrologer, Farm Monitoring App with Sensors](https://khalidahammed.com/singleProject/agrologer@9): A React Native app that shows farmers how their field is doing, with an ESP32 sensor and flood and drought warnings. Made for NASA Space Apps 2024.
 - [Chessilive, Real-Time Chess for Two Players](https://khalidahammed.com/singleProject/chessilive@10): A chess game for two people in the browser, in real time over WebSockets. The server checks every move, so both players always see the same board.

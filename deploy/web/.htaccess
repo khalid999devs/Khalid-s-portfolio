@@ -36,9 +36,9 @@
   # What the API wrote since this build comes first, see server/utils/pages/live.js.
   # Before the redirects: a post may have gone back to a name it had before.
   RewriteCond %{DOCUMENT_ROOT}/live/gone/$1 -f
-  RewriteRule ^((?:singleProject|blog)/[^/]+)$ /pages/gone [L]
+  RewriteRule ^((?:singleProject|blog|coding-lab)/[^/]+)$ /pages/gone [L]
   RewriteCond %{DOCUMENT_ROOT}/live/pages/$1.html -f
-  RewriteRule ^((?:singleProject|blog)/[^/]+)$ /live/pages/$1.html [L]
+  RewriteRule ^((?:singleProject|blog|coding-lab)/[^/]+)$ /live/pages/$1.html [L]
 
   RewriteCond %{REQUEST_URI} !^/projects$
   RewriteRule ^projects/?$ https://khalidahammed.com/projects [NC,R=301,L]
@@ -102,18 +102,24 @@
   RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?4|khalid(?:'|(?i:%27))s-portfolio(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/khalid's-portfolio@4 [NC,R=301,L]
   RewriteRule ^(singleProject/[^/]+)/$ https://khalidahammed.com/$1 [NC,R=301,L]
   RewriteRule ^blog/([^/]+)/$ https://khalidahammed.com/blog/$1 [NC,R=301,L]
+  RewriteRule ^coding-lab/([^/]+)/$ https://khalidahammed.com/coding-lab/$1 [NC,R=301,L]
 
   # newest project 22
   # Added in the admin panel after this build. Without the API to write its page, the app shows it.
   RewriteCond %{DOCUMENT_ROOT}/live/state.json !-f
   RewriteRule ^singleProject/[^/]+(?:@|%40)(?:[1-9]\d{2,}|[3-9]\d{1}|2[3-9])$ /index.html [L]
 
-  # A post has no number to tell a new one from a wrong address, so the app asks
-  # the API. Also for a name in capitals, which the app writes small.
+  # A post and a thing of the lab have no number to tell a new one from a wrong
+  # address, so the app asks the API. Also for a name in capitals, which the app
+  # writes small.
   RewriteCond $1 [A-Z] [OR]
   RewriteCond %{DOCUMENT_ROOT}/live/state.json !-f
   RewriteCond %{DOCUMENT_ROOT}/pages/blog/$1.html !-f
   RewriteRule ^blog/([^/.]+)$ /index.html [L]
+  RewriteCond $1 [A-Z] [OR]
+  RewriteCond %{DOCUMENT_ROOT}/live/state.json !-f
+  RewriteCond %{DOCUMENT_ROOT}/pages/coding-lab/$1.html !-f
+  RewriteRule ^coding-lab/([^/.]+)$ /index.html [L]
 
   # Pages written at build time, so a reader without JavaScript has them too.
   RewriteRule ^$ /pages/home.html [L]
@@ -154,10 +160,10 @@ ErrorDocument 404 /pages/404.html
 
   # client/scripts/csp.mjs writes the policy into this place.
   <FilesMatch "^(?!admin\.html$).+\.html$">
-    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-tOJRHuNvy9DKCDnV50lHYL270fSlmVffR20H5WYNniw=' 'sha256-f9ayfvDaF3S/0hEd4Bn04GnGfctJXll32PrxyrOwAg4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.khalidahammed.com; media-src 'self' blob: https://api.khalidahammed.com; connect-src 'self' https://api.khalidahammed.com; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-sxZkNOgtdjI8epl4TffRAVOR49FpxCdvWNWmSUXE1Mc=' 'sha256-f9ayfvDaF3S/0hEd4Bn04GnGfctJXll32PrxyrOwAg4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.khalidahammed.com; media-src 'self' blob: https://api.khalidahammed.com; connect-src 'self' https://api.khalidahammed.com; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
   </FilesMatch>
   <FilesMatch "^admin\.html$">
-    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-tOJRHuNvy9DKCDnV50lHYL270fSlmVffR20H5WYNniw=' 'sha256-f9ayfvDaF3S/0hEd4Bn04GnGfctJXll32PrxyrOwAg4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.khalidahammed.com; media-src 'self' blob: https://api.khalidahammed.com; connect-src 'self' https://api.khalidahammed.com https:; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-sxZkNOgtdjI8epl4TffRAVOR49FpxCdvWNWmSUXE1Mc=' 'sha256-f9ayfvDaF3S/0hEd4Bn04GnGfctJXll32PrxyrOwAg4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.khalidahammed.com; media-src 'self' blob: https://api.khalidahammed.com; connect-src 'self' https://api.khalidahammed.com https:; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
   </FilesMatch>
 
   # Only for this name. The mail and the panel of the host have their own.

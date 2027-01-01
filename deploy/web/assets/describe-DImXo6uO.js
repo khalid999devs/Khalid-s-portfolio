@@ -1,0 +1,1 @@
+import{n,s as t}from"./routes-DoXvMsVQ.js";import{v as e}from"./present-Dg9Tojbx.js";var r=r=>n(e(r.overview).trim()||t(r),`A project by Khalid Ahammed: what it does and how it was built.`),i=({seoDescription:t,summary:r,body:i})=>n(t||r||e(i),`A post from the blog of Khalid Ahammed about mobile, web, system design and AI.`);export{r as n,i as t};

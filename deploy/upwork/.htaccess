@@ -59,10 +59,10 @@
 
   # client/scripts/csp.mjs writes the policy into this place.
   <FilesMatch "^(?!admin\.html$).+\.html$">
-    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-86y3eDHzztF3zk4Za7AaADL2jPUMty1DWCV3X+8nm4o=' 'sha256-3gPauLxEU9ononfPQFnf4dlMfp2g6DzL4IXE10Clcqk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.khalidahammed.com; media-src 'self' blob: https://api.khalidahammed.com; connect-src 'self' https://api.khalidahammed.com; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-wWou2gM2SKRSZIT2XtCkvFRCOdrUoy1/BewZyKojwf4=' 'sha256-3gPauLxEU9ononfPQFnf4dlMfp2g6DzL4IXE10Clcqk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.khalidahammed.com; media-src 'self' blob: https://api.khalidahammed.com; connect-src 'self' https://api.khalidahammed.com; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
   </FilesMatch>
   <FilesMatch "^admin\.html$">
-    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-86y3eDHzztF3zk4Za7AaADL2jPUMty1DWCV3X+8nm4o=' 'sha256-3gPauLxEU9ononfPQFnf4dlMfp2g6DzL4IXE10Clcqk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.khalidahammed.com; media-src 'self' blob: https://api.khalidahammed.com; connect-src 'self' https://api.khalidahammed.com https:; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-wWou2gM2SKRSZIT2XtCkvFRCOdrUoy1/BewZyKojwf4=' 'sha256-3gPauLxEU9ononfPQFnf4dlMfp2g6DzL4IXE10Clcqk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.khalidahammed.com; media-src 'self' blob: https://api.khalidahammed.com; connect-src 'self' https://api.khalidahammed.com https:; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
   </FilesMatch>
 
   # Only for this name. The mail and the panel of the host have their own.
