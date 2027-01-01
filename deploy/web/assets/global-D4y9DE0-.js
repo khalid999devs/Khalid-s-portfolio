@@ -1,0 +1,1 @@
+import{n as e}from"./words-Bad3vnDh.js";import{r as t}from"./requests-gRWThVvb.js";e.defaults.baseURL=t,e.defaults.withCredentials=!0;

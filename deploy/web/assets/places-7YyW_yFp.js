@@ -1,0 +1,1 @@
+var e={"/":{r:0,arm:0},"/projects":{r:.4,arm:0},"/about-me":{r:.52,arm:1},"/blog":{r:.66,arm:0},"/coding-lab":{r:.78,arm:1},"/contact":{r:.94,arm:0}},t=Object.keys(e),n=.55,r=(r,i)=>{let{r:a,arm:o}=e[t[r]],s=o*Math.PI+3.7*Math.log(a+.1)+i*.04,c=Math.cos(s)*a,l=Math.sin(s)*a,u=l*.36,d=1/(1-n*l*.93);return[(.95*c-.31*u)*d,(.31*c+.95*u)*d]};export{r as n,t};

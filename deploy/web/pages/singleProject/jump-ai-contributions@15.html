@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html data-page="/singleProject/jump-ai-contributions@15" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://api.khalidahammed.com" crossorigin="use-credentials" />
+    <style>@layer properties, theme, base, components, utilities;@media (min-width:1600px) and (min-height:900px){html{font-size:calc(100% + min((100vw - 1600px)*.0065,(100vh - 900px)*.0115,16px))}}
+body{margin:0;background-color:#0b0b0c}
+.boot-ground{position:fixed;z-index:50;inset:0;background-color:#0b0b0c}
+.boot-bar{position:fixed;z-index:60;top:1.625rem;right:0;left:0;box-sizing:border-box;max-width:calc(max(90rem,min(76vw,105rem)) + 2*clamp(1.25rem,5vw,5rem));margin-inline:auto;padding-inline:clamp(1.25rem,5vw,5rem)}
+.logo{display:block;width:calc(round(down,.1875rem,1px)*32/3);height:calc(round(down,.1875rem,1px)*20/3);overflow:visible}
+.logo rect{width:3px;height:3px}
+@media (min-resolution:1.01dppx) and (max-resolution:1.89dppx){.logo{shape-rendering:crispEdges}}
+@media (min-resolution:1.9dppx){.logo rect{width:2.5px;height:2.5px}}
+@media (min-resolution:2.5dppx){.logo rect{width:2.667px;height:2.667px}}
+#passage{position:fixed;z-index:55;top:0;right:0;left:0;height:100vh;height:100lvh;overflow:hidden;visibility:hidden;pointer-events:none}
+#passage>*{position:absolute;top:0;left:0;width:100%;height:100%}
+#passage>i{background-color:#0b0b0c;opacity:0}
+.boot-note{display:none;position:fixed;z-index:60;right:0;bottom:3em;left:0;margin:0;padding:0 1.5em;color:#d5d5d5;font-family:PP Neue Montreal,sans-serif;font-size:14px;line-height:1.5;text-align:center;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.boot-note a{color:inherit;text-decoration:underline}
+html[data-boot-off] #boot{display:none}</style>
+    <script>document.documentElement.setAttribute('data-js','');
+(function () {
+var w = window;
+var d = document;
+var API = 'https://api.khalidahammed.com';
+var started = false;
+w.__build = 'CpuG1QfN';
+if (!new RegExp('^(?:/|/projects/?|/about-me/?|/singleProject/[^/]+/?|/blog/?|/blog/[^/]+/?|/contact/?|/coding-lab/?|/coding-lab/[^/]+/?)$', 'i').test(location.pathname)) {
+d.documentElement.setAttribute('data-boot-off', '');
+}
+function report(kind, message, source) {
+try {
+if (!API || !navigator.sendBeacon) return;
+var body = JSON.stringify({
+kind: kind,
+message: String(message).slice(0, 500),
+source: source,
+path: location.pathname,
+viewport: w.innerWidth + 'x' + w.innerHeight,
+build: w.__build,
+});
+navigator.sendBeacon(
+API + '/api/client-errors',
+new Blob([body], { type: 'application/json' })
+);
+} catch (e) {
+}
+}
+function reloadOnce() {
+try {
+var last = Number(sessionStorage.getItem('reload-at')) || 0;
+if (Date.now() - last < 30000) return false;
+sessionStorage.setItem('reload-at', String(Date.now()));
+} catch (e) {
+return false;
+}
+location.reload();
+return true;
+}
+function showNote() {
+var note = d.getElementById('boot-note');
+if (note) note.style.display = 'block';
+}
+function failed(kind, message, source) {
+if (started) return;
+report(kind, message, source);
+if (!reloadOnce()) showNote();
+}
+function switchOn(event) {
+var el = event.target;
+if (el && el.hasAttribute && el.hasAttribute('data-app-css')) el.media = 'all';
+}
+d.addEventListener('load', switchOn, true);
+d.addEventListener('error', switchOn, true);
+w.addEventListener(
+'error',
+function (event) {
+var el = event.target;
+if (el && el !== w) {
+var critical =
+el.tagName === 'SCRIPT' ||
+(el.tagName === 'LINK' && /stylesheet|modulepreload/.test(el.rel));
+if (critical) failed('chunk', 'Failed to load', el.src || el.href);
+return;
+}
+var file = event.filename || '';
+if (file.indexOf(location.origin + '/assets/') === 0) {
+failed('boot', event.message, file);
+}
+},
+true
+);
+var timer = setTimeout(function () {
+if (started) return;
+report('boot', 'Not started after 10s');
+showNote();
+}, 10000);
+w.__appStarted = function () {
+started = true;
+clearTimeout(timer);
+};
+})();</script>
+    <link rel="preload" as="image" media="(max-width: 767.98px)" href="https://api.khalidahammed.com/uploads/projects/15/thumbnailContents/thumbnailContents_e43ac3230f642e8c3f42973b14175fd7.png" imagesrcset="/media/1rkxszk.640.webp 640w, /media/1rkxszk.1280.webp 1280w" imagesizes="100vw" fetchpriority="low" data-page-only />
+    <link rel="preload" as="image" media="(min-width: 768px)" href="/media/1knozku.1280.webp" imagesrcset="/media/1knozku.1280.webp 1280w, /media/1knozku.2400.webp 2400w" imagesizes="100vw" fetchpriority="low" data-page-only />
+    <title>Jump AI, iOS Computer Vision | Khalid Ahammed</title>
+    <meta name="description" content="I built the core of the engine that sees a jump in the camera picture, for Liftoff’s app Jump AI. It runs on the phone in Swift with MediaPipe." />
+    <link rel="canonical" href="https://khalidahammed.com/singleProject/jump-ai-contributions@15" />
+    <meta name="robots" content="max-image-preview:large" />
+    <meta property="og:title" content="Jump AI, iOS Computer Vision | Khalid Ahammed" />
+    <meta property="og:description" content="I built the core of the engine that sees a jump in the camera picture, for Liftoff’s app Jump AI. It runs on the phone in Swift with MediaPipe." />
+    <meta property="og:url" content="https://khalidahammed.com/singleProject/jump-ai-contributions@15" />
+    <meta property="og:image" content="https://khalidahammed.com/share/project-15-438264f52710.jpg" />
+    <meta property="og:image:type" content="image/jpeg" data-page-only />
+    <meta property="og:image:width" content="1200" data-page-only />
+    <meta property="og:image:height" content="630" data-page-only />
+    <meta property="og:image:alt" content="Jump AI, iOS Computer Vision" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Jump AI, iOS Computer Vision | Khalid Ahammed" />
+    <meta name="twitter:description" content="I built the core of the engine that sees a jump in the camera picture, for Liftoff’s app Jump AI. It runs on the phone in Swift with MediaPipe." />
+    <meta name="twitter:image" content="https://khalidahammed.com/share/project-15-438264f52710.jpg" />
+    <meta name="twitter:image:alt" content="Jump AI, iOS Computer Vision" data-page-only />
+    <script type="application/ld+json" data-page-only>{"@context":"https://schema.org","@graph":[{"@type":"Article","@id":"https://khalidahammed.com/singleProject/jump-ai-contributions@15#article","headline":"Jump AI, iOS Computer Vision","description":"I built the core of the engine that sees a jump in the camera picture, for Liftoff’s app Jump AI. It runs on the phone in Swift with MediaPipe.","image":{"@type":"ImageObject","url":"https://khalidahammed.com/share/project-15-438264f52710.jpg","width":1200,"height":630},"inLanguage":"en","author":{"@type":"Person","@id":"https://khalidahammed.com/#person","name":"Khalid Ahammed","url":"https://khalidahammed.com/"},"datePublished":"2026-09-06T13:35:26.000Z","dateModified":"2027-01-01","mainEntityOfPage":"https://khalidahammed.com/singleProject/jump-ai-contributions@15","isPartOf":{"@id":"https://khalidahammed.com/#website"},"keywords":"SWIFT, MEDIAPIPE, COMPUTER VISION, POSE DETECTION, REACT NATIVE, EXPO NATIVE MODULES","about":{"@type":"CreativeWork","name":"Jump AI","url":"https://apps.apple.com/us/app/jump-ai-jump-higher-faster/id6748652914"}},{"@type":"WebSite","@id":"https://khalidahammed.com/#website","name":"Khalid Ahammed","alternateName":"khalidahammed.com","url":"https://khalidahammed.com/","inLanguage":"en","author":{"@id":"https://khalidahammed.com/#person"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://khalidahammed.com/"},{"@type":"ListItem","position":2,"name":"Projects","item":"https://khalidahammed.com/projects"},{"@type":"ListItem","position":3,"name":"Jump AI","item":"https://khalidahammed.com/singleProject/jump-ai-contributions@15"}]}]}</script>
+    <style>
+html[data-js] #page-text{display:none}
+html:not([data-js]) #boot{display:none}
+html:not([data-js]) body{background-color:#0b0b0c}
+#page-text{box-sizing:border-box;max-width:46em;margin:0 auto;padding:3em 1.5em;color:#d5d5d5;font-family:PP Neue Montreal,sans-serif;line-height:1.6}
+#page-text a{color:inherit;text-decoration:underline}
+#page-text img{max-width:100%;height:auto}
+#page-text h1{font-size:2em}
+#page-text dd{margin:0 0 .75em}
+</style>
+    <meta property="og:site_name" content="Khalid Ahammed" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="theme-color" content="#0b0b0c" />
+
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <script type="module" crossorigin src="/assets/index-CpuG1QfN.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-BLXQ4ufn.js">
+    <link rel="modulepreload" crossorigin href="/assets/libraries-I-a7EMd6.js">
+    <link rel="modulepreload" crossorigin href="/assets/prop-types-CNEZwdCy.js">
+    <link rel="modulepreload" crossorigin href="/assets/mark-ClfWH-bo.js">
+    <link rel="modulepreload" crossorigin href="/assets/iconBase-DIpaM0Ju.js">
+    <link rel="modulepreload" crossorigin href="/assets/requests-gRWThVvb.js">
+    <link rel="modulepreload" crossorigin href="/assets/places-7YyW_yFp.js">
+    <link rel="modulepreload" crossorigin href="/assets/level-D4pHWWmK.js">
+    <link rel="modulepreload" crossorigin href="/assets/preload-helper-D3w1SgxO.js">
+    <link rel="modulepreload" crossorigin href="/assets/present-CV7f2SSl.js">
+    <link rel="modulepreload" crossorigin href="/assets/http-BqcEQwaH.js">
+    <link rel="modulepreload" crossorigin href="/assets/numbers-DU5j5fWT.js">
+    <link rel="modulepreload" crossorigin href="/assets/shaders-D4-C3vBr.js">
+    <link rel="modulepreload" crossorigin href="/assets/routes-CbktFzSV.js">
+    <link rel="modulepreload" crossorigin href="/assets/pictureName-DObsrEyX.js">
+    <link rel="modulepreload" crossorigin href="/assets/pictures-CSW1sG6p.js">
+    <link rel="stylesheet" crossorigin href="/assets/style-DiUmsu4u.css" media="print" fetchpriority="high" data-app-css><noscript><link rel="stylesheet" crossorigin href="/assets/style-DiUmsu4u.css"></noscript>
+  </head>
+  <body>
+    <div id="root"><div id="boot"><div class="boot-ground"></div><div class="boot-bar"><svg class="logo" width="32" height="20" viewBox="0 0 32 20" role="img" aria-label="Loading"><rect x="0" y="0" width="2.5" height="2.5" fill="#ffffff"/><rect x="12" y="0" width="2.5" height="2.5" fill="#ffffff"/><rect x="24" y="0" width="2.5" height="2.5" fill="#b9b9be"/><rect x="0" y="3" width="2.5" height="2.5" fill="#ffffff"/><rect x="9" y="3" width="2.5" height="2.5" fill="#ffffff"/><rect x="21" y="3" width="2.5" height="2.5" fill="#b9b9be"/><rect x="27" y="3" width="2.5" height="2.5" fill="#b9b9be"/><rect x="0" y="6" width="2.5" height="2.5" fill="#ffffff"/><rect x="6" y="6" width="2.5" height="2.5" fill="#ffffff"/><rect x="21" y="6" width="2.5" height="2.5" fill="#b9b9be"/><rect x="27" y="6" width="2.5" height="2.5" fill="#b9b9be"/><rect x="0" y="9" width="2.5" height="2.5" fill="#ffffff"/><rect x="3" y="9" width="2.5" height="2.5" fill="#ffffff"/><rect x="18" y="9" width="2.5" height="2.5" fill="#b9b9be"/><rect x="30" y="9" width="2.5" height="2.5" fill="#b9b9be"/><rect x="0" y="12" width="2.5" height="2.5" fill="#ffffff"/><rect x="6" y="12" width="2.5" height="2.5" fill="#ffffff"/><rect x="18" y="12" width="2.5" height="2.5" fill="#b9b9be"/><rect x="21" y="12" width="2.5" height="2.5" fill="#b9b9be"/><rect x="24" y="12" width="2.5" height="2.5" fill="#f5c542"/><rect x="27" y="12" width="2.5" height="2.5" fill="#b9b9be"/><rect x="30" y="12" width="2.5" height="2.5" fill="#b9b9be"/><rect x="0" y="15" width="2.5" height="2.5" fill="#ffffff"/><rect x="9" y="15" width="2.5" height="2.5" fill="#ffffff"/><rect x="18" y="15" width="2.5" height="2.5" fill="#b9b9be"/><rect x="30" y="15" width="2.5" height="2.5" fill="#b9b9be"/><rect x="0" y="18" width="2.5" height="2.5" fill="#ffffff"/><rect x="12" y="18" width="2.5" height="2.5" fill="#ffffff"/><rect x="18" y="18" width="2.5" height="2.5" fill="#b9b9be"/><rect x="30" y="18" width="2.5" height="2.5" fill="#b9b9be"/></svg></div><p class="boot-note" id="boot-note">This is taking longer than usual. <a href="">Load it again</a>, or try a newer browser if it keeps happening.</p><noscript><p class="boot-note" style="display:block">This site needs JavaScript to run.</p></noscript></div><div id="page-text">
+<header><a href="/">Khalid Ahammed, home</a>
+<nav><a href="https://api.khalidahammed.com/uploads/assets/resume_02cb13a12d051c284e1fa17a4f64c40d.pdf">My CV</a> <a href="/projects">My projects</a> <a href="mailto:khalidahammeduzzal@gmail.com?subject=Hello%20Khalid">Email me</a></nav></header>
+<main><header><h1>Jump AI</h1>
+<p>iOS Computer Vision</p>
+<dl><dt>My role</dt>
+<dd>Full-Stack Software Engineer</dd>
+<dt>Where and when</dt>
+<dd>Remote, 2025 to 2026</dd></dl>
+<ul><li><a href="https://apps.apple.com/us/app/jump-ai-jump-higher-faster/id6748652914">Get it on the App Store</a></li></ul>
+<p><img src="https://api.khalidahammed.com/uploads/projects/15/thumbnailContents/thumbnailContents_e43ac3230f642e8c3f42973b14175fd7.png" srcset="/media/1rkxszk.640.webp 640w, /media/1rkxszk.1280.webp 1280w" sizes="100vw" alt="Jump AI, iOS Computer Vision" width="1000" height="750" loading="lazy" /></p></header>
+<section><h2>What it is</h2>
+<p>Jump AI is Liftoff’s app that measures how high you jump with your phone’s camera.</p>
+<p>I built the core of the part that sees the jump.</p></section>
+<section><ul><li><a href="https://api.khalidahammed.com/uploads/projects/15/sliderContents/sliderContents_7a3cdf91b870ff9070c940a04fdbf6cd.png"><p><img src="https://api.khalidahammed.com/uploads/projects/15/sliderContents/sliderContents_7a3cdf91b870ff9070c940a04fdbf6cd.png" srcset="/media/19ifhv2.640.webp 640w, /media/19ifhv2.1280.webp 1280w" sizes="(min-width: 768px) 46vw, 92vw" alt="Jump AI, picture 1" loading="lazy" /></p></a></li>
+<li><a href="https://api.khalidahammed.com/uploads/projects/15/sliderContents/sliderContents_2c72396179897af0681075e94b95b240.png"><p><img src="https://api.khalidahammed.com/uploads/projects/15/sliderContents/sliderContents_2c72396179897af0681075e94b95b240.png" srcset="/media/162iej6.640.webp 640w, /media/162iej6.1280.webp 1280w" sizes="(min-width: 768px) 46vw, 92vw" alt="Jump AI, picture 2" loading="lazy" /></p></a></li>
+<li><a href="https://api.khalidahammed.com/uploads/projects/15/sliderContents/sliderContents_d8d67df12e92433e34d0fe5f608a60e4.png"><p><img src="https://api.khalidahammed.com/uploads/projects/15/sliderContents/sliderContents_d8d67df12e92433e34d0fe5f608a60e4.png" srcset="/media/i0prox.640.webp 640w, /media/i0prox.1280.webp 1280w" sizes="(min-width: 768px) 46vw, 92vw" alt="Jump AI, picture 3" loading="lazy" /></p></a></li>
+<li><a href="https://api.khalidahammed.com/uploads/projects/15/sliderContents/sliderContents_73ba8a6ae3ba66fc2ccf5e9c921e7601.png"><p><img src="https://api.khalidahammed.com/uploads/projects/15/sliderContents/sliderContents_73ba8a6ae3ba66fc2ccf5e9c921e7601.png" srcset="/media/1xxyygx.640.webp 640w, /media/1xxyygx.1280.webp 1280w" sizes="(min-width: 768px) 46vw, 92vw" alt="Jump AI, picture 4" loading="lazy" /></p></a></li></ul></section>
+<section><h2>My part</h2>
+<p>This was part of my work at Liftoff. I designed and built the core of the engine in Swift. It finds your body in the camera picture, smooths the points and works out when you jump.</p></section>
+<section><h2>The hard part</h2>
+<p>All of this runs on the phone while the camera is on, so there’s no server doing the heavy work.</p>
+<p><img src="https://api.khalidahammed.com/uploads/projects/15/sliderContents/sliderContents_c3c3d553f388465b4c9452b502becfee.png" srcset="/media/jup6ry.640.webp 640w, /media/jup6ry.1280.webp 1280w" sizes="(min-width: 768px) 62vw, 100vw" alt="Jump AI, a closer look" loading="lazy" /></p></section>
+<section><h2>How the app is doing</h2>
+<p>The app has 4.7 stars in the App Store. That’s the work of the whole team.</p></section>
+<section><h2>Built with</h2>
+<ul><li>Swift</li>
+<li>MediaPipe</li>
+<li>Computer vision</li>
+<li>Pose detection</li>
+<li>React Native</li>
+<li>Expo native modules</li></ul></section>
+<nav><p>Jump AI</p>
+<a href="https://apps.apple.com/us/app/jump-ai-jump-higher-faster/id6748652914">Get it on the App Store</a></nav>
+<a href="/singleProject/scamoffer@16"><p>Next project</p>
+<h2>ScamOffer</h2>
+<p><img src="https://api.khalidahammed.com/uploads/projects/16/thumbnailContents/thumbnailContents_c9c1766d07dd58e4de7790ffe18b12d9.png" srcset="/media/10vkrcw.640.webp 640w, /media/10vkrcw.1280.webp 1280w" sizes="(min-width: 768px) 32vw, 100vw" alt="" width="2000" height="1500" loading="lazy" /></p></a> <a href="/projects">See all projects</a></main>
+<footer><h2>Tell me what you’re building</h2>
+<p>I’m open to remote roles and to projects. My day overlaps with US Eastern and UK hours, so we can talk live too.</p>
+<p><a href="mailto:khalidahammeduzzal@gmail.com?subject=Hello%20Khalid">khalidahammeduzzal@gmail.com</a></p>
+<p><a href="/contact?for=project">Start a project</a> <a href="/contact?for=role">Hire me</a> <a href="https://api.khalidahammed.com/uploads/assets/resume_02cb13a12d051c284e1fa17a4f64c40d.pdf">My CV</a></p>
+<a href="/">Home</a>
+<p>© 2027 Khalid Ahammed</p>
+I’m in Bangladesh
+<ul><li><a href="https://github.com/khalid999devs">GitHub</a></li>
+<li><a href="https://www.linkedin.com/in/khalid-ahammed">LinkedIn</a></li>
+<li><a href="https://x.com/khalid999devs">X</a></li>
+<li><a href="https://www.youtube.com/@khalid999devs">YouTube</a></li></ul></footer>
+</div></div>
+    <div id="passage" aria-hidden="true"><i></i><canvas></canvas></div>
+    <script>(function () {
+var w = window;
+var d = document;
+function guessLevel(d) {
+if (d.saves) return 1;
+if (d.memory && d.memory <= .5) return 0;
+if (d.memory) {
+if (d.touch) return d.cores <= 4 || d.memory <= 2 ? 1 : d.cores < 8 || d.memory < 6 ? 2 : 3;
+return d.cores <= 2 || d.memory <= 2 ? 1 : d.cores <= 4 ? 2 : 3;
+}
+if (d.touch) return d.ratio >= 3 || d.short >= 700 ? 3 : 2;
+return d.cores < 4 ? 1 : 3;
+}
+function firstLevel(w) {
+var n = w.navigator;
+try {
+var kept = JSON.parse(w.localStorage.getItem("level"));
+var age = kept && Date.now() - kept.at;
+if (kept && [
+0,
+1,
+2,
+3
+].indexOf(kept.level) >= 0 && age >= 0 && age < 2592e5) return kept;
+} catch {}
+return { level: guessLevel({
+cores: n.hardwareConcurrency || 4,
+memory: n.deviceMemory,
+touch: w.matchMedia("(pointer: coarse)").matches,
+ratio: w.devicePixelRatio || 1,
+short: Math.min(w.screen.width, w.screen.height),
+saves: Boolean(n.connection && n.connection.saveData)
+}) };
+}
+var known = firstLevel(w);
+d.documentElement.setAttribute('data-level', known.level);
+var boot = (w.__galaxy = {
+known: known,
+size: function (box) {
+var rect = box.getBoundingClientRect();
+var level = Number(d.documentElement.getAttribute('data-level'));
+var touch = matchMedia('(pointer: coarse)').matches;
+return {
+width: rect.width,
+height: rect.height,
+ratio: Math.min(w.devicePixelRatio || 1, level < 2 ? 1 : touch || level < 3 ? 1.5 : 2),
+count: level < 2 ? 7000 : touch || level < 3 ? 13000 : 26000,
+};
+},
+});
+if (d.documentElement.hasAttribute('data-boot-off')) return;
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+var box = d.getElementById('passage');
+var canvas = box.lastChild;
+boot.at = performance.now();
+box.style.visibility = 'visible';
+box.firstChild.style.opacity = 1;
+if (!known.level || !w.Worker || !canvas.transferControlToOffscreen) return;
+var worker = new Worker(URL.createObjectURL(new Blob(["{let e=/SwiftShader|llvmpipe|softpipe|Basic Render|Software/i,t=e=>{let t=String(e.getParameter(e.RENDERER)),n=t===`WebKit WebGL`&&e.getExtension(`WEBGL_debug_renderer_info`);return n?String(e.getParameter(n.UNMASKED_RENDERER_WEBGL)):t},n=t=>e.test(t),r=(e,r)=>{let i=e.getContext(`webgl2`,{alpha:!0,antialias:!1,depth:!1,stencil:!1,failIfMajorPerformanceCaveat:!0,...r});if(!i)return null;let a=t(i);return n(a)?null:{gl:i,chip:a}},i={\"/\":{r:0,arm:0},\"/projects\":{r:.4,arm:0},\"/about-me\":{r:.52,arm:1},\"/blog\":{r:.66,arm:0},\"/coding-lab\":{r:.78,arm:1},\"/contact\":{r:.94,arm:0}},a=Object.keys(i),o=(e,t)=>{let{r:n,arm:r}=i[a[e]],o=r*Math.PI+3.7*Math.log(n+.1)+t*.04,s=Math.cos(o)*n,c=Math.sin(o)*n,l=c*.36,u=1/(1-.55*c*.93);return[(.95*s-.31*l)*u,(.31*s+.95*l)*u]},s=`#version 300 es\nprecision highp float;\nprecision highp int;\nuniform int uPart;        \nuniform vec2 uView;       \nuniform float uRatio;     \nuniform float uTime;\nuniform float uGain;\nuniform vec3 uAt;         \nuniform float uForm;      \nuniform float uFly;       \nuniform float uLight;\nuniform vec3 uPage[${a.length}]; \nuniform vec4 uPath;       \nuniform vec2 uEnd;        \nuniform vec2 uFlow;       \nout float vLight;\nout vec3 vInk;\nout float vSize;\nconst float TAU = 6.2831853;\nuint hash(uint x) {\nx ^= x >> 16; x *= 0x7feb352du;\nx ^= x >> 15; x *= 0x846ca68bu;\nreturn x ^ (x >> 16);\n}\nfloat dice(uint id, uint salt) {\nreturn float(hash(id * 4u + salt * 0x9e3779b9u) >> 8) / 16777216.0;\n}\nvec4 sky(int id) {\nuint u = uint(id);\nfloat pick = dice(u, 1u);\nfloat a = dice(u, 2u) * TAU;\nfloat bright = pow(dice(u, 3u), 22.0);\nbool core = pick < 0.26;\nfloat r = core ? 0.24 * pow(dice(u, 4u), 1.15) : 0.08 + 0.98 * pow(dice(u, 4u), 0.70);\nfloat arm = core ? a : floor(dice(u, 5u) * 2.0) * 3.14159 + 3.7 * log(r + 0.10);\nfloat loose = (dice(u, 6u) + dice(u, 7u) + dice(u, 8u) - 1.5) * (0.72 - 0.22 * r);\nfloat dust = core ? 1.0 : 1.0 - 0.86 * smoothstep(-0.42, -0.24, loose) * smoothstep(-0.02, -0.16, loose);\nfloat t = arm + loose + uTime * (core ? 0.030 / (0.22 + r) : 0.040);\nfloat lift = 2.0 * dice(u, 9u) - 1.0;\nfloat ring = core ? sqrt(1.0 - lift * lift) : 1.0;\nfloat thick = core ? r * lift * 0.62 : (lift + dice(u, 10u) - 0.5) * 0.022;\nvec3 q = vec3(cos(t) * r * ring, sin(t) * r * ring, thick);\nq = vec3(q.x, q.y * 0.36 - q.z * 0.93, q.y * 0.93 + q.z * 0.36);\nq.xy = mat2(0.95, 0.31, -0.31, 0.95) * q.xy;\nfloat glow = core ? 0.17 : 0.12 * (1.15 - 0.75 * r);\nreturn vec4(q, (glow * (0.45 + dice(u, 11u)) + 0.55 * bright) * dust);\n}\nconst vec3 LIT = vec3(0.96, 0.77, 0.26);\nvoid main() {\nuint s = uint(gl_VertexID);\nvec2 p;\nfloat e;\nvInk = vec3(1.0);\nif (uPart == 0) {\nvec4 q = sky(gl_VertexID);\nfloat late = dice(s, 31u) * 0.42;\nfloat k = clamp((uForm - late) / 0.58, 0.0, 1.0);\nfloat rest = pow(1.0 - k, 3.0);\nfloat turn = -rest * (0.9 + 0.9 * dice(s, 33u));\nq.xy = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * q.xy;\nq.xyz = q.xyz * (1.0 + rest * (1.4 + 2.4 * dice(s, 32u))) + rest * 0.5 * (vec3(dice(s, 34u), dice(s, 35u), dice(s, 36u)) - 0.5);\nfloat ahead = 1.818 - q.z - uFly * 3.0;\nfloat near = 1.818 / max(ahead, 0.06);\np = uAt.xy + q.xy * uAt.z * near;\ne = q.w * 3.0 * uGain * near * smoothstep(0.0, 0.35, k) * uLight;\ne = min(e, 6.0) * smoothstep(0.06, 0.95, ahead);\n} else if (uPart == 1) {\nint i = gl_VertexID;\nif (i < ${a.length}) {\nvec3 at = uPage[i];\np = at.xy;\ne = mix(2.0, 4.2 + 0.5 * sin(uTime * 3.0), at.z) * uLight;\nvInk = mix(vec3(1.0), LIT, at.z);\n} else {\nint n = i - ${a.length};\nvec3 at = uPage[n / 26];\nfloat a = dice(s, 41u) * TAU + uTime * (0.5 + 0.5 * dice(s, 42u));\nfloat r = 11.0 + 15.0 * dice(s, 43u) + 40.0 * (1.0 - at.z);\np = at.xy + vec2(cos(a), 0.62 * sin(a)) * r;\ne = (0.6 + 0.8 * dice(s, 44u)) * at.z * uLight;\nvInk = LIT;\n}\n} else {\nfloat t = fract(dice(s, 51u) + uTime * 0.16);\nvec2 bend = uPath.zw;\np = mix(mix(uPath.xy, bend, t), mix(bend, uEnd, t), t);\nfloat spread = 26.0 * sin(t * 3.14159);\np += (vec2(dice(s, 52u), dice(s, 53u)) - 0.5) * spread;\ne = (0.7 + 0.9 * dice(s, 54u)) * smoothstep(0.0, 0.12, t) * smoothstep(0.0, 0.1, uFlow.x - t) * uFlow.y * uLight;\nvInk = mix(vec3(1.0), LIT, step(0.8, dice(s, 55u)));\n}\nfloat radius = clamp(e, 0.56, 6.0);\nvLight = min(1.0, e / radius);\ngl_Position = vec4(p.x / uView.x * 2.0 - 1.0, 1.0 - p.y / uView.y * 2.0, 0.0, 1.0);\nfloat wide = radius * 1.78 * uRatio;\nvSize = sqrt(wide * wide + 0.33);\ngl_PointSize = vSize + 1.0;\nif (vLight < 0.012) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n}\n`,c=[`uPart`,`uView`,`uRatio`,`uTime`,`uGain`,`uAt`,`uForm`,`uFly`,`uLight`,`uPage`,`uPath`,`uEnd`,`uFlow`],l=e=>{let t=r(e)?.gl;if(!t)return null;let n=null,i={},o=null,l=null,u=()=>{n=null,l=t.getExtension(`KHR_parallel_shader_compile`),o=t.createProgram(),[[t.VERTEX_SHADER,s],[t.FRAGMENT_SHADER,`#version 300 es\nprecision highp float;\nin float vLight;\nin vec3 vInk;\nin float vSize;\nout vec4 colour;\nvoid main() {\nvec2 d = abs(gl_PointCoord - 0.5) * (vSize + 1.0);\nvec2 c = clamp(0.5 * vSize - d + 0.5, 0.0, 1.0);\nfloat a = c.x * c.y * vLight;\ncolour = vec4(vInk * a, a);\n}\n`]].forEach(([e,n])=>{let r=t.createShader(e);t.shaderSource(r,n),t.compileShader(r),t.attachShader(o,r)}),t.linkProgram(o),t.enable(t.BLEND),t.blendFunc(t.ONE,t.ONE_MINUS_SRC_ALPHA)},d=()=>{if(n)return!0;if(!o||t.isContextLost()||l&&!t.getProgramParameter(o,l.COMPLETION_STATUS_KHR))return!1;if(!t.getProgramParameter(o,t.LINK_STATUS)){let e=t.getAttachedShaders(o).map(e=>t.getShaderInfoLog(e));throw o=null,Error(`galaxy: ${e.join(` `)}`)}return n=o,t.useProgram(n),i=Object.fromEntries(c.map(e=>[e,t.getUniformLocation(n,e)])),!0};return u(),e.addEventListener(`webglcontextlost`,e=>e.preventDefault()),e.addEventListener(`webglcontextrestored`,u),{ready:d,draw(n){if(!d())return!1;let r=Math.round(n.width*n.ratio),o=Math.round(n.height*n.ratio);return(e.width!==r||e.height!==o)&&(e.width=r,e.height=o),t.viewport(0,0,r,o),t.clear(t.COLOR_BUFFER_BIT),t.uniform2f(i.uView,n.width,n.height),t.uniform1f(i.uRatio,n.ratio),t.uniform1f(i.uTime,n.time),t.uniform1f(i.uGain,Math.sqrt(4e4/n.count)),t.uniform3f(i.uAt,...n.at),t.uniform1f(i.uForm,n.form),t.uniform1f(i.uFly,n.fly),t.uniform1f(i.uLight,n.light),t.uniform1i(i.uPart,0),t.drawArrays(t.POINTS,0,n.count),n.map>.01&&(t.uniform1f(i.uLight,n.map*n.light),t.uniform3fv(i.uPage,n.pages),t.uniform1i(i.uPart,1),t.drawArrays(t.POINTS,0,a.length*27),n.path&&n.flow[1]>.01&&(t.uniform4f(i.uPath,...n.path),t.uniform2f(i.uEnd,...n.end),t.uniform2f(i.uFlow,...n.flow),t.uniform1i(i.uPart,2),t.drawArrays(t.POINTS,0,110))),!0},rest(){e.width=1,e.height=1}}},u=(e,t=0,n=1)=>Math.min(n,Math.max(t,e)),d=(e,t,n)=>e+(t-e)*n,f=(e,t,n)=>{let r=l(e);if(!r)return null;let i=()=>performance.timeOrigin+performance.now()-t,s=globalThis.requestAnimationFrame?.bind(globalThis)??(e=>setTimeout(e,16)),c={form:0,fly:0,light:0,map:0},f={form:0,fly:0,light:0,map:0},p={},m={x:0,y:0,vx:0,vy:0},h=new Float32Array(a.length),g=new Float32Array(a.length*3),_={width:1,height:1,ratio:1,count:1e4},v=0,y=0,b=-1,x=null,S=0,C=0,w=null,T=[],E=(e,t)=>{let n=p[e];if(!n)return!1;let r=u((t-n.start)/n.ms),i=r*r*(3-2*r);return c[e]=u(n.from+(n.to-n.from)*i+n.push*n.ms*r*(1-r)**2),f[e]=(n.to-n.from)*6*r*(1-r)/n.ms+n.push*(1-r)*(1-3*r),r<1||(f[e]=0,delete p[e],!1)},D=()=>{v=0;let e=i(),t=Math.min(e-y,50)/1e3;y<e&&T.push(e-y),y=e;let n=!1;Object.keys(c).forEach(t=>{n=E(t,e)||n});let{width:l,height:u}=_,f=Math.max(l,u),O=e/1e3+24*(c.form-1)+5*c.fly,k=l>u,A=u<=(k?520:600),j=b<0?[0,0]:o(b,O).map(e=>-e*.9);[`x`,`y`].forEach((e,n)=>{let r=`v${e}`;m[r]+=((j[n]-m[e])*26-m[r]*10.2)*t,m[e]+=m[r]*t});let M=c.map,N=d(f*.6,k?Math.min(f*.62,u*1.15):Math.min(l*(A?.68:.8),u*.55),M),P=[d(l/2,l*(k?A?.74:.7:.5),M)+m.x*N*M,d(u/2,u*(k?A?.4:.46:A?.19:.23),M)+m.y*N*M,N];a.forEach((e,n)=>{h[n]+=(+(n===b)-h[n])*(1-Math.exp(-t*7));let[r,i]=o(n,O);g.set([P[0]+r*N,P[1]+i*N,h[n]],n*3)}),C+=((x&&b>=0?1:0)-C)*(1-Math.exp(-t*8)),S=Math.min(1.12,S+t*1.5);let F=b<0?[0,0]:[g[b*3],g[b*3+1]],I=c.light*d(1,(N<900?N/900:Math.max(1,N/1200))**.6,M);if(r.draw({..._,...c,light:I,at:P,time:O,pages:g,path:x&&[...x,d(x[0],F[0],.55),x[1]+(F[1]-x[1])*.05],end:F,flow:[S,C]})||(Object.values(p).forEach(e=>e.start+=t*1e3),T=[]),!n&&w){let e=w;w=null,e()}c.light>0||n?v||=s(D):v||r.rest()},O=(e,t)=>{let n=i();Object.entries(e).forEach(([e,r])=>{p[e]={from:c[e],push:f[e],to:r,ms:t,start:n}}),v||=(y=n,s(D))};return{size(e){_=e},gather(e){T=[],w=()=>{let e=T.slice(1).sort((e,t)=>e-t);n?.(e.length>4?e[e.length>>1]:0)},c.light===0&&Object.assign(c,{form:0,fly:0,map:0}),O({form:1,fly:0,light:1},e)},through(e){O({form:1,fly:1,light:0},e),w=()=>Object.assign(c,{form:0,fly:0,map:0})},settle(e){b=-1,x=null,O({form:1,fly:0,map:0},c.map?e:1),w=()=>O({light:0},420)},map(e,t){e||(x=null),O({map:+!!e},t)},point(e,t){e!==b&&(S=0),b=e,x=t}}},p=null;onmessage=({data:[e,...t]})=>{e===`start`?(p=f(...t,e=>postMessage(e)),postMessage(!!p)):p?.[e](...t)}}"], { type: 'text/javascript' })));
+var drawing = canvas.transferControlToOffscreen();
+boot.worker = worker;
+worker.onmessage = function (event) {
+if (typeof event.data === 'number') boot.pace = event.data;
+else boot.works = event.data;
+};
+worker.onerror = function () {
+boot.works = false;
+};
+worker.postMessage(['start', drawing, performance.timeOrigin], [drawing]);
+worker.postMessage(['size', boot.size(box)]);
+worker.postMessage(['gather', 1000]);
+})();</script>
+  </body>
+</html>

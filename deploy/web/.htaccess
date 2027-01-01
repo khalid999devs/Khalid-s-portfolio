@@ -18,15 +18,117 @@
   RewriteCond %{HTTP_HOST} ^www\. [NC]
   RewriteRule ^(.*)$ https://khalidahammed.com/$1 [L,R=301]
 
-  # React Router owns the URL space: anything that is not a real file is
-  # answered with index.html. Route-agnostic on purpose -- a new page needs no
-  # change here, ever.
-  RewriteRule ^index\.html$ - [L]
+  # A page has one address. Its file and the shell are no addresses.
+  RewriteCond %{THE_REQUEST} \s/+(?:index\.html|pages/home(?:\.html)?)?(?:[?\s]|$) [NC]
+  RewriteCond %{THE_REQUEST} !\s/(?:[?\s]|$)
+  RewriteRule ^ https://khalidahammed.com/ [R=301,L]
+  RewriteCond %{THE_REQUEST} \s/+(?:live/)?pages/ [NC]
+  RewriteRule ^(?:live/)?pages/(.+)\.html$ https://khalidahammed.com/$1 [NC,R=301,L]
+
+  # Where people and readers look for a feed. The API writes it.
+  RewriteRule ^(?:blog/)?(?:feed|rss|atom)(?:\.xml)?/?$ https://api.khalidahammed.com/api/posts/feed.xml [NC,R=302,L]
+
+  # The sitemap with what changed since the build.
+  RewriteCond %{DOCUMENT_ROOT}/live/sitemap.xml -f
+  RewriteRule ^sitemap\.xml$ /live/sitemap.xml [L]
+
+  # client/scripts/addresses.mjs writes these rules into this place.
+  # What the API wrote since this build comes first, see server/utils/pages/live.js.
+  # Before the redirects: a post may have gone back to a name it had before.
+  RewriteCond %{DOCUMENT_ROOT}/live/gone/$1 -f
+  RewriteRule ^((?:singleProject|blog)/[^/]+)$ /pages/gone [L]
+  RewriteCond %{DOCUMENT_ROOT}/live/pages/$1.html -f
+  RewriteRule ^((?:singleProject|blog)/[^/]+)$ /live/pages/$1.html [L]
+
+  RewriteCond %{REQUEST_URI} !^/projects$
+  RewriteRule ^projects/?$ https://khalidahammed.com/projects [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/about-me$
+  RewriteRule ^about-me/?$ https://khalidahammed.com/about-me [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/blog$
+  RewriteRule ^blog/?$ https://khalidahammed.com/blog [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/contact$
+  RewriteRule ^contact/?$ https://khalidahammed.com/contact [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/coding-lab$
+  RewriteRule ^coding-lab/?$ https://khalidahammed.com/coding-lab [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/coding-lab/jump$
+  RewriteRule ^coding-lab/jump/?$ https://khalidahammed.com/coding-lab/jump [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/coding-lab/agents$
+  RewriteRule ^coding-lab/agents/?$ https://khalidahammed.com/coding-lab/agents [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/coding-lab/computer$
+  RewriteRule ^coding-lab/computer/?$ https://khalidahammed.com/coding-lab/computer [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/coding-lab/memory$
+  RewriteRule ^coding-lab/memory/?$ https://khalidahammed.com/coding-lab/memory [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/coding-lab/code$
+  RewriteRule ^coding-lab/code/?$ https://khalidahammed.com/coding-lab/code [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/focusbond(?:@|(?i:%40))21$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?21|focusbond(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/focusbond@21 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/tieproof(?:@|(?i:%40))19$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?19|tieproof(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/tieproof@19 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/piccove(?:@|(?i:%40))17$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?17|piccove(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/piccove@17 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/liftoff-contributions(?:@|(?i:%40))14$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?14|liftoff-contributions(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/liftoff-contributions@14 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/jump-ai-contributions(?:@|(?i:%40))15$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?15|jump-ai-contributions(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/jump-ai-contributions@15 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/scamoffer(?:@|(?i:%40))16$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?16|scamoffer(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/scamoffer@16 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/react-native-pose-detection(?:@|(?i:%40))22$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?22|react-native-pose-detection(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/react-native-pose-detection@22 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/sourceripple(?:@|(?i:%40))18$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?18|sourceripple(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/sourceripple@18 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/giftpool(?:@|(?i:%40))20$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?20|giftpool(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/giftpool@20 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/22-bit-stored-program-computer(?:@|(?i:%40))13$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?13|22-bit-stored-program-computer(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/22-bit-stored-program-computer@13 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/snackroute(?:@|(?i:%40))12$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?12|snackroute(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/snackroute@12 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/skillshikho(?:@|(?i:%40))6$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?6|skillshikho(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/skillshikho@6 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/init-3\.0(?:@|(?i:%40))7$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?7|init-3\.0(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/init-3.0@7 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/agrologer(?:@|(?i:%40))9$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?9|agrologer(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/agrologer@9 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/golden-dot-properties-ltd\.(?:@|(?i:%40))5$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?5|golden-dot-properties-ltd\.(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/golden-dot-properties-ltd.@5 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/chemgenie(?:@|(?i:%40))3$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?3|chemgenie(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/chemgenie@3 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/banglish-ai(?:@|(?i:%40))11$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?11|banglish-ai(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/banglish-ai@11 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/chessilive(?:@|(?i:%40))10$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?10|chessilive(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/chessilive@10 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/retors(?:@|(?i:%40))8$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?8|retors(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/retors@8 [NC,R=301,L]
+  RewriteCond %{REQUEST_URI} !^/singleProject/khalid(?:'|(?i:%27))s-portfolio(?:@|(?i:%40))4$
+  RewriteRule ^singleProject/(?:(?:.*(?:@|%40))?4|khalid(?:'|(?i:%27))s-portfolio(?:@|%40)?)/?$ https://khalidahammed.com/singleProject/khalid's-portfolio@4 [NC,R=301,L]
+  RewriteRule ^(singleProject/[^/]+)/$ https://khalidahammed.com/$1 [NC,R=301,L]
+  RewriteRule ^blog/([^/]+)/$ https://khalidahammed.com/blog/$1 [NC,R=301,L]
+
+  # newest project 22
+  # Added in the admin panel after this build. Without the API to write its page, the app shows it.
+  RewriteCond %{DOCUMENT_ROOT}/live/state.json !-f
+  RewriteRule ^singleProject/[^/]+(?:@|%40)(?:[1-9]\d{2,}|[3-9]\d{1}|2[3-9])$ /index.html [L]
+
+  # A post has no number to tell a new one from a wrong address, so the app asks
+  # the API. Also for a name in capitals, which the app writes small.
+  RewriteCond $1 [A-Z] [OR]
+  RewriteCond %{DOCUMENT_ROOT}/live/state.json !-f
+  RewriteCond %{DOCUMENT_ROOT}/pages/blog/$1.html !-f
+  RewriteRule ^blog/([^/.]+)$ /index.html [L]
+
+  # Pages written at build time, so a reader without JavaScript has them too.
+  RewriteRule ^$ /pages/home.html [L]
+  RewriteCond $1 !^(?:home|404)$ [NC]
   RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteCond %{REQUEST_FILENAME} !-l
-  RewriteRule . /index.html [L]
+  RewriteCond %{DOCUMENT_ROOT}/pages/$1.html -f
+  RewriteRule ^(.+)$ /pages/$1.html [L]
+
+  # The admin panel exists only in the app. A new public page needs no line
+  # here, the build writes its file.
+  RewriteRule ^admin(?:-login)?(?:/.*)?$ /pages/admin.html [L]
 </IfModule>
+
+# Everything else is answered with 404, not with the app and a 200.
+ErrorDocument 404 /pages/404.html
 
 <IfModule mod_headers.c>
   # Vite fingerprints these names, so the content behind one never changes.
@@ -36,8 +138,13 @@
 
   # public/ keeps stable names -- a year here would make replacing an image
   # invisible to anyone who had already loaded the site.
-  <FilesMatch "\.(woff2|glb|png|jpe?g|gif|svg|ico|webp)$">
+  <FilesMatch "\.(woff2|bin|png|jpe?g|gif|svg|ico|webp)$">
     Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+
+  # media/ holds copies of uploads, whose names are never used twice.
+  <FilesMatch "^[0-9a-z]{1,7}\.\d+\.webp$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 
   # Must revalidate: a stale shell points at chunk names that no longer exist.
@@ -45,6 +152,18 @@
     Header set Cache-Control "no-cache"
   </FilesMatch>
 
+  # client/scripts/csp.mjs writes the policy into this place.
+  <FilesMatch "^(?!admin\.html$).+\.html$">
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-XKWFnAK1x8khl2MfhmPo5iGm2J+CuL4C5X+PxcFazvE=' 'sha256-f9ayfvDaF3S/0hEd4Bn04GnGfctJXll32PrxyrOwAg4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.khalidahammed.com; media-src 'self' blob: https://api.khalidahammed.com; connect-src 'self' https://api.khalidahammed.com; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+  </FilesMatch>
+  <FilesMatch "^admin\.html$">
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-XKWFnAK1x8khl2MfhmPo5iGm2J+CuL4C5X+PxcFazvE=' 'sha256-f9ayfvDaF3S/0hEd4Bn04GnGfctJXll32PrxyrOwAg4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.khalidahammed.com; media-src 'self' blob: https://api.khalidahammed.com; connect-src 'self' https://api.khalidahammed.com https:; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+  </FilesMatch>
+
+  # Only for this name. The mail and the panel of the host have their own.
+  Header set Strict-Transport-Security "max-age=31536000"
+  # The phone jump needs its motion sensors, so those are not here.
+  Header set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), midi=(), display-capture=()"
   Header set X-Content-Type-Options "nosniff"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
   Header set X-Frame-Options "SAMEORIGIN"
@@ -52,10 +171,8 @@
 
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml \
-    application/javascript application/json image/svg+xml
+    text/javascript application/javascript application/json image/svg+xml
 </IfModule>
-
-AddType model/gltf-binary .glb
 
 # The one directive here that needs AllowOverride All (cPanel's default).
 # Delete this line if the site starts returning 500 after a deploy.

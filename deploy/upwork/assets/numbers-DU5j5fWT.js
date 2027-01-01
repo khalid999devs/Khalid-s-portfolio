@@ -1,0 +1,1 @@
+var e=(e,t=0,n=1)=>Math.min(n,Math.max(t,e)),t=(e,t,n)=>e+(t-e)*n,n=t=>{let n=e(t);return n*n*(3-2*n)},r=e=>{let t=Math.sin(e*127.1+11.7)*43758.5453;return t-Math.floor(t)},i=e=>{let t=e;return t=Math.imul(t^t>>>16,0x7feb352d),((t=Math.imul(t^t>>>15,0x846ca68b))^t>>>16)>>>0},a=(e,t)=>(i(e*4+Math.imul(t,0x9e3779b9)|0)>>>8)/16777216;export{n as a,a as i,r as n,t as r,e as t};

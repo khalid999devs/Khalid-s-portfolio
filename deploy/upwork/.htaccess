@@ -1,6 +1,6 @@
 # The same site on a second hostname. Indexed, it is duplicate content
-# competing with the real domain. robots.txt stops crawling; this stops
-# indexing of anything already discovered.
+# competing with the real domain. This keeps it out, so robots.txt must let
+# search engines read it.
 <IfModule mod_headers.c>
   Header set X-Robots-Tag "noindex, nofollow"
 </IfModule>
@@ -43,8 +43,13 @@
 
   # public/ keeps stable names -- a year here would make replacing an image
   # invisible to anyone who had already loaded the site.
-  <FilesMatch "\.(woff2|glb|png|jpe?g|gif|svg|ico|webp)$">
+  <FilesMatch "\.(woff2|bin|png|jpe?g|gif|svg|ico|webp)$">
     Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+
+  # media/ holds copies of uploads, whose names are never used twice.
+  <FilesMatch "^[0-9a-z]{1,7}\.\d+\.webp$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 
   # Must revalidate: a stale shell points at chunk names that no longer exist.
@@ -52,6 +57,18 @@
     Header set Cache-Control "no-cache"
   </FilesMatch>
 
+  # client/scripts/csp.mjs writes the policy into this place.
+  <FilesMatch "^(?!admin\.html$).+\.html$">
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-+5Or+dk3ILbbPX05e9svlHnADc7FdT8roFw4cyYH9z0=' 'sha256-3gPauLxEU9ononfPQFnf4dlMfp2g6DzL4IXE10Clcqk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.khalidahammed.com; media-src 'self' blob: https://api.khalidahammed.com; connect-src 'self' https://api.khalidahammed.com; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+  </FilesMatch>
+  <FilesMatch "^admin\.html$">
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-+5Or+dk3ILbbPX05e9svlHnADc7FdT8roFw4cyYH9z0=' 'sha256-3gPauLxEU9ononfPQFnf4dlMfp2g6DzL4IXE10Clcqk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.khalidahammed.com; media-src 'self' blob: https://api.khalidahammed.com; connect-src 'self' https://api.khalidahammed.com https:; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+  </FilesMatch>
+
+  # Only for this name. The mail and the panel of the host have their own.
+  Header set Strict-Transport-Security "max-age=31536000"
+  # The phone jump needs its motion sensors, so those are not here.
+  Header set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), midi=(), display-capture=()"
   Header set X-Content-Type-Options "nosniff"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
   Header set X-Frame-Options "SAMEORIGIN"
@@ -59,10 +76,8 @@
 
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml \
-    application/javascript application/json image/svg+xml
+    text/javascript application/javascript application/json image/svg+xml
 </IfModule>
-
-AddType model/gltf-binary .glb
 
 # The one directive here that needs AllowOverride All (cPanel's default).
 # Delete this line if the site starts returning 500 after a deploy.

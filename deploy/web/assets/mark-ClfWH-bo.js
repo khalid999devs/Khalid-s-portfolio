@@ -1,0 +1,1 @@
+var e={K:`#ffffff`,A:`#b9b9be`,o:`#f5c542`},t=[`K...K...A..`,`K..K...A.A.`,`K.K....A.A.`,`KK....A...A`,`K.K...AAoAA`,`K..K..A...A`,`K...K.A...A`].flatMap((e,t)=>[...e].flatMap((e,n)=>e===`.`?[]:[{x:n,y:t,tone:e}]));export{e as n,t};

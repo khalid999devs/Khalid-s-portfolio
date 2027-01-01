@@ -1,0 +1,42 @@
+# Khalid Ahammed
+
+> Khalid Ahammed is a full-stack engineer who builds iOS and Android apps, web products and the AI inside them. React Native and Swift. Open to remote work.
+
+## Pages
+
+- [Khalid Ahammed | Software Engineer, React Native and Applied AI](https://khalidahammed.com/): Khalid Ahammed is a full-stack engineer who builds iOS and Android apps, web products and the AI inside them. React Native and Swift. Open to remote work.
+- [Projects | Mobile Apps, Web and AI by Khalid Ahammed](https://khalidahammed.com/projects): iOS and Android apps, web products and AI tools I built. A camera app, virtual focus rooms, a number checker for reports and jump detection on the phone.
+- [About Khalid Ahammed | Software Engineer in Bangladesh](https://khalidahammed.com/about-me): Khalid Ahammed is a software engineer in Bangladesh who works remotely. A year at Liftoff in React Native and Swift. Co-founder of TieProof.
+- [Blog | Khalid Ahammed, Software Engineer](https://khalidahammed.com/blog): Khalid Ahammed writes about what broke and what surprised him while building apps. Short posts on mobile, web, system design and AI.
+- [Contact Khalid Ahammed | Hire me or start a project](https://khalidahammed.com/contact): Write to Khalid Ahammed about a remote role or a project. He builds mobile apps, web products and the AI inside them. Or just say hi.
+- [Coding Lab, things to play with](https://khalidahammed.com/coding-lab): Small things to play with by Khalid Ahammed. A jump, ten agents, a 22 bit adder and a drawing board.
+
+## Projects
+
+- [ChemGenie, Online Learning Platform](https://khalidahammed.com/singleProject/chemgenie@3): An online learning platform with more than 25,000 students. I built the part with the quizzes, the exams and the marking in React, Node.js and MySQL.
+- [Khalid's Portfolio, My Old Portfolio Site](https://khalidahammed.com/singleProject/khalid's-portfolio@4): My portfolio before the one you are looking at, in React with GSAP and Three.js. I built the animations and the admin panel behind it myself.
+- [Golden Dot Properties, Real Estate Website](https://khalidahammed.com/singleProject/golden-dot-properties-ltd.@5): A real estate website in Next.js for a company that builds homes in Dhaka. Their staff add properties, answer questions and manage bookings on their own.
+- [SkillShikho, Online Learning Platform (LMS)](https://khalidahammed.com/singleProject/skillshikho@6): A learning platform with courses, webinars and payments. I led it and built the backend with Express, Prisma and PostgreSQL and the web apps in Next.js.
+- [INIT 3.0, Festival Registration and Check-In](https://khalidahammed.com/singleProject/init-3.0@7): The website behind a tech festival with more than 5,000 students in Dhaka. People registered and paid online and got in with a QR code. React and Node.js.
+- [Retors, Online Shop with Next.js and Sanity](https://khalidahammed.com/singleProject/retors@8): An online shop I built with Next.js and TypeScript. The products live in Sanity and the payments go through Stripe. The code is on GitHub.
+- [Agrologer, Farm Monitoring App with Sensors](https://khalidahammed.com/singleProject/agrologer@9): A React Native app that shows farmers how their field is doing, with an ESP32 sensor and flood and drought warnings. Made for NASA Space Apps 2024.
+- [Chessilive, Real-Time Chess for Two Players](https://khalidahammed.com/singleProject/chessilive@10): A chess game for two people in the browser, in real time over WebSockets. The server checks every move, so both players always see the same board.
+- [Banglish AI, Banglish to Bangla Writing App](https://khalidahammed.com/singleProject/banglish-ai@11): A web app that turns Bangla typed in English letters into clean Bangla. Three of us built it at a hackathon with React, Django and a language model.
+- [SnackRoute, Food Delivery Robot with ESP32](https://khalidahammed.com/singleProject/snackroute@12): A snack delivery robot and a vending machine that work together over MQTT. It runs on ESP32 and Arduino. I led the software and the robot side.
+- [22-Bit Computer, CPU Built from Logic Gates](https://khalidahammed.com/singleProject/22-bit-stored-program-computer@13): A 22-bit computer I designed from logic gates in Logisim. It has its own instructions and runs programs I wrote in machine code. The code is on GitHub.
+- [Liftoff, React Native and iOS](https://khalidahammed.com/singleProject/liftoff-contributions@14): A year as a full-stack engineer on Liftoff, a gym app with more than 4 million members. I built Live Activities, widgets and the Apple Health sync.
+- [Jump AI, iOS Computer Vision](https://khalidahammed.com/singleProject/jump-ai-contributions@15): I built the core of the engine that sees a jump in the camera picture, for Liftoff’s app Jump AI. It runs on the phone in Swift with MediaPipe.
+- [ScamOffer, Free Job Offer Scam Checker](https://khalidahammed.com/singleProject/scamoffer@16): Is this job offer a scam? Paste the message and see the warning signs. Fixed rules give the score and AI never changes it. Here is how I built it.
+- [Piccove, Offline Camera and Photo Organizer](https://khalidahammed.com/singleProject/piccove@17): An Android camera app that sorts photos into topics and finds them by the words inside. It has no internet permission. I made it alone with Flutter.
+- [SourceRipple, Open Source API Change Alerts](https://khalidahammed.com/singleProject/sourceripple@18): An open source monitor for API docs and changelogs. It finds the section that changed and tells only the services that use it. Java, React and MCP.
+- [TieProof, Financial Report Checking SaaS](https://khalidahammed.com/singleProject/tieproof@19): Financial tie-out software that finds numbers that disagree across slides, spreadsheets and PDFs. AI reads the words and plain code does the check.
+- [GiftPool, iOS App for Group Gifts](https://khalidahammed.com/singleProject/giftpool@20): An iOS app where friends buy one big gift together. They suggest ideas, vote and split the cost. I designed and built it alone in Swift and SwiftUI.
+- [FocusBond, Virtual Focus Room for Friends](https://khalidahammed.com/singleProject/focusbond@21): A virtual room where friends study and work with one timer. Leave to scroll and your lamp turns red. See what was hard and how I built it.
+- [React Native Pose Detection Library](https://khalidahammed.com/singleProject/react-native-pose-detection@22): A React Native and Expo library for real-time pose detection on the phone, with MediaPipe, Swift and Kotlin. What was hard and what I changed.
+
+## Blog
+
+- [Six people, one timer](https://khalidahammed.com/blog/six-people-one-timer): Six people look at the same timer in FocusBond and it's right on every screen. The server never sends the seconds.
+- [Chrome called my app possible spam](https://khalidahammed.com/blog/chrome-called-my-app-possible-spam): It was right. Chrome on Android reads web notifications with a small AI model on the phone and scores them. My first messages got between 80 and 98 out of…
+- [I tried to make rain with code](https://khalidahammed.com/blog/i-tried-to-make-rain-with-code): It sounded like boiling water. At 3:43 in the morning I gave up and used a recording of real rain.
+- [The minute with 61 seconds](https://khalidahammed.com/blog/the-minute-with-61-seconds): Ten years ago, on the last day of 2016, one minute had 61 seconds. A small part of the internet broke because of it.

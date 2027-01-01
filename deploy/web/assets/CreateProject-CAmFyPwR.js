@@ -1,0 +1,1 @@
+import{r}from"./rolldown-runtime-BLXQ4ufn.js";import{C as i,_ as n,r as e}from"./libraries-I-a7EMd6.js";import{t}from"./ProjectDetails-Cn3XRbYv.js";var a=r(i(),1),o=e(),s=()=>{let{setPageTitle:r}=n();return a.useEffect(()=>{r(`Add Project`)},[r]),o.jsx(o.Fragment,{children:o.jsx(t,{})})};export{s as default};
