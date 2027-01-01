@@ -7,6 +7,12 @@ const transporter = nodemailer.createTransport({
   host: process.env.MAIL_HOST,
   port: Number(process.env.MAIL_PORT) || 465,
   secure: true, // implicit TLS
+  // Together shorter than the first wait in messageMail.js: a try that hangs
+  // must be over before the next one starts.
+  dnsTimeout: 10_000,
+  connectionTimeout: 15_000,
+  greetingTimeout: 15_000,
+  socketTimeout: 60_000,
   auth: {
     user: process.env.SERVER_EMAIL,
     pass: process.env.MAIL_PASS,
@@ -24,8 +30,8 @@ const FROM_NAME = process.env.MAIL_FROM_NAME || 'Khalid Ahammed';
 const CONCURRENCY = 5;
 
 /** Sends one message, no log row. Bulk calls this many times for one report. */
-const deliver = async (data, mode) => {
-  const { subject, body, text } = htmlCreator(mode, data);
+const deliver = async (data) => {
+  const { subject, body, text } = htmlCreator(data);
   const recipient = data?.client?.email;
 
   const mailContent = {
@@ -33,8 +39,6 @@ const deliver = async (data, mode) => {
     to: `${recipient}`,
     subject,
     html: body,
-    // The real plain-text alternative. Sending HTML here, as this used to, both
-    // shows markup in text-only clients and reads as spam.
     text,
     replyTo: data?.replyTo || process.env.MAIL_REPLY_TO || undefined,
   };
@@ -64,7 +68,7 @@ const deliver = async (data, mode) => {
 };
 
 const mailer = async (data, mode) => {
-  const outcome = await deliver(data, mode);
+  const outcome = await deliver(data);
 
   await recordDelivery({
     channel: 'email',
@@ -100,13 +104,10 @@ const mailerBulk = async (recipients, { subject, text, html, template, cta, mode
   const worker = async () => {
     for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
       outcomes.push(
-        await deliver(
-          {
-            info: { subject, body: text, html, template, cta },
-            client: { fullName: next.name || next.email, email: next.email },
-          },
-          'custom'
-        )
+        await deliver({
+          info: { subject, body: text, html, template, cta },
+          client: { fullName: next.name || next.email, email: next.email },
+        })
       );
     }
   };
@@ -149,4 +150,7 @@ const mailerBulk = async (recipients, { subject, text, html, template, cta, mode
   };
 };
 
-module.exports = { mailer, mailerBulk };
+/** For the end of the process: idle connections would hold it open. */
+const closeMail = () => transporter.close();
+
+module.exports = { mailer, mailerBulk, closeMail };

@@ -1,11 +1,10 @@
 'use strict';
 
+const { cut } = require('./plainText');
+
 // A name client/scripts/catalogue.mjs gives a page to. Keep the two in step.
 const SAFE = /^[\p{L}\p{N}][^\p{C}\p{Z}/\\?#%@<>"|*:;^`[\]{}]*$/u;
 const MOST = 200;
-
-const cut = (text) =>
-  text.slice(0, MOST).replace(/[\uD800-\uDBFF]$/, '').replace(/-+$/, '');
 
 /**
  * The name of a new project in its address, made from the title. A title that
@@ -23,7 +22,7 @@ const projectValue = (title) => {
     .replace(/[^\p{L}\p{M}\p{N}.'’&+,!-]+/gu, '-')
     .replace(/-{2,}/g, '-')
     .replace(/^[^\p{L}\p{N}]+/u, '');
-  return cut(cleaned) || 'project';
+  return cut(cleaned, MOST).replace(/-+$/, '') || 'project';
 };
 
 module.exports = projectValue;

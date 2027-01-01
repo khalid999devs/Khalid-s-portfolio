@@ -1,5 +1,6 @@
 'use strict';
 
+const { randomBytes } = require('crypto');
 const { existsSync, readdirSync, rmSync } = require('fs');
 const { join } = require('path');
 const { Op } = require('sequelize');
@@ -11,7 +12,8 @@ const { excerpt, openingText } = require('../utils/postBody');
 const { readPostFields, LENGTHS } = require('../utils/postFields');
 const parseId = require('../utils/projectId');
 const { slugify, isSlug, isFree, freeSlug } = require('../utils/postSlug');
-const { isBlank } = require('../utils/plainText');
+const { isBlank, cut } = require('../utils/plainText');
+const transact = require('../utils/transact');
 const { postFeed, postSitemap } = require('../utils/postFeed');
 const { copyFilesTo } = require('../utils/postCopy');
 const { keepVersion, listVersions, readVersion, forgetVersions } = require('../utils/postVersions');
@@ -112,17 +114,25 @@ const getForAdmin = async (req, res) => {
 /** The address made from a title. One without Latin letters gets a number. */
 const slugFrom = (title, id) => freeSlug(slugify(title) || `post-${id}`, id);
 
+const MOST_TRIES = 5;
+
+/** A new draft. When two start with one title at the same moment, the second looks for its address again. */
+const createDraft = async (values) => {
+  const now = new Date();
+  const base = slugify(values.title);
+  for (let tries = 1; ; tries += 1) {
+    const slug = base && tries < MOST_TRIES ? await freeSlug(base) : `draft-${randomBytes(6).toString('hex')}`;
+    try {
+      return await Post.create({ ...values, slug, createdAt: now, updatedAt: now });
+    } catch (error) {
+      if (error.name !== 'SequelizeUniqueConstraintError' || tries === MOST_TRIES) throw error;
+    }
+  }
+};
+
 const createPost = async (req, res) => {
   const { title = '' } = await readPostFields({ title: req.body?.title });
-  const now = new Date();
-  const base = slugify(title);
-
-  const post = await Post.create({
-    title,
-    slug: base ? await freeSlug(base) : `draft-${now.getTime().toString(36)}`,
-    createdAt: now,
-    updatedAt: now,
-  });
+  const post = await createDraft({ title });
 
   res.status(201).json({
     succeed: true,
@@ -136,18 +146,13 @@ const COPY = ' (copy)';
 /** A draft with the same content. Its files are copies, so either post can go. */
 const copyPost = async (req, res) => {
   const post = await findPost(req.params.id);
-  const title = post.title && post.title.slice(0, LENGTHS.title - COPY.length) + COPY;
-  const now = new Date();
-  const base = slugify(title);
+  const title = post.title && cut(post.title, LENGTHS.title - COPY.length) + COPY;
 
-  const { id } = await Post.create({
+  const { id } = await createDraft({
     ...only(post, ['summary', 'coverAlt', 'seoTitle', 'seoDescription', 'readingMinutes']),
     title,
-    slug: base ? await freeSlug(base) : `draft-${now.getTime().toString(36)}`,
     tags: JSON.stringify(post.tags),
     coverSize: post.coverSize && JSON.stringify(post.coverSize),
-    createdAt: now,
-    updatedAt: now,
   });
   try {
     const [body, cover] = await copyFilesTo(id, [post.body, post.cover]);
@@ -177,18 +182,22 @@ const renameTag = async (req, res) => {
   if (typeof from !== 'string' || !from.trim()) throw new BadRequestError('Which tag? "from" is missing.');
   const { tags: [name] } = await readPostFields({ tags: [to ?? ''] });
 
-  const posts = await Post.findAll({ attributes: ['id', 'tags'] });
-  const holding = posts.filter(({ tags }) => tags.some((tag) => sameTag(tag, from.trim())));
-  for (const { id, tags } of holding) {
-    const next = [];
-    for (const tag of tags) {
-      const now = sameTag(tag, from.trim()) ? name : tag;
-      if (now && !next.some((one) => sameTag(one, now))) next.push(now);
+  // Locked, so that tags somebody saves at this moment are not written over.
+  const changed = await transact(Post.sequelize, async (transaction) => {
+    const posts = await Post.findAll({ attributes: ['id', 'tags'], order: [['id', 'ASC']], transaction, lock: true });
+    const holding = posts.filter(({ tags }) => tags.some((tag) => sameTag(tag, from.trim())));
+    for (const { id, tags } of holding) {
+      const next = [];
+      for (const tag of tags) {
+        const now = sameTag(tag, from.trim()) ? name : tag;
+        if (now && !next.some((one) => sameTag(one, now))) next.push(now);
+      }
+      await Post.update({ tags: JSON.stringify(next) }, { where: { id }, silent: true, transaction });
     }
-    await Post.update({ tags: JSON.stringify(next) }, { where: { id }, silent: true });
-  }
+    return holding.length;
+  });
 
-  res.json({ succeed: true, msg: 'Saved', result: { posts: holding.length } });
+  res.json({ succeed: true, msg: 'Saved', result: { posts: changed } });
 };
 
 const getVersions = async (req, res) => {
@@ -282,7 +291,8 @@ const updatePost = async (req, res) => {
         'slug', 'title', 'summary', 'body', 'cover', 'coverAlt', 'status', 'publishedAt', 'readingMinutes',
         'seoTitle', 'seoDescription',
       ]),
-      tags: JSON.stringify(next.tags),
+      // Only when they came along: another tab may have renamed a tag since the post was read.
+      ...(fields.tags ? { tags: JSON.stringify(next.tags) } : {}),
       previousSlugs: JSON.stringify(next.previousSlugs),
       coverSize: next.coverSize && JSON.stringify(next.coverSize),
       updatedAt: versionAfter(post),

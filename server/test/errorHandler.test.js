@@ -44,10 +44,6 @@ test('errors this codebase raises keep their message', () => {
   assert.equal(forbidden.payload.msg, 'admin not logged in');
 });
 
-/**
- * The old handler returned `err.message` for anything at all, so a database
- * failure sent its SQL and a library error sent its internals.
- */
 test('unexpected errors do not leak their message', () => {
   const leaky = new Error(
     "SELECT * FROM admins WHERE userName = 'x' -- connection to 10.0.0.5 refused"

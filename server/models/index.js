@@ -1,52 +1,17 @@
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
+const { readdirSync } = require('fs');
+const { join } = require('path');
 const Sequelize = require('sequelize');
-const basename = path.basename(__filename);
-const env = process.env.NODE_ENV || 'development';
-const config = require(__dirname + '/../config/config.js')[env];
-const db = {};
+const config = require('../config/config');
 
-let sequelize;
-if (config.use_env_variable) {
-  sequelize = new Sequelize(process.env[config.use_env_variable], config);
-} else {
-  sequelize = new Sequelize(
-    config.database,
-    config.username,
-    config.password,
-    config
-  );
+const sequelize = new Sequelize(config);
+const db = { sequelize, Sequelize };
+
+for (const file of readdirSync(__dirname).filter((name) => name.endsWith('.js') && name !== 'index.js')) {
+  const model = require(join(__dirname, file))(sequelize, Sequelize.DataTypes);
+  // The table was made for a model called "admin".
+  db[model.name === 'admin' ? 'Admin' : model.name] = model;
 }
-
-const modelCases = {
-  admin: 'Admin',
-  contact: 'Contact',
-  clients: 'clients',
-};
-
-fs.readdirSync(__dirname)
-  .filter((file) => {
-    return (
-      file.indexOf('.') !== 0 && file !== basename && file.slice(-3) === '.js'
-    );
-  })
-  .forEach((file) => {
-    const model = require(path.join(__dirname, file))(
-      sequelize,
-      Sequelize.DataTypes
-    );
-    db[modelCases[model.name] || model.name] = model;
-  });
-
-Object.keys(db).forEach((modelName) => {
-  if (db[modelName].associate) {
-    db[modelName].associate(db);
-  }
-});
-
-db.sequelize = sequelize;
-db.Sequelize = Sequelize;
 
 module.exports = db;

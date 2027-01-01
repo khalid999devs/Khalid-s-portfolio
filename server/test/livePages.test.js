@@ -23,7 +23,7 @@ const posts = require('../controllers/posts');
 const projects = require('../controllers/projects');
 const { printOf, shareName } = require('../utils/pages/facts');
 const { plainHtml } = require('../utils/pages/render');
-const { SITE, postPath, projectPath, written } = require('../utils/pages/tags');
+const { SITE, postPath, projectPath } = require('../utils/pages/tags');
 
 // What the server writes into the folder of the website, judged by the same
 // checks the build uses.
@@ -306,4 +306,15 @@ test('the pictures are for the admin alone', async (t) => {
   await fetch(`${base}/admin`, { method: 'POST' });
   await patience();
   assert.ok(has('live/pages/blog/post-4.html'));
+});
+
+test('what another process is writing at this moment stays, an old half file goes', async () => {
+  build({ posts: [], projects: [] });
+  put('live/pages/blog/new.html.part', 'half');
+  put('live/pages/blog/old.html.part', 'half');
+  const old = new Date(Date.now() - 10 * 60 * 1000);
+  utimesSync(join(site, 'live/pages/blog/old.html.part'), old, old);
+  await makeOne({ posts: [post(1)], projects: [] }).refresh();
+  assert.equal(has('live/pages/blog/new.html.part'), true);
+  assert.equal(has('live/pages/blog/old.html.part'), false);
 });

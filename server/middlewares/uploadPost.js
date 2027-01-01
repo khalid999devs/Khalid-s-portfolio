@@ -51,4 +51,3 @@ const uploadPost = (field, count) =>
   }).array(field, count);
 
 module.exports = uploadPost;
-module.exports.MAXIMUM_PICTURE_BYTES = MAXIMUM_PICTURE_BYTES;

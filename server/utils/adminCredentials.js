@@ -3,25 +3,15 @@
 /**
  * The single definition of what an administrator credential may be.
  *
- * `scripts/admin-account.js` enforced these rules for the CLI, and the panel
- * now enforces the same ones by importing them. Two copies of a password policy
- * is how you end up with a 16 character minimum on one path and no minimum on
- * the other, and an attacker only needs the weaker path.
+ * The panel and scripts/admin-account.js share it: of two rules, an attacker
+ * only needs the weaker one.
  */
 
 const MINIMUM_PASSWORD_LENGTH = 16;
 const MAXIMUM_PASSWORD_LENGTH = 512;
 const DEFAULT_BCRYPT_COST = 12;
 
-/**
- * Cost factor. A constant, not an environment variable.
- *
- * It was read from SALT or ADMIN_PASSWORD_BCRYPT_COST and clamped to 10..15,
- * which meant the strength of every stored password depended on a value nobody
- * had ever set. Worse, changing it silently would not rehash existing
- * passwords, so a deployment could end up with a mix. Raising it is a code
- * change, which is what it deserves to be.
- */
+/** A constant: another value would not rehash the passwords that are stored. */
 const bcryptCost = () => DEFAULT_BCRYPT_COST;
 
 /** Returns an error message, or null when the username is acceptable. */

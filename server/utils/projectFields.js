@@ -4,16 +4,9 @@ const { BadRequestError } = require('../errors');
 const { oneLine, manyLines, isBlank } = require('./plainText');
 
 /**
- * Explicit write allowlists for the project routes.
- *
- * Both mutation handlers used to do `projects.update({ ...req.body })`, so an
- * authenticated caller could write *any* column: `id`, `value`, `displayOrder`,
- * `createdAt`, and -- most damagingly -- the media path columns, which the
- * delete paths later hand to the filesystem.
- *
- * The lists below are exactly the fields the admin panel sends. Everything else
- * is rejected rather than silently dropped, so a genuine client bug surfaces
- * instead of appearing to succeed.
+ * The fields of a project that a request may write, which are those the admin
+ * panel sends. Anything else is refused rather than dropped, so that a mistake in
+ * the client shows. The media columns above all: their paths are deleted later.
  */
 
 // Sent by ProjectTitles (title/subtitle/overview/role/category/date/
@@ -32,16 +25,6 @@ const EDITABLE_INFO_FIELDS = Object.freeze([
   'links',
   'techStack',
   'hidden',
-]);
-
-// The content route additionally receives uploaded files, whose paths are
-// derived server-side and never taken from the body.
-const EDITABLE_CONTENT_FIELDS = Object.freeze([
-  'siteLink',
-  'designLink',
-  'codeLink',
-  'links',
-  'techStack',
 ]);
 
 /**
@@ -205,7 +188,7 @@ const pickProjectFields = (body, allowed) => {
 
 module.exports = {
   EDITABLE_INFO_FIELDS,
-  EDITABLE_CONTENT_FIELDS,
   JSON_ARRAY_FIELDS,
+  MOST_BYTES,
   pickProjectFields,
 };

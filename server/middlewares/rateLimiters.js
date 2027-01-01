@@ -1,6 +1,6 @@
 'use strict';
 
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 
 /**
  * In-process request limits.
@@ -24,9 +24,6 @@ const shared = {
   },
 };
 
-// Constants rather than environment variables. These had four env keys between
-// them and none had ever been set to anything but the default, which meant four
-// more chances for a deployment to differ from what was tested.
 const WINDOW_MS = minutes(15);
 
 const apiLimiter = rateLimit({

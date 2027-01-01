@@ -107,4 +107,4 @@ const readPostFields = async (body) => {
   return fields;
 };
 
-module.exports = { LENGTHS, TAGS, TAG_LENGTH, readPostFields };
+module.exports = { LENGTHS, TAGS, readPostFields };

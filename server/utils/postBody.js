@@ -2,6 +2,7 @@
 
 const sanitizeHtml = require('sanitize-html');
 const { storedImageSize } = require('./imageSize');
+const { cut } = require('./plainText');
 const { blockTags, BLOCK_ATTRIBUTES } = require('./postBlocks');
 
 // Turns whatever HTML arrives into the HTML a post may hold.
@@ -32,7 +33,7 @@ const link = (tagName, { href }) => {
 
 const picture = (tagName, { src, alt }) => {
   const stored = PICTURE.exec(String(src ?? '').trim())?.[1];
-  const words = String(alt ?? '').trim().slice(0, ALT_LENGTH);
+  const words = cut(String(alt ?? '').trim(), ALT_LENGTH);
   return { tagName: 'img', attribs: stored ? { src: stored, alt: words } : {} };
 };
 
@@ -336,7 +337,7 @@ const openingText = (html) => {
 /** The first words, cut at the end of one. */
 const excerpt = (text, limit = 180) => {
   if (text.length <= limit) return text;
-  return `${text.slice(0, limit - 1).replace(/[\s,.;:]+\S*$/, '')}…`;
+  return `${cut(text, limit - 1).replace(/[\s,.;:]+\S*$/, '')}…`;
 };
 
 /** `{ html, text, minutes }`: the body as it is stored, its words and their reading time. */
@@ -353,4 +354,4 @@ const cleanPostBody = async (raw) => {
   return { html, text, minutes: readingMinutes(text) };
 };
 
-module.exports = { cleanPostBody, openingText, postText, readingMinutes, excerpt };
+module.exports = { cleanPostBody, openingText, readingMinutes, excerpt };

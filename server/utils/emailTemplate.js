@@ -176,14 +176,7 @@ const renderRaw = ({ bodyHtml, cta, preheader }) => `<!DOCTYPE html>
 </body>
 </html>`;
 
-/**
- * The plain-text alternative. This used to be a full HTML document assigned to
- * nodemailer's `text` field, so text-only clients showed raw markup and spam
- * filters saw two HTML parts.
- *
- * `bodyText` is derived from the same HTML that is sent, so the two parts
- * cannot drift apart.
- */
+/** The plain-text alternative. `bodyText` comes from the HTML that is sent, so the two agree. */
 const renderText = ({ greeting, bodyText, cta, branded = true }) => {
   const lines = [];
 

@@ -3,7 +3,6 @@ const {
   getAllProjects,
   getProjectById,
   createProject,
-  updateProjectContents,
   editProjectInfos,
   editProjectContents,
   orderProjectContents,
@@ -19,9 +18,6 @@ const parseProjectId = require('../utils/projectId');
 
 const router = require('express').Router();
 
-// Per-field caps. `videos`, `thumbnailContents` and `sliderContents` previously
-// had no maxCount at all, so one request could store an unbounded number of
-// files subject only to the global limit.
 const mediaFields = upload.fields([
   { name: 'bannerImg', maxCount: 1 },
   { name: 'videos', maxCount: 6 },
@@ -47,15 +43,6 @@ router.post('/', getProjects);
 router.get('/', getAllProjects);
 router.get('/:id', numericId, getProjectById);
 router.post('/create', adminValidate, createProject);
-
-router.put(
-  '/update-content/:id',
-  adminValidate,
-  wellFormedId,
-  mediaFields,
-  validateUploads,
-  updateProjectContents
-);
 
 router.patch('/edit-infos/:id', adminValidate, wellFormedId, editProjectInfos);
 router.patch('/order-contents/:id', adminValidate, wellFormedId, orderProjectContents);

@@ -1,9 +1,16 @@
 const { settings } = require('../models');
 const { BadRequestError, ConflictError, NotFoundError } = require('../errors');
-const { existsSync, unlinkSync } = require('fs');
+const { existsSync } = require('fs');
+const deleteFile = require('../utils/deleteFile');
+const { cut } = require('../utils/plainText');
+const transact = require('../utils/transact');
 const { resolveStoredUploadPath } = require('../utils/uploadPaths');
 
 const MOST_BYTES = 65_535; // a TEXT column
+
+/** The single settings row, or null. */
+const currentSettings = async (options) =>
+  (await settings.findAll({ order: [['id', 'ASC']], limit: 1, ...options }))[0] ?? null;
 
 /**
  * The groups of technologies for storage, each a list of names. Blank names are
@@ -28,18 +35,28 @@ const encodeTechnologies = (groups) => {
   return encoded;
 };
 
+/** The groups for an answer. A broken column must not take the whole About page down. */
+const readTechnologies = (row) => {
+  try {
+    return JSON.parse(row.technologies) ?? {};
+  } catch {
+    return {};
+  }
+};
+
 const addSettings = async (req, res) => {
   if (!req.body?.technologies) {
     throw new BadRequestError('Please add technologies data of yours');
   }
   const data = { technologies: encodeTechnologies(req.body.technologies) };
-  // The site reads one row. A second tab, or a double click, must not add another.
-  if (await settings.count()) {
-    throw new ConflictError('The settings exist already. Load the page again to change them.');
-  }
-  const result = await settings.create(data);
+  const exist = () => new ConflictError('The settings exist already. Load the page again to change them.');
+  if (await settings.count()) throw exist();
+  // The site reads one row. With a fixed id, a double click cannot add another.
+  const result = await settings.create({ id: 1, ...data }).catch((error) => {
+    throw error.name === 'SequelizeUniqueConstraintError' ? exist() : error;
+  });
 
-  result.dataValues.technologies = JSON.parse(result.dataValues.technologies);
+  result.dataValues.technologies = readTechnologies(result);
 
   res.json({
     succeed: true,
@@ -64,105 +81,57 @@ const editSettings = async (req, res) => {
 };
 
 const getSettings = async (req, res) => {
-  let result = await settings.findAll();
-  let settingsRes = undefined;
-
-  if (result[0]) {
-    settingsRes = result[0];
-    settingsRes.dataValues.technologies = JSON.parse(
-      settingsRes.dataValues.technologies
-    );
-  }
+  const result = await currentSettings();
+  if (result) result.dataValues.technologies = readTechnologies(result);
 
   res.json({
     succeed: true,
-    result: settingsRes,
+    result: result ?? undefined,
     msg: 'Successfully fetched settings!',
   });
 };
 
-/** The single settings row, or null. The table holds at most one. */
-const currentSettings = async () => (await settings.findAll({ limit: 1 }))[0] || null;
-
 /**
- * Replaces the stored resume.
- *
- * The file has already been written by multer and verified to be a real PDF by
- * `validateUploads`, which also renamed it to carry a .pdf extension and
- * rewrote `file.path` to the stored URL-style form.
+ * Puts other values into the resume columns and removes the file they named
+ * before. One after the other, or the file of the slower of two uploads stays.
  */
+const replaceResume = async (values, assertRow) => {
+  const { row, previous } = await transact(settings.sequelize, async (transaction) => {
+    const row = await currentSettings({ transaction, lock: true });
+    assertRow(row);
+    const previous = row.resume;
+    await row.update(values, { transaction });
+    return { row, previous };
+  });
+
+  try {
+    if (previous !== row.resume) deleteFile(previous);
+  } catch (error) {
+    // The row is right. What is left behind is only untidy.
+    console.error(`[${new Date().toISOString()}] old resume not removed ->`, error.message);
+  }
+  return row;
+};
+
+/** The file is a PDF under its final name by now, see middlewares/validateUploads.js. */
 const uploadResumeFile = async (req, res) => {
-  const file = req.file;
-  if (!file) {
-    throw new BadRequestError('No resume file was received.');
-  }
+  const { file } = req;
+  if (!file) throw new BadRequestError('No resume file was received.');
 
-  const row = await currentSettings();
-  if (!row) {
-    // Deleting the just-written file keeps a failed request from leaving an
-    // orphan under /uploads that nothing references.
-    if (file.absolutePath && existsSync(file.absolutePath)) {
-      try {
-        unlinkSync(file.absolutePath);
-      } catch {
-        // Nothing useful to do; the request is failing regardless.
-      }
+  const { resume, resumeOriginalName } = await replaceResume(
+    { resume: file.path, resumeOriginalName: cut(file.originalname?.trim() ?? '', 255) || 'resume.pdf' },
+    (row) => {
+      if (!row) throw new BadRequestError('Site settings do not exist yet. Create them before uploading a resume.');
     }
-    throw new BadRequestError(
-      'Site settings do not exist yet. Create them before uploading a resume.'
-    );
-  }
+  );
 
-  const previous = row.resume;
-
-  await row.update({
-    resume: file.path,
-    // Trimmed and length-capped: this is the only client-supplied value stored
-    // here, and it is echoed back as a Content-Disposition filename.
-    resumeOriginalName:
-      typeof file.originalname === 'string' && file.originalname.trim()
-        ? file.originalname.trim().slice(0, 255)
-        : 'resume.pdf',
-  });
-
-  // Remove the file this one replaced. Done after the row is updated, so a
-  // failure to write the database never deletes the resume that is still live.
-  if (previous && previous !== file.path) {
-    const previousPath = resolveStoredUploadPath(previous);
-    if (previousPath && existsSync(previousPath)) {
-      try {
-        unlinkSync(previousPath);
-      } catch {
-        // An orphaned old file is untidy, not harmful. The new one is stored.
-      }
-    }
-  }
-
-  res.json({
-    succeed: true,
-    msg: 'Successfully updated the resume',
-    resume: row.resume,
-    resumeOriginalName: row.resumeOriginalName,
-  });
+  res.json({ succeed: true, msg: 'Successfully updated the resume', resume, resumeOriginalName });
 };
 
 const deleteResume = async (req, res) => {
-  const row = await currentSettings();
-  if (!row || !row.resume) {
-    throw new NotFoundError('There is no resume to remove.');
-  }
-
-  const stored = row.resume;
-  await row.update({ resume: null, resumeOriginalName: null });
-
-  const absolutePath = resolveStoredUploadPath(stored);
-  if (absolutePath && existsSync(absolutePath)) {
-    try {
-      unlinkSync(absolutePath);
-    } catch {
-      // Row is already cleared; a leftover file is not worth failing over.
-    }
-  }
+  await replaceResume({ resume: null, resumeOriginalName: null }, (row) => {
+    if (!row?.resume) throw new NotFoundError('There is no resume to remove.');
+  });
 
   res.json({ succeed: true, msg: 'Successfully removed the resume' });
 };
@@ -174,11 +143,6 @@ const downloadResume = async (req, res, next) => {
     throw new NotFoundError('No resume has been uploaded yet.');
   }
 
-  // Resolved through the shared helper rather than joined by hand. The old code
-  // did `path.join(__dirname, '../uploads/assets/<hardcoded name>')`, which
-  // ignores UPLOADS_DIR entirely -- so with the uploads root on a mounted
-  // volume the static mount and this endpoint pointed at different directories
-  // and the download failed in exactly the deployment the docs prescribe.
   const filePath = resolveStoredUploadPath(row.resume);
 
   if (!filePath || !existsSync(filePath)) {
@@ -188,14 +152,8 @@ const downloadResume = async (req, res, next) => {
   res.download(filePath, row.resumeOriginalName || 'resume.pdf', (err) => {
     if (!err) return;
 
-    // This callback runs asynchronously, outside the request chain whose
-    // rejections Express forwards. Throwing here does not produce a 400 —
-    // it escapes Express entirely and terminates the process, so a single
-    // unauthenticated GET took the whole API down whenever this file was
-    // missing. Hand the error to Express instead.
+    // Outside the chain whose errors Express catches: a throw here would end the process.
     if (res.headersSent) {
-      // The response already started streaming, so no status can be sent.
-      // Abort the connection rather than leaving the client hanging.
       res.destroy(err);
       return;
     }

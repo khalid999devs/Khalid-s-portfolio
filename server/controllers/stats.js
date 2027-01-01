@@ -2,6 +2,7 @@
 
 const { fn, col, literal, Op } = require('sequelize');
 const { projects, DeliveryLog, AboutEntry, Admin, Post, Message } = require('../models');
+const { readList } = require('../utils/storedJson');
 
 /**
  * Numbers for the admin dashboard.
@@ -19,6 +20,10 @@ const startOfDayUTC = (offsetDays = 0) => {
   date.setUTCDate(date.getUTCDate() - offsetDays);
   return date;
 };
+
+// A partly delivered batch counts as failed, as in controllers/logs.js.
+const countOf = (rows, ...statuses) =>
+  rows.filter(({ status }) => statuses.includes(status)).reduce((sum, { count }) => sum + Number(count), 0);
 
 const getStats = async (req, res) => {
   const since = startOfDayUTC(DAYS_OF_HISTORY - 1);
@@ -65,7 +70,6 @@ const getStats = async (req, res) => {
       raw: true,
     }),
 
-
     // Media lives inside a JSON text column, so it is counted in JavaScript.
     // Three rows; a JSON_TABLE query would be harder to read for no gain.
     projects.findAll({
@@ -80,20 +84,11 @@ const getStats = async (req, res) => {
     Message.count({ where: { box: 'inbox', readAt: null } }),
   ]);
 
-  const countJson = (value) => {
-    try {
-      const parsed = typeof value === 'string' ? JSON.parse(value) : value;
-      return Array.isArray(parsed) ? parsed.length : 0;
-    } catch {
-      return 0;
-    }
-  };
-
   const media = mediaTotals.reduce(
     (acc, row) => ({
-      thumbnails: acc.thumbnails + countJson(row.thumbnailContents),
-      slides: acc.slides + countJson(row.sliderContents),
-      videos: acc.videos + countJson(row.videos),
+      thumbnails: acc.thumbnails + readList(row.thumbnailContents).length,
+      slides: acc.slides + readList(row.sliderContents).length,
+      videos: acc.videos + readList(row.videos).length,
     }),
     { thumbnails: 0, slides: 0, videos: 0 }
   );
@@ -107,14 +102,15 @@ const getStats = async (req, res) => {
     const rows = deliveryByDay.filter((r) => String(r.day).slice(0, 10) === day);
     series.push({
       day,
-      succeeded: Number(rows.find((r) => r.status === 'succeeded')?.count || 0),
-      failed: Number(rows.find((r) => r.status === 'failed')?.count || 0),
+      succeeded: countOf(rows, 'succeeded'),
+      failed: countOf(rows, 'failed', 'partial'),
     });
   }
 
-  const delivery = { email: { succeeded: 0, failed: 0 }, sms: { succeeded: 0, failed: 0 } };
-  for (const row of deliveryByStatus) {
-    if (delivery[row.channel]) delivery[row.channel][row.status] = Number(row.count);
+  const delivery = {};
+  for (const channel of ['email', 'sms']) {
+    const rows = deliveryByStatus.filter((row) => row.channel === channel);
+    delivery[channel] = { succeeded: countOf(rows, 'succeeded'), failed: countOf(rows, 'failed', 'partial') };
   }
 
   res.json({

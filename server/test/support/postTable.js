@@ -1,6 +1,7 @@
 'use strict';
 
 const { Op } = require('sequelize');
+const oneAfterTheOther = require('./oneAfterTheOther');
 
 // A stand-in for the Posts table: it reads the conditions the controllers
 // write, so a query that forgets one returns too much here as well.
@@ -66,6 +67,9 @@ const standIn = (Model) => {
   Model.findOne = async (options) => (await Model.findAll({ ...options, limit: 1 }))[0] ?? null;
   Model.findByPk = async (id) => Model.findOne({ where: { id: Number(id) } });
   Model.create = async (values) => {
+    if (values.slug && [...rows.values()].some(({ slug }) => slug === values.slug)) {
+      throw Object.assign(new Error('Duplicate entry'), { name: 'SequelizeUniqueConstraintError', errors: [] });
+    }
     lastId += 1;
     const row = Model.build({ ...values, id: lastId });
     const missing = Object.keys(Model.rawAttributes).map((name) => [name, null]);
@@ -92,6 +96,7 @@ const standIn = (Model) => {
 
 /** The posts and their versions, which are cleared together. */
 module.exports = (db) => {
+  oneAfterTheOther(db.sequelize);
   const versions = standIn(db.PostVersion);
   const posts = standIn(db.Post);
   return { ...posts, clear: () => Promise.all([posts.clear(), versions.clear()]) };

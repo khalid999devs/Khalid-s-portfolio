@@ -1,24 +1,17 @@
 const { projects } = require('../models');
-const { BadRequestError, NotFoundError, UnauthorizedError } = require('../errors');
+const { BadRequestError, ConflictError, NotFoundError, UnauthorizedError } = require('../errors');
 const deleteFile = require('../utils/deleteFile');
-const {
-  EDITABLE_INFO_FIELDS,
-  EDITABLE_CONTENT_FIELDS,
-  JSON_ARRAY_FIELDS,
-  pickProjectFields,
-} = require('../utils/projectFields');
+const { EDITABLE_INFO_FIELDS, JSON_ARRAY_FIELDS, MOST_BYTES, pickProjectFields } = require('../utils/projectFields');
 const { UPLOAD_FIELDS } = require('../utils/mediaTypes');
 const { storedImageSize } = require('../utils/imageSize');
 const { storedVideoSize } = require('../utils/videoSize');
 const projectValue = require('../utils/projectValue');
 const parseProjectId = require('../utils/projectId');
+const { readList, readItems } = require('../utils/storedJson');
+const transact = require('../utils/transact');
 const { isAdmin } = require('../middlewares/adminTokenVerify');
 
-/**
- * The media routes select a column with a `mode` field. Neither route checked
- * it, so an absent or misspelled value skipped every branch and still reported
- * success.
- */
+/** The media routes name their column in `mode`. */
 const assertMediaMode = (mode) => {
   if (!UPLOAD_FIELDS.includes(mode)) {
     throw new BadRequestError(
@@ -37,18 +30,6 @@ const parseBooleanish = (value) => {
   return value === 'true' || value === '1';
 };
 
-/** The columns are TEXT holding JSON, the admin panel expects arrays back. */
-const decodeArrayFields = (data) => {
-  const decoded = { ...data };
-  for (const field of JSON_ARRAY_FIELDS) {
-    if (typeof decoded[field] === 'string') {
-      decoded[field] = JSON.parse(decoded[field]);
-    }
-  }
-  if ('links' in decoded) decoded.links = JSON.parse(decoded.links) || [];
-  return decoded;
-};
-
 // Each media list, and where its items keep what multer said about the file.
 const UPLOAD_KEYS = {
   videos: 'serverVid',
@@ -57,16 +38,34 @@ const UPLOAD_KEYS = {
 };
 const MEDIA_LIST_FIELDS = Object.keys(UPLOAD_KEYS);
 
-// The stored paths one media column holds: the banner's own, or one per item.
-const mediaPaths = (project, field) => {
-  if (field === 'bannerImg') return [project.bannerImg];
+/** A row with its lists as lists. They are TEXT columns holding JSON. */
+const decoded = (project) => {
+  const data = project.get();
+  for (const field of JSON_ARRAY_FIELDS) if (field in data) data[field] = readList(data[field]);
+  for (const field of MEDIA_LIST_FIELDS) if (field in data) data[field] = readItems(data[field]);
+  return data;
+};
 
-  try {
-    const items = JSON.parse(project[field]);
-    return Array.isArray(items) ? items.map((item) => item?.url) : [];
-  } catch {
-    return [];
+// The stored paths one media column holds: the banner's own, or one per item.
+const mediaPaths = (project, field) =>
+  field === 'bannerImg' ? [project.bannerImg] : readItems(project[field]).map(({ url }) => url);
+
+/** The items a change starts from. A column nobody can read is left as it is, for somebody to look at. */
+const itemsToChange = (project, field) => {
+  const text = project[field];
+  const items = readItems(text);
+  if (items.length === 0 && ![null, '', '[]'].includes(text)) {
+    throw new ConflictError(`The ${field} of this project cannot be read in the database, so nothing was changed.`);
   }
+  return items;
+};
+
+const encodeItems = (items) => {
+  const text = JSON.stringify(items);
+  if (Buffer.byteLength(text) > MOST_BYTES) {
+    throw new BadRequestError('This project cannot hold more files here. Remove some first.');
+  }
+  return text;
 };
 
 // Called once the row is saved, and never throws: an error here would have the
@@ -89,7 +88,7 @@ const removeReplaced = (paths) => {
  * same media list, and the second would write over what the first added.
  */
 const withProject = (id, change) =>
-  projects.sequelize.transaction(async (transaction) => {
+  transact(projects.sequelize, async (transaction) => {
     const project = await projects.findOne({ where: { id }, transaction, lock: true });
     if (!project) throw new BadRequestError('Please Enter the correct project Id!');
     return change(project, transaction);
@@ -113,7 +112,7 @@ const createProject = async (req, res) => {
     ? maxOrderProject.displayOrder + 1
     : 0;
 
-  let initialInfos = await projects.create({
+  const project = await projects.create({
     ...infos,
     value: projectValue(infos.title),
     // It has no pictures yet. The owner shows it when it is ready.
@@ -121,138 +120,43 @@ const createProject = async (req, res) => {
     displayOrder: nextDisplayOrder,
   });
 
-  initialInfos.dataValues.role = JSON.parse(initialInfos.dataValues.role);
-  initialInfos.dataValues.techStack = JSON.parse(
-    initialInfos.dataValues.techStack
-  );
-  initialInfos.dataValues.sliderContents = JSON.parse(
-    initialInfos.dataValues.sliderContents
-  );
-  initialInfos.dataValues.thumbnailContents = JSON.parse(
-    initialInfos.dataValues.thumbnailContents
-  );
-  initialInfos.dataValues.videos = JSON.parse(initialInfos.dataValues.videos);
-
   res.json({
     succeed: true,
     msg: 'Successfully created the project',
-    initialInfos,
-  });
-};
-
-const updateProjectContents = async (req, res) => {
-  // Was `let data = req.body`, spread wholesale into `projects.update`. A caller
-  // could set any column, including the media paths the delete routes later feed
-  // to the filesystem. Media values below come only from what multer actually
-  // wrote to disk.
-  const data = pickProjectFields(req.body, EDITABLE_CONTENT_FIELDS);
-
-  if (req.files) {
-    const uploadedFiles = req.files;
-
-    if (uploadedFiles.bannerImg?.length > 0) {
-      data.bannerImg = uploadedFiles.bannerImg[0].path;
-    }
-    if (uploadedFiles.videos?.length > 0) {
-      const readyVideos = uploadedFiles.videos.map((item, index) => ({
-        id: `${index + 1}@${Date.now()}`,
-        url: item.path,
-        serverVid: item,
-      }));
-      data.videos = JSON.stringify(readyVideos);
-    }
-    if (uploadedFiles.sliderContents?.length > 0) {
-      const readySliderContents = uploadedFiles.sliderContents.map(
-        (item, index) => ({
-          id: `${index + 1}@${Date.now()}`,
-          url: item.path,
-          serverContent: item,
-        })
-      );
-      data.sliderContents = JSON.stringify(readySliderContents);
-    }
-    if (uploadedFiles.thumbnailContents?.length > 0) {
-      const readyThumbnailContents = uploadedFiles.thumbnailContents.map(
-        (item, index) => ({
-          id: `${index + 1}@${Date.now()}`,
-          url: item.path,
-          serverThumb: item,
-        })
-      );
-      data.thumbnailContents = JSON.stringify(readyThumbnailContents);
-    }
-  }
-
-  const { project, replaced } = await withProject(req.params.id, async (project, transaction) => {
-    // `techStack` is already JSON-encoded by the allowlist.
-    await projects.update({ ...data }, { where: { id: project.id }, transaction });
-    // An uploaded field replaces what the row held, so those files go with it.
-    const fields = UPLOAD_FIELDS.filter((field) => field in data);
-    return { project, replaced: fields.flatMap((field) => mediaPaths(project, field)) };
-  });
-  removeReplaced(replaced);
-
-  const responseData = decodeArrayFields(data);
-  for (const field of MEDIA_LIST_FIELDS) {
-    if (responseData[field]) responseData[field] = JSON.parse(responseData[field]);
-  }
-
-  res.json({
-    succeed: true,
-    msg: 'Successfully updated project content!',
-    result: { ...project, ...responseData },
+    initialInfos: decoded(project),
   });
 };
 
 const editProjectInfos = async (req, res) => {
-  const projectId = req.params.id;
-
-  let project = await projects.findOne({ where: { id: projectId } });
-  if (!project)
-    throw new BadRequestError('Please Enter the correct project Id!');
-
-  // The old guard here only rejected bannerImg, videos and sliderContents --
-  // it missed thumbnailContents entirely, and let every other column through,
-  // including id, value, displayOrder and createdAt. An allowlist cannot have
-  // that kind of gap.
   const data = pickProjectFields(req.body, EDITABLE_INFO_FIELDS);
-
-  await projects.update({ ...data }, { where: { id: projectId } });
+  const project = decoded(await withProject(req.params.id, (row, transaction) => row.update(data, { transaction })));
 
   res.json({
     succeed: true,
     msg: 'Successfully Updated Project Infos',
-    result: { ...project, ...decodeArrayFields(data) },
+    result: Object.fromEntries(Object.keys(data).map((field) => [field, project[field]])),
   });
 };
 
 const editProjectContents = async (req, res) => {
   const { mode, contentId } = req.body ?? {};
 
-  // `mode` selects which media column to write. It was never validated, so a
-  // request that omitted it -- or misspelled it -- fell through every branch,
-  // saved nothing, and still answered 200 "Successfully updated project
-  // contents!". Any files multer had already written were left on disk with
-  // nothing in the database referencing them.
   assertMediaMode(mode);
   if (!req.files?.[mode]?.length) {
     throw new BadRequestError(`No file was uploaded for "${mode}".`);
   }
 
-  // `JSON.parse(replaceItem)` threw a SyntaxError -- surfacing as a 500 --
-  // whenever the field was absent or sent as a bare form value like `false`
-  // rather than JSON.
   const replaceItem = parseBooleanish(req.body?.replaceItem);
 
   const files = req.files[mode];
-  const { project, lists, replaced } = await withProject(req.params.id, async (project, transaction) => {
+  const { project, replaced } = await withProject(req.params.id, async (project, transaction) => {
     const replaced = [];
 
     if (mode === 'bannerImg') {
       replaced.push(project.bannerImg);
       project.bannerImg = files[0].path;
     } else {
-      const items = JSON.parse(project[mode]);
+      const items = itemsToChange(project, mode);
 
       if (replaceItem) {
         const item = items.find(({ id }) => id === contentId);
@@ -270,26 +174,18 @@ const editProjectContents = async (req, res) => {
         });
       }
 
-      project[mode] = JSON.stringify(items);
+      project[mode] = encodeItems(items);
     }
 
-    // Read before the save: once the row points at the uploads, an error here
-    // would have the error handler discard them.
-    const lists = Object.fromEntries(
-      MEDIA_LIST_FIELDS.map((field) => [field, JSON.parse(project[field])])
-    );
-
     await project.save({ transaction });
-    return { project, lists, replaced };
+    return { project, replaced };
   });
   removeReplaced(replaced);
-
-  Object.assign(project.dataValues, lists);
 
   res.json({
     succeed: true,
     msg: 'Successfully updated project contents!',
-    result: project,
+    result: decoded(project),
   });
 };
 
@@ -301,7 +197,7 @@ const orderProjectContents = async (req, res) => {
   }
 
   const next = await withProject(req.params.id, async (project, transaction) => {
-    const items = new Map(JSON.parse(project[mode]).map((item) => [item.id, item]));
+    const items = new Map(itemsToChange(project, mode).map((item) => [item.id, item]));
     if (!Array.isArray(order) || order.length !== items.size || new Set(order).size !== items.size || !order.every((id) => items.has(id))) {
       throw new BadRequestError('The pictures or videos changed meanwhile. Load the page again.');
     }
@@ -316,8 +212,6 @@ const orderProjectContents = async (req, res) => {
 const deleteProjectContents = async (req, res) => {
   const { mode, contentId } = req.body ?? {};
 
-  // Same defect as the edit route: an unrecognised mode matched no branch and
-  // still answered "Successfully deleted!" having deleted nothing.
   assertMediaMode(mode);
 
   const removed = await withProject(req.params.id, async (project, transaction) => {
@@ -327,7 +221,7 @@ const deleteProjectContents = async (req, res) => {
       paths.push(project.bannerImg);
       project.bannerImg = null;
     } else {
-      const items = JSON.parse(project[mode]);
+      const items = itemsToChange(project, mode);
       paths.push(...items.filter(({ id }) => id === contentId).map(({ url }) => url));
       project[mode] = JSON.stringify(items.filter(({ id }) => id !== contentId));
     }
@@ -364,32 +258,27 @@ const IMAGE_LIST_FIELDS = ['thumbnailContents', 'sliderContents'];
 
 const measure = (items, sizeOf) =>
   items.map(async (item) => {
-    const size = await sizeOf(item?.url);
+    const size = await sizeOf(item.url);
     if (size) Object.assign(item, size);
   });
 
 // Read from the files for each response, never stored. Lets a page hold each item's space.
 const addMediaSizes = async (project) => {
-  const data = project.dataValues;
-  const images = IMAGE_LIST_FIELDS.flatMap((field) =>
-    Array.isArray(data[field]) ? data[field] : []
-  );
-  const videos = Array.isArray(data.videos) ? data.videos : [];
+  const images = IMAGE_LIST_FIELDS.flatMap((field) => project[field] ?? []);
 
   const [banner] = await Promise.all([
-    storedImageSize(data.bannerImg),
+    storedImageSize(project.bannerImg),
     ...measure(images, storedImageSize),
-    ...measure(videos, storedVideoSize),
+    ...measure(project.videos ?? [], storedVideoSize),
   ]);
-  data.bannerImgSize = banner;
+  project.bannerImgSize = banner;
 };
 
 // What the server knows about an uploaded file, its name on the owner's computer
 // among it, is not for visitors.
 const withoutUploads = (project) => {
   for (const [field, key] of Object.entries(UPLOAD_KEYS)) {
-    const items = project.dataValues[field];
-    if (Array.isArray(items)) for (const item of items) delete item?.[key];
+    for (const item of project[field] ?? []) delete item[key];
   }
 };
 
@@ -420,12 +309,7 @@ const readProjects = async ({ mode, projectId } = {}, withHidden = false) => {
       // Two can have the same place, and the list must not change by itself.
       order: [['displayOrder', 'ASC'], ['id', 'ASC']],
     });
-    result.forEach((item) => {
-      item.dataValues.thumbnailContents = JSON.parse(
-        item.dataValues.thumbnailContents
-      );
-      item.dataValues.role = JSON.parse(item.dataValues.role);
-    });
+    result = result.map(decoded);
     if (!withHidden) result.forEach(withoutUploads);
     await Promise.all(result.map(addMediaSizes));
   } else if (mode === 'single') {
@@ -434,23 +318,9 @@ const readProjects = async ({ mode, projectId } = {}, withHidden = false) => {
     const id = parseProjectId(typeof projectId === 'number' ? String(projectId) : projectId);
     result = id && (await projects.findOne({ where: { id, ...visible } }));
 
-    // `findOne` returns null when nothing matches, and the parsing below
-    // dereferenced it unguarded -- so asking for a project that does not exist
-    // answered 500 with a TypeError rather than 404. Any deleted project, or a
-    // stale link, hit this.
-    if (!result) {
-      throw new NotFoundError('No project found with that id.');
-    }
+    if (!result) throw new NotFoundError('No project found with that id.');
 
-    result.dataValues.techStack = JSON.parse(result.dataValues.techStack);
-    result.dataValues.role = JSON.parse(result.dataValues.role);
-    result.dataValues.videos = JSON.parse(result.dataValues.videos);
-    result.dataValues.thumbnailContents = JSON.parse(
-      result.dataValues.thumbnailContents
-    );
-    result.dataValues.sliderContents = JSON.parse(
-      result.dataValues.sliderContents
-    );
+    result = decoded(result);
     if (!withHidden) withoutUploads(result);
     await addMediaSizes(result);
   } else if (mode === 'cat') {
@@ -458,7 +328,7 @@ const readProjects = async ({ mode, projectId } = {}, withHidden = false) => {
       attributes: ['id', 'title', 'category'],
       where: visible,
     });
-    result = [...new Set(result.map((item) => item.dataValues.category))];
+    result = [...new Set(result.map(({ category }) => category))];
   }
 
   return result;
@@ -511,9 +381,6 @@ const reorderProjects = async (req, res) => {
     throw new BadRequestError('Project orders must be provided as an array');
   }
 
-  // `item.id` and `item.displayOrder` went straight into the query untyped, so
-  // a non-numeric id reached the database as-is and a non-integer order could
-  // be written to an INTEGER NOT NULL column.
   const updates = projectOrders.map((item) => {
     const id = Number(item?.id);
     const displayOrder = Number(item?.displayOrder);
@@ -528,9 +395,7 @@ const reorderProjects = async (req, res) => {
     return { id, displayOrder };
   });
 
-  // Previously issued in parallel with no transaction, so a failure partway
-  // through left the catalogue in a half-reordered state that nothing repaired.
-  await projects.sequelize.transaction(async (transaction) => {
+  await transact(projects.sequelize, async (transaction) => {
     // Always in the same order, or two of these could wait for each other.
     for (const { id, displayOrder } of updates.sort((a, b) => a.id - b.id)) {
       await projects.update({ displayOrder }, { where: { id }, transaction });
@@ -545,7 +410,6 @@ const reorderProjects = async (req, res) => {
 
 module.exports = {
   createProject,
-  updateProjectContents,
   editProjectInfos,
   editProjectContents,
   orderProjectContents,

@@ -6,16 +6,6 @@ const { resolveStoredUploadPath } = require('./uploadPaths');
 /**
  * Deletes a stored media file, and only a stored media file.
  *
- * Previously this resolved any caller-supplied string against the server
- * directory and unlinked whatever came out, with no confinement:
- *
- *   const destName = resolve(__dirname, '../', path);
- *   if (existsSync(destName)) unlinkSync(destName);
- *
- * Combined with the unrestricted `projects.update({ ...req.body })` on the write
- * routes, that let a caller store an arbitrary path in a media column and have
- * the server delete that file on the next content-delete or project-delete.
- *
  * Returns whether a file was removed, so callers can log a miss instead of
  * assuming success.
  */

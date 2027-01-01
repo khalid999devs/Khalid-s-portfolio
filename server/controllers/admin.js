@@ -15,16 +15,14 @@ const {
   clearTokenCookie,
 } = require('../utils/createToken');
 const { openSession } = require('../utils/adminSession');
+const transact = require('../utils/transact');
 
 /**
  * A bcrypt hash of a random value, compared against when the username is
  * unknown so that the failure path does the same work as a real one.
  *
- * The cost factor has to match what real accounts are hashed at, which is 12.
- * It was previously a cost 10 hash, and cost is exponential: an unknown
- * username answered in about 55ms while a real one took about 206ms. That
- * difference is trivially measurable over a network and reintroduces exactly
- * the username enumeration the equal-message handling below exists to prevent.
+ * The cost has to be that of a real account, 12: a cheaper one answers sooner,
+ * and the time alone would tell which usernames exist.
  */
 const ABSENT_ACCOUNT_HASH =
   '$2b$12$fvC1r4RRInqd6GWah3U8nebMq5KTn5KDd.dmFvlDA6VuYwz5JWjZy';
@@ -36,10 +34,7 @@ const adminLogin = async (req, res) => {
   }
   const admin = await Admin.findOne({ where: { userName: userName } });
 
-  // An unknown username used to return 404 "<name> does not exist" while a
-  // wrong password returned 401, which told an attacker which usernames are
-  // real. Both now fail identically, and the comparison still runs when the
-  // account is absent so the two paths take comparable time.
+  // The same answer after the same time, whether the name or the password is wrong.
   const match = await compare(password, admin ? admin.password : ABSENT_ACCOUNT_HASH);
   if (!admin || !match) {
     throw new UnauthenticatedError('Wrong username and password combination');
@@ -50,8 +45,6 @@ const adminLogin = async (req, res) => {
 };
 
 const adminLogout = (req, res) => {
-  // `res.clearCookie('token')` did not match the attributes the cookie was set
-  // with, so the browser could keep it. Clear it with the same attributes.
   clearTokenCookie(res, 'token');
   res.json({ succeed: true, msg: 'logout succes' });
 };
@@ -61,13 +54,8 @@ const isAdminValidated = (req, res) => {
 };
 
 /**
- * Lists administrator accounts for the panel.
- *
- * The old public `GET /api/admin` returned every username to anyone who asked,
- * which is a list of valid login names handed to an attacker. This one is
- * behind `adminValidate`, and it returns only what the panel renders: id,
- * username, and when the account was created. Password hashes are never
- * selected, rather than selected and then deleted.
+ * Lists administrator accounts for the panel, and only what it shows. The hash
+ * of a password is never selected.
  */
 const listAdmins = async (req, res) => {
   const admins = await Admin.findAll({
@@ -169,9 +157,8 @@ const createAdmin = async (req, res) => {
 /**
  * Removes another administrator.
  *
- * Two refusals matter here. Deleting yourself locks you out of the session you
- * are using, and deleting the last account locks everyone out permanently, with
- * shell access to the database server the only way back.
+ * Nobody can remove their own account, so the last one always stays. Without it
+ * the only way back in is a shell on the server.
  */
 const removeAdmin = async (req, res) => {
   const { currentPassword } = req.body || {};
@@ -193,14 +180,16 @@ const removeAdmin = async (req, res) => {
     throw new UnauthenticatedError('Your password is not correct.');
   }
 
-  const target = await Admin.findByPk(id);
-  if (!target) throw new NotFoundError('That administrator does not exist.');
-
-  if ((await Admin.count()) <= 1) {
-    throw new BadRequestError('The last administrator account cannot be removed.');
-  }
-
-  await target.destroy();
+  // All rows are locked: two administrators who remove each other at the same
+  // moment would otherwise leave none.
+  const target = await transact(Admin.sequelize, async (transaction) => {
+    const admins = await Admin.findAll({ order: [['id', 'ASC']], transaction, lock: true });
+    const found = admins.find((one) => one.id === id);
+    if (!found) throw new NotFoundError('That administrator does not exist.');
+    if (!admins.some((one) => one.id === actor.id)) throw new NotFoundError('This account no longer exists.');
+    await found.destroy({ transaction });
+    return found;
+  });
   res.json({ succeed: true, msg: `Removed administrator "${target.userName}".` });
 };
 

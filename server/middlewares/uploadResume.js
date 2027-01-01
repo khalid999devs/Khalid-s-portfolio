@@ -20,9 +20,7 @@ const { RESUME_FIELD } = require('../utils/mediaTypes');
  * static /uploads mount, so a document that is not really a PDF would be served
  * from the API origin under whatever name it arrived with.
  *
- * A random name also means a replacement never collides with a cached copy of
- * the previous resume -- the old hardcoded `Resume_Khalid_Ahammed.pdf` would
- * have been re-served from cache after an update.
+ * A random name also means that no cache answers with the resume before this one.
  */
 
 // A resume is a document, not media. 10 MB is generous for one and keeps the
@@ -73,4 +71,3 @@ const uploadResume = multer({
 });
 
 module.exports = uploadResume;
-module.exports.MAXIMUM_RESUME_BYTES = MAXIMUM_RESUME_BYTES;

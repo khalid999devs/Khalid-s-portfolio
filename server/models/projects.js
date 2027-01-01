@@ -1,3 +1,5 @@
+const { readList } = require('../utils/storedJson');
+
 module.exports = (sequelize, DataTypes) => {
   const projects = sequelize.define('projects', {
     title: {
@@ -38,12 +40,7 @@ module.exports = (sequelize, DataTypes) => {
     links: {
       type: DataTypes.TEXT,
       get() {
-        try {
-          const links = JSON.parse(this.getDataValue('links'));
-          return Array.isArray(links) ? links : [];
-        } catch {
-          return [];
-        }
+        return readList(this.getDataValue('links'));
       },
     },
     date: {

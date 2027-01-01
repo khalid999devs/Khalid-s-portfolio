@@ -217,3 +217,10 @@ test('a long run of blanks costs no time', async () => {
   assert.match(await clean(`<p>a${blanks}b${blanks}<br> <br></p>`), /b<\/p>$/);
   assert.ok(performance.now() - from < 400);
 });
+
+test('no cut leaves half an emoji', async () => {
+  assert.equal(excerpt(`${'a'.repeat(178)}🚀🚀`), `${'a'.repeat(178)}…`);
+  const html = await clean(`<img src="${PICTURE}" alt="${'a'.repeat(319)}🚀">`);
+  assert.match(html, /a{319}"/);
+  assert.doesNotMatch(html, /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+});

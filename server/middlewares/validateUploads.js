@@ -4,6 +4,7 @@ const { renameSync, unlinkSync } = require('fs');
 const { relative, sep } = require('path');
 const { BadRequestError } = require('../errors');
 const { UPLOADS_ROOT } = require('../utils/uploadPaths');
+const { collectFiles } = require('./cleanupUploads');
 const { detectFileType, isTypeAllowedForField, namesForField } = require('../utils/mediaTypes');
 
 /**
@@ -33,14 +34,6 @@ const discard = (absolutePath) => {
   } catch {
     // Already gone, or never written. Nothing useful to do here.
   }
-};
-
-const collectFiles = (req) => {
-  if (Array.isArray(req.files)) return req.files;
-  if (req.files && typeof req.files === 'object') {
-    return Object.values(req.files).flat();
-  }
-  return req.file ? [req.file] : [];
 };
 
 const validateUploads = (req, res, next) => {
@@ -101,4 +94,3 @@ const validateUploads = (req, res, next) => {
 };
 
 module.exports = validateUploads;
-module.exports.toStoredPath = toStoredPath;

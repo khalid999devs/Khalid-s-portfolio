@@ -28,4 +28,7 @@ const VISIBLE = /[^\p{C}\p{Z}\p{M}\u115f\u1160\u2800\u3164\uffa0]/u;
 
 const isBlank = (text) => !VISIBLE.test(text);
 
-module.exports = { oneLine, manyLines, isBlank };
+/** The first `max` characters, without half an emoji at the end. */
+const cut = (text, max) => text.slice(0, max).replace(/[\uD800-\uDBFF]$/, '');
+
+module.exports = { oneLine, manyLines, isBlank, cut };

@@ -5,14 +5,9 @@ const { openSync, readSync, closeSync } = require('fs');
 /**
  * Content-sniffing for uploaded media.
  *
- * The upload filter used to test only `file.mimetype`, which the client sends
- * and can set to anything. For the video fields the saved extension came from
- * `file.originalname`, also client-controlled. So `video/mp4` plus a file named
- * `payload.html` wrote attacker HTML under /uploads, which is served statically
- * -- stored XSS on the API origin.
- *
- * Types are now decided by the bytes on disk, and the extension is looked up
- * from the detected type rather than taken from anything the client said.
+ * The name and the type a client sends with a file can say anything. The bytes on
+ * the disk decide, and the ending is looked up from what they are. Otherwise a
+ * page of HTML could be stored as a video and served from the API origin.
  */
 
 const SIGNATURES = [
@@ -153,9 +148,6 @@ const namesForField = (fieldname) => {
 };
 
 module.exports = {
-  SIGNATURES,
-  FIELD_RULES,
-  PROJECT_FIELD_RULES,
   UPLOAD_FIELDS,
   RESUME_FIELD,
   POST_COVER_FIELD,

@@ -3,9 +3,9 @@
 const { Op } = require('sequelize');
 const { Message } = require('../models');
 const env = require('../config/env');
-const { BadRequestError, NotFoundError, UnauthorizedError } = require('../errors');
+const { BadRequestError, ConflictError, NotFoundError, UnauthorizedError } = require('../errors');
 const { readMessage, FieldError } = require('../utils/messageFields');
-const { mailMessage } = require('../utils/messageMail');
+const { mailMessage, mailNow } = require('../utils/messageMail');
 
 const PAGE_SIZE = 25;
 const LAST_PAGE = 1_000_000;
@@ -123,12 +123,11 @@ const updateMessage = async (req, res) => {
   res.json({ succeed: true, msg: 'Saved.' });
 };
 
-/** Mails it now, also one that had used up its tries or was held back. */
 const mailAgain = async (req, res) => {
   const row = await messageOf(req);
   if (row.mailState === 'sent') throw new BadRequestError('That message was already mailed.');
-  await row.update({ mailState: 'waiting', mailTries: 0, nextMailAt: new Date() });
-  const sent = await mailMessage(row);
+  const sent = await mailNow(row);
+  if (sent === null) throw new ConflictError('That message is being mailed already. Load the page again.');
   res.json({
     succeed: sent,
     msg: sent ? 'Mailed.' : 'The mail server did not take it. It will be tried again.',

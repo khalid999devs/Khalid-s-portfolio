@@ -45,7 +45,8 @@ const readLast = async () => {
 const isDue = (last, now = Date.now()) => {
   if (!last) return true;
   const [at, days] = last.triedAt ? [last.triedAt, 1] : [last.checkedAt, INTERVAL_DAYS];
-  return now - Date.parse(at) >= days * DAY_MS;
+  // Turned around, so that a date nobody can read counts as long ago.
+  return !(now - Date.parse(at) < days * DAY_MS);
 };
 
 const runAudit = async () => {

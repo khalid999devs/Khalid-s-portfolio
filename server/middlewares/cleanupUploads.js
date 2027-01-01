@@ -36,3 +36,4 @@ const cleanupUploads = (req) => {
 };
 
 module.exports = cleanupUploads;
+module.exports.collectFiles = collectFiles;

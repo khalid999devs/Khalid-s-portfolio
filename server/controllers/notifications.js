@@ -8,6 +8,7 @@ const { resolveStoredUploadPath } = require('../utils/uploadPaths');
 const { getRetentionDays } = require('../utils/visitTracker');
 const { readLast, INTERVAL_DAYS } = require('../utils/scheduledAudit');
 const clientErrors = require('../utils/clientErrorStore');
+const { readList } = require('../utils/storedJson');
 
 /**
  * Things that actually want the administrator's attention.
@@ -126,14 +127,7 @@ const getNotifications = async (req, res) => {
     }
   }
 
-  const withoutThumbnail = projectList.filter((p) => {
-    try {
-      const parsed = JSON.parse(p.thumbnailContents || '[]');
-      return !Array.isArray(parsed) || parsed.length === 0;
-    } catch {
-      return true;
-    }
-  });
+  const withoutThumbnail = projectList.filter((p) => readList(p.thumbnailContents).length === 0);
   if (withoutThumbnail.length > 0) {
     add(
       'info',

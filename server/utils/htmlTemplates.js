@@ -1,18 +1,18 @@
 'use strict';
 
 const { renderHtml, renderRaw, renderText } = require('./emailTemplate');
+const { cut } = require('./plainText');
 const { sanitiseToEmailHtml, htmlToPlainText, plainTextToHtml } = require('./emailHtml');
 
 /**
  * Builds the HTML and plain-text parts for one message.
  *
  * `info.html` is rich text from the editor; `info.body` is a plain textarea.
- * Either is accepted so nothing that already calls this has to change.
  *
  * `info.template: 'raw'` sends the message alone, with no greeting, branding or
  * signature. Anything else gets the full layout.
  */
-const htmlCreator = (mode, data) => {
+const htmlCreator = (data) => {
   const info = data?.info ?? {};
   const client = data?.client ?? {};
 
@@ -24,20 +24,17 @@ const htmlCreator = (mode, data) => {
   // has to be reduced to tags an inbox will render.
   const bodyHtml = info.html
     ? sanitiseToEmailHtml(info.html)
-    : plainTextToHtml(info.body ?? info.text ?? '');
+    : plainTextToHtml(info.body ?? '');
 
   const bodyText = htmlToPlainText(bodyHtml);
 
-  const subject =
-    mode === 'contact' ? info.subject || 'We are here for you' : info.subject || '';
-
   // First line of the message, for the inbox preview.
-  const preheader = bodyText.replace(/\s+/g, ' ').trim().slice(0, 140);
+  const preheader = cut(bodyText.replace(/\s+/g, ' ').trim(), 140);
 
   const parts = { greeting, bodyHtml, cta: info.cta, preheader };
 
   return {
-    subject,
+    subject: info.subject || '',
     body: branded ? renderHtml(parts) : renderRaw(parts),
     text: renderText({ greeting, bodyText, cta: info.cta, branded }),
   };

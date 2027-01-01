@@ -21,19 +21,22 @@
   "license": "ISC",
   "dependencies": {
     "bcryptjs": "^3.0.3",
-    "compression": "^1.8.1",
+    "compression": "^1.8.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
-    "dotenv": "^17.4.2",
-    "express": "^5.2.1",
-    "express-rate-limit": "^8.6.1",
-    "helmet": "^8.3.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
     "http-status-codes": "^2.3.0",
     "jsonwebtoken": "^9.0.3",
-    "multer": "^2.4.0",
-    "mysql2": "^3.23.2",
-    "nodemailer": "^10.0.14",
-    "sanitize-html": "^2.18.0",
+    "multer": "^2.5.0",
+    "mysql2": "^3.27.0",
+    "nodemailer": "^11.4.1",
+    "sanitize-html": "^2.19.0",
     "sequelize": "^6.37.8"
+  },
+  "overrides": {
+    "uuid": "11.1.1"
   }
 }

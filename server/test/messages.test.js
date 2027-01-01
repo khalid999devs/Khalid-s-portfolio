@@ -13,9 +13,11 @@ delete process.env.CONTACT_TO;
 // The mail server is a function here, so no test can send anything.
 const sent = [];
 let refuses = false;
+let slow = 0;
 const nodemailer = require('nodemailer');
 nodemailer.createTransport = () => ({
   sendMail: async (mail) => {
+    await new Promise((resolve) => setTimeout(resolve, slow));
     if (refuses) throw Object.assign(new Error('451 not now'), { code: 'EENVELOPE' });
     sent.push(mail);
     return { response: '250 ok', accepted: [mail.to] };
@@ -31,7 +33,7 @@ db.DeliveryLog.create = async () => {};
 const router = require('../routers/messages');
 const errorHandler = require('../middlewares/errorHandler');
 const { giveSession } = require('./support/adminAccount');
-const { mailOf, mailWaiting, WAITS } = require('../utils/messageMail');
+const { mailed, mailOf, mailWaiting, WAITS } = require('../utils/messageMail');
 
 // The real router, limiter, checks and controllers over a real socket.
 
@@ -61,6 +63,7 @@ test.beforeEach(() => {
   rows.length = 0;
   sent.length = 0;
   refuses = false;
+  slow = 0;
 });
 
 const letter = (changes = {}) => ({
@@ -162,7 +165,7 @@ test('nothing a visitor types can add a header or markup to the mail', () => {
   assert.equal(row.name, 'Sara Bcc: other@example.com');
   const { htmlCreator } = require('../utils/htmlTemplates');
   const mail = mailOf(row);
-  const { subject, body } = htmlCreator('message', mail);
+  const { subject, body } = htmlCreator(mail);
   assert.doesNotMatch(subject, /[\r\n]/);
   assert.doesNotMatch(body, /<script|<img|<a href="javascript/i);
   assert.match(body, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
@@ -349,4 +352,33 @@ test('a letter of nothing but blanks costs no time', () => {
   assert.equal(manyLines(`a${blanks}b${blanks}\n${blanks}c`), `a${blanks}b\n${blanks}c`);
   // Under a millisecond, and over a second when each blank starts its own search.
   assert.ok(performance.now() - from < 200);
+});
+
+test('a double click on mail again mails once, and both are told', async () => {
+  refuses = true;
+  await post(letter());
+  await settled(() => rows[0]?.mailTries === 1 && rows[0].mailError);
+  refuses = false;
+  slow = 20;
+  const answers = await Promise.all([admin('POST', '/1/mail'), admin('POST', '/1/mail')]);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(answers.map(({ body }) => body.succeed), [true, true]);
+});
+
+test('a mail server that answers after the next try is due still gets one mail', async () => {
+  slow = 60;
+  await post(letter());
+  await settled(() => rows[0]?.mailTries === 1);
+  await mailWaiting(new Date(Date.now() + WAITS[0] + 1000));
+  await settled(() => rows[0].mailState === 'sent');
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  assert.equal(sent.length, 1);
+});
+
+test('the end of the process waits for the mail that is leaving', async () => {
+  slow = 40;
+  await post(letter());
+  await settled(() => rows[0]?.mailTries === 1);
+  await mailed();
+  assert.equal(rows[0].mailState, 'sent');
 });

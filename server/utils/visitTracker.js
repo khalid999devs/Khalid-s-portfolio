@@ -85,22 +85,19 @@ const flush = async () => {
   }
 };
 
-const getRetentionDays = async () => {
-  try {
-    const row = await AppSetting.findByPk(RETENTION_KEY);
-    const parsed = Number(row?.value);
-    if (!Number.isFinite(parsed)) return DEFAULT_RETENTION_DAYS;
-    return Math.min(MAXIMUM_RETENTION_DAYS, Math.max(MINIMUM_RETENTION_DAYS, Math.round(parsed)));
-  } catch {
-    return DEFAULT_RETENTION_DAYS;
-  }
+const allowedDays = (days) =>
+  Math.min(MAXIMUM_RETENTION_DAYS, Math.max(MINIMUM_RETENTION_DAYS, Math.round(days)));
+
+const readRetentionDays = async () => {
+  const days = Number((await AppSetting.findByPk(RETENTION_KEY))?.value || NaN);
+  return Number.isFinite(days) ? allowedDays(days) : DEFAULT_RETENTION_DAYS;
 };
 
+/** To show. Never throws. */
+const getRetentionDays = () => readRetentionDays().catch(() => DEFAULT_RETENTION_DAYS);
+
 const setRetentionDays = async (days) => {
-  const clamped = Math.min(
-    MAXIMUM_RETENTION_DAYS,
-    Math.max(MINIMUM_RETENTION_DAYS, Math.round(Number(days)))
-  );
+  const clamped = allowedDays(Number(days));
   await AppSetting.upsert({ key: RETENTION_KEY, value: String(clamped) });
   return clamped;
 };
@@ -108,7 +105,8 @@ const setRetentionDays = async (days) => {
 /** Deletes anything past the retention window. Safe to call repeatedly. */
 const purgeOldVisits = async () => {
   try {
-    const days = await getRetentionDays();
+    // Not the default when the choice cannot be read: that could delete what should stay.
+    const days = await readRetentionDays();
     const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
     const removed = await Visit.destroy({ where: { createdAt: { [Op.lt]: cutoff } } });
     if (removed > 0) {
@@ -164,8 +162,6 @@ module.exports = {
   purgeOldVisits,
   getRetentionDays,
   setRetentionDays,
-  RETENTION_KEY,
-  DEFAULT_RETENTION_DAYS,
   MINIMUM_RETENTION_DAYS,
   MAXIMUM_RETENTION_DAYS,
 };

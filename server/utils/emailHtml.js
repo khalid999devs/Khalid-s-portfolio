@@ -49,9 +49,6 @@ const styleTag = (tagName, attribs) => {
     next.rel = 'noopener noreferrer';
   }
 
-  // `code` inside `pre` would double the background and border radius.
-  if (tagName === 'code' && attribs['data-in-pre']) delete next.style;
-
   return { tagName, attribs: next };
 };
 
@@ -60,7 +57,7 @@ const transformTags = Object.fromEntries(
 );
 
 /**
- * Two artefacts the editor leaves behind, both of which show up as extra space.
+ * What the editor leaves behind and a mail would show as extra space.
  *
  * It wraps every list item's content in a paragraph, which would inherit the
  * 18px paragraph margin and put a gap after each bullet. And it keeps a trailing
@@ -70,6 +67,8 @@ const tidy = (html) =>
   html
     .replace(/<li([^>]*)><p[^>]*>/gi, '<li$1>')
     .replace(/<\/p><\/li>/gi, '</li>')
+    // A code block has a background already.
+    .replace(/(<pre[^>]*><code) style="[^"]*"/gi, '$1')
     .replace(/<p[^>]*>(\s|<br\s*\/?>|&nbsp;)*<\/p>\s*$/i, '')
     .trim();
 
@@ -125,10 +124,8 @@ const htmlToPlainText = (html) => {
 
   text = text.replace(/<[^>]+>/g, '');
 
-  for (const [entity, char] of Object.entries(ENTITIES)) {
-    text = text.split(entity).join(char);
-  }
-  text = text.replace(/&#(\d+);/g, (m, code) => String.fromCharCode(Number(code)));
+  // In one pass: an entity that somebody typed is escaped twice and stays one.
+  text = text.replace(/&(?:nbsp|amp|lt|gt|quot|#39|middot);/g, (entity) => ENTITIES[entity]);
 
   return text
     .split('\n')
@@ -156,7 +153,6 @@ const plainTextToHtml = (body) =>
     .join('');
 
 module.exports = {
-  BLOCK_STYLES,
   sanitiseToEmailHtml,
   htmlToPlainText,
   plainTextToHtml,

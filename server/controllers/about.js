@@ -1,9 +1,9 @@
 'use strict';
 
-const { Op } = require('sequelize');
 const { AboutEntry } = require('../models');
 const { BadRequestError, NotFoundError } = require('../errors');
 const { oneLine, isBlank } = require('../utils/plainText');
+const transact = require('../utils/transact');
 
 const SECTIONS = Object.freeze(['experience', 'education', 'achievement']);
 
@@ -62,6 +62,11 @@ const assertTitle = (title) => {
   }
 };
 
+// Every change of an order takes the rows of its section first, in the same
+// order, so that two of them wait for each other and never both.
+const lockSection = (section, transaction) =>
+  AboutEntry.findAll({ where: { section }, attributes: ['id'], order: [['id', 'ASC']], transaction, lock: true });
+
 /**
  * Public read. Returns every entry grouped by section and already ordered, so
  * the client renders without sorting or filtering anything itself.
@@ -103,7 +108,8 @@ const createAboutEntry = async (req, res) => {
    * section down one, then insert at zero. A failure between them would leave
    * two entries sharing a position.
    */
-  const created = await AboutEntry.sequelize.transaction(async (transaction) => {
+  const created = await transact(AboutEntry.sequelize, async (transaction) => {
+    await lockSection(section, transaction);
     await AboutEntry.increment('displayOrder', {
       by: 1,
       where: { section },
@@ -185,27 +191,20 @@ const reorderAboutEntries = async (req, res) => {
     throw new BadRequestError('The order contains duplicate ids.');
   }
 
-  const existing = await AboutEntry.findAll({
-    where: { section, id: { [Op.in]: ids } },
-    attributes: ['id'],
-  });
-  if (existing.length !== ids.length) {
-    throw new BadRequestError('The order refers to entries outside this section.');
-  }
-
-  await AboutEntry.sequelize.transaction(async (transaction) => {
-    await Promise.all(
-      ids.map((id, index) =>
-        AboutEntry.update({ displayOrder: index }, { where: { id }, transaction })
-      )
-    );
+  await transact(AboutEntry.sequelize, async (transaction) => {
+    const known = new Set((await lockSection(section, transaction)).map(({ id }) => id));
+    if (!ids.every((id) => known.has(id))) {
+      throw new BadRequestError('The order refers to entries outside this section.');
+    }
+    for (const [index, id] of ids.entries()) {
+      await AboutEntry.update({ displayOrder: index }, { where: { id }, transaction });
+    }
   });
 
   res.json({ succeed: true, msg: 'Successfully reordered' });
 };
 
 module.exports = {
-  SECTIONS,
   getAboutEntries,
   createAboutEntry,
   editAboutEntry,

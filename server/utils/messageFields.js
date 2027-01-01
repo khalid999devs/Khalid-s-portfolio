@@ -91,4 +91,4 @@ const readMessage = (body) => {
   return { row, held: middleName.trim() !== '' || took < QUICKEST_MS };
 };
 
-module.exports = { readMessage, FieldError, LIMITS, QUICKEST_MS };
+module.exports = { readMessage, FieldError, LIMITS };

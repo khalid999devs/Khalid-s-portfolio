@@ -14,6 +14,7 @@ const env = require('../config/env');
 const db = require('../models');
 const errorHandler = require('../middlewares/errorHandler');
 const { giveSession } = require('./support/adminAccount');
+const oneAfterTheOther = require('./support/oneAfterTheOther');
 
 // The writes behind the Settings page, over a socket. Only the tables are stand-ins.
 
@@ -26,7 +27,17 @@ db.settings.create = async (values) => {
 db.settings.count = async () => 0;
 db.settings.findByPk = async (id) =>
   Number(id) === 1 ? { update: async (values) => saved.push(values) } : null;
-db.AboutEntry.sequelize.transaction = async (work) => work({});
+oneAfterTheOther(db.sequelize);
+const calls = [];
+db.AboutEntry.findAll = async ({ transaction, lock }) => {
+  calls.push(transaction && lock ? 'lock' : 'read');
+  return [3, 1, 2].map((id) => db.AboutEntry.build({ id }));
+};
+db.AboutEntry.update = async ({ displayOrder }, { where }) => {
+  calls.push(`start ${where.id}=${displayOrder}`);
+  await new Promise(setImmediate);
+  calls.push(`end ${where.id}`);
+};
 db.AboutEntry.increment = async () => {};
 db.AboutEntry.create = async (values) => {
   saved.push(values);
@@ -156,13 +167,46 @@ test('an about link that is no web address is refused', async () => {
 test('site settings are one row, and only the technologies are written', async () => {
   const row = { technologies: { Languages: ['C++'] }, resume: 'uploads/../secret', id: 9 };
   await send('POST', '/api/settings/add', row);
-  assert.deepEqual(Object.keys(saved[0]), ['technologies']);
+  assert.deepEqual(saved[0], { id: 1, technologies: '{"Languages":["C++"]}' });
 
   saved.length = 0;
   db.settings.count = async () => 1;
   assert.equal((await send('POST', '/api/settings/add', row)).status, 409);
   assert.deepEqual(saved, []);
   db.settings.count = async () => 0;
+});
+
+test('a double click on the first save makes one row', async (t) => {
+  let rows = 0;
+  t.mock.method(db.settings, 'count', async () => 0);
+  t.mock.method(db.settings, 'create', async (values) => {
+    if (values.id !== undefined && rows > 0) throw Object.assign(new Error('taken'), { name: 'SequelizeUniqueConstraintError' });
+    rows += 1;
+    return db.settings.build(values);
+  });
+  const add = () => send('POST', '/api/settings/add', { technologies: { Languages: ['C++'] } });
+  const answers = await Promise.all([add(), add()]);
+  assert.equal(rows, 1);
+  assert.deepEqual(answers.map(({ status }) => status).sort(), [200, 409]);
+});
+
+test('technologies nobody can read do not take the page down', async (t) => {
+  for (const technologies of ['not json', 'null', '']) {
+    t.mock.method(db.settings, 'findAll', async () => [db.settings.build({ id: 1, technologies })]);
+    const response = await fetch(`${base}/api/settings`);
+    assert.equal(response.status, 200, technologies);
+    assert.deepEqual((await response.json()).result.technologies, {});
+  }
+});
+
+test('an order of entries takes its rows first, then one after the other', async () => {
+  calls.length = 0;
+  const answer = await send('PATCH', '/api/about/reorder', { section: 'experience', order: [2, 3, 1] });
+  assert.equal(answer.status, 200, answer.body.msg);
+  assert.deepEqual(calls, ['lock', 'start 2=0', 'end 2', 'start 3=1', 'end 3', 'start 1=2', 'end 1']);
+
+  const foreign = await send('PATCH', '/api/about/reorder', { section: 'experience', order: [2, 9] });
+  assert.equal(foreign.status, 400);
 });
 
 test('settings that are not there are not saved in silence', async () => {

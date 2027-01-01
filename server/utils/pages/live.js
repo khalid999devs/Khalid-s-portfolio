@@ -28,6 +28,7 @@ const { parseImageSize } = require('../imageSize');
 
 const EVERY_MS = 2 * 60 * 1000;
 const OLD_PICTURE_MS = 30 * 24 * 60 * 60 * 1000;
+const UNFINISHED_MS = 60 * 1000;
 const MOST_BYTES = 300 * 1024;
 const PICTURE = { width: 1200, height: 630 };
 
@@ -171,9 +172,13 @@ const makeLive = ({ folder = siteFolder(), load, log = console }) => {
     for (const file of await filesIn(live)) {
       const [part] = relative(live, file).split(sep);
       if (files.has(file) || file === join(live, 'state.json')) continue;
-      if (part === 'share') {
+      const age = Date.now() - ((await stat(file).catch(() => null))?.mtimeMs ?? 0);
+      if (file.endsWith('.part')) {
+        // The host may run a second process, and that one is writing it now.
+        if (age < UNFINISHED_MS) continue;
+      } else if (part === 'share') {
         // Chats keep the address for a while.
-        if (names.has(relative(join(live, 'share'), file)) || Date.now() - (await stat(file)).mtimeMs < OLD_PICTURE_MS) continue;
+        if (names.has(relative(join(live, 'share'), file)) || age < OLD_PICTURE_MS) continue;
       }
       await rm(file, { force: true });
     }

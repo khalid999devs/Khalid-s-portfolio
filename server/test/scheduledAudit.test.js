@@ -34,3 +34,7 @@ test('an audit that could not run keeps what the last one found, and comes again
   assert.equal(isDue(kept), false);
   assert.equal(isDue(kept, Date.now() + 25 * HOUR), true);
 });
+
+test('a date nobody can read does not end the audits', () => {
+  for (const checkedAt of [undefined, 'never', '']) assert.equal(isDue({ checkedAt }), true);
+});

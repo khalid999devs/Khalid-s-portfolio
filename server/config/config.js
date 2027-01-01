@@ -1,14 +1,8 @@
 'use strict';
 
 /**
- * Database connection settings.
- *
- * Every value now comes from the environment. The previous version committed
- * the development credentials (`root`/`root`) into source control, set a
- * production pool of 2000 -- far beyond MySQL's default max_connections of 151,
- * so the pool would exhaust the database server rather than protect it -- and
- * configured no TLS at all, so production traffic including credentials crossed
- * the network in plaintext.
+ * Database connection settings, all from the environment. Keep the pool far
+ * below the 151 connections MySQL allows by default.
  */
 
 const integer = (name, fallback, { min = 0, max = Number.MAX_SAFE_INTEGER } = {}) => {
@@ -28,10 +22,7 @@ const host = process.env.DB_HOST || 'localhost';
 /**
  * A database on this machine is reached over the loopback interface, so the
  * traffic never touches a network and there is no certificate to verify
- * against. Requiring TLS there is not a stronger position, it is an
- * unsatisfiable one: shared hosting puts MySQL on localhost with no CA, so the
- * rule below refused every value of DB_SSL and the server could not start in
- * production at all.
+ * against: shared hosting puts MySQL on localhost with no CA.
  */
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const isLoopback = LOOPBACK_HOSTS.has(host.trim().toLowerCase());
@@ -72,7 +63,7 @@ const ssl = (() => {
   };
 })();
 
-const base = {
+module.exports = {
   username: process.env.DB_USER,
   password: process.env.DB_PASS,
   database: process.env.DB_NAME,
@@ -82,14 +73,4 @@ const base = {
   logging: false,
   pool,
   ...(ssl ? { dialectOptions: { ssl } } : {}),
-};
-
-module.exports = {
-  development: base,
-  test: {
-    ...base,
-    database:
-      process.env.DB_NAME_TEST || `${process.env.DB_NAME || 'khalid_portfolio'}_test`,
-  },
-  production: base,
 };

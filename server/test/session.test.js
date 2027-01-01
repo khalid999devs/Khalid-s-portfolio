@@ -13,6 +13,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const env = require('../config/env');
 const db = require('../models');
+const oneAfterTheOther = require('./support/oneAfterTheOther');
 
 // How a session begins and ends, through the real routes. Only the table is a stand-in.
 
@@ -25,11 +26,16 @@ const rowOf = (row) =>
       Object.assign(this, values);
       Object.assign(table.get(row.id), values);
     },
-    destroy: async () => table.delete(row.id),
+    async destroy() {
+      // Long enough for a second request to count the same rows.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      table.delete(row.id);
+    },
   };
 db.Admin.findByPk = async (id) => rowOf(table.get(id)) ?? null;
 db.Admin.findOne = async ({ where }) => rowOf([...table.values()].find(({ userName }) => userName === where.userName)) ?? null;
-db.Admin.findAll = async () => [...table.values()].map(({ id, userName }) => ({ id, userName }));
+db.Admin.findAll = async () => [...table.values()].map(rowOf);
+oneAfterTheOther(db.Admin.sequelize);
 db.Admin.count = async () => table.size;
 
 const app = express();
@@ -70,6 +76,13 @@ test('the cookie is out of reach of scripts and of other sites', async () => {
   assert.match(cookie, /; SameSite=Lax/);
 });
 
+test('the cookie lives as long as its token', async () => {
+  const login = await send('POST', '/login', { body: { userName: 'owner', password: PASSWORD } });
+  const [, seconds] = /Max-Age=(\d+)/.exec(login.headers.getSetCookie()[0]);
+  const { result } = await (await send('GET', '/auth', { cookie: cookieOf(login) })).json();
+  assert.equal(Number(seconds), result.exp - result.iat);
+});
+
 test('a new password ends every other session and keeps this one', async () => {
   const [here, elsewhere, second] = [await signIn('owner'), await signIn('owner'), await signIn('second')];
   const changed = await send('PATCH', '/password', {
@@ -91,6 +104,17 @@ test('a removed administrator is out at once', async () => {
   const removed = await send('DELETE', '/accounts/2', { cookie: owner, body: { currentPassword: PASSWORD } });
   assert.equal(removed.status, 200);
   assert.equal(await opens(second), 403);
+});
+
+test('two administrators who remove each other at the same moment leave one', async () => {
+  const [owner, second] = [await signIn('owner'), await signIn('second')];
+  const body = { currentPassword: PASSWORD };
+  const answers = await Promise.all([
+    send('DELETE', '/accounts/2', { cookie: owner, body }),
+    send('DELETE', '/accounts/1', { cookie: second, body }),
+  ]);
+  assert.equal(table.size, 1);
+  assert.equal(answers.filter(({ status }) => status === 200).length, 1);
 });
 
 test('an answer for the admin is not cached, and says nothing about the password', async () => {

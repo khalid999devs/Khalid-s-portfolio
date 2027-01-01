@@ -12,21 +12,12 @@ const parseProjectId = require('../utils/projectId');
 /**
  * Writes uploads to a location derived entirely from server-side values.
  *
- * The previous version built both the directory and the filename from
- * `req.body.title`, a client-supplied string. `sanitizeFilename` stripped
- * `/ \ : * ? " < > |` but not `..`, so a project titled `..` escaped a
- * directory level. The extension was taken from `file.mimetype` for images and
- * from `file.originalname` for videos -- both client-controlled -- so a request
- * claiming `video/mp4` while naming its file `payload.html` wrote
- * attacker-controlled HTML into a statically served directory.
+ * The directory comes from the numeric project id in the route, the filename is
+ * random, and the ending follows from the bytes of the file, see
+ * middlewares/validateUploads.js. Nothing in the request body has a say.
  *
- * Now: the directory comes from the numeric project id in the route, and the
- * filename is random. Neither can be influenced by the request body. The final
- * extension is assigned after upload, from the file's actual signature -- see
- * `middlewares/validateUploads.js`.
- *
- * Existing rows keep their old title-based paths. Nothing rewrites them; the
- * resolver only requires that a stored path stays inside the uploads root.
+ * Older rows keep paths made from a title. They only have to stay inside the
+ * uploads root.
  */
 
 const MAXIMUM_FILE_BYTES = 50 * 1024 * 1024;
@@ -98,5 +89,3 @@ const upload = multer({
 });
 
 module.exports = upload;
-module.exports.MAXIMUM_FILE_BYTES = MAXIMUM_FILE_BYTES;
-module.exports.MAXIMUM_FILES_PER_REQUEST = MAXIMUM_FILES_PER_REQUEST;

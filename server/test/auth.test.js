@@ -37,11 +37,6 @@ test('no cookie is rejected', async () => {
   assert.equal(error.statusCode, 403);
 });
 
-/**
- * This returned HTTP 500 {"msg":"jwt expired"} before: `verify` threw, the
- * throw escaped, and the error handler had no statusCode to work with. An
- * expired session is an authentication outcome, not a server fault.
- */
 test('an expired token is an auth failure, not a server error', async () => {
   const expired = tokenWith({
     id: 1,
@@ -107,13 +102,6 @@ test('a signed token that no login opened is rejected', async () => {
     assert.equal(nextCalled, false);
     assert.equal(error.statusCode, 403);
   }
-});
-
-test('cookie lifetime matches the token lifetime', () => {
-  // These disagreed by 23 hours, so the browser kept sending a credential the
-  // server had already stopped accepting.
-  assert.equal(env.sessionSeconds, env.sessionMinutes * 60);
-  assert.ok(env.sessionMinutes >= 5 && env.sessionMinutes <= 1440);
 });
 
 test('the absent-account placeholder hash costs the same as a real one', () => {

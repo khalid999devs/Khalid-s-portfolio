@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
+const { Op } = require('sequelize');
 
 process.env.ADMIN_SECRET ||= 'test-admin-secret-that-is-long-enough-for-the-check';
 process.env.COOKIE_SECRET ||= 'test-cookie-secret-that-is-long-enough-and-differs';
@@ -10,7 +11,7 @@ process.env.REMOTE_CLIENT_APP ||= 'http://localhost:5173';
 
 const express = require('express');
 const db = require('../models');
-const { flush, recordVisit } = require('../utils/visitTracker');
+const { flush, purgeOldVisits, recordVisit } = require('../utils/visitTracker');
 
 // The visit counter anybody can write to. Only the table is a stand-in.
 
@@ -69,4 +70,23 @@ test('a day has a most, whoever counts', async () => {
   }
   await flush();
   assert.ok(rows.length <= 20000 && rows.length > 19000, String(rows.length));
+});
+
+test('visits are deleted by the chosen age, and none while that cannot be read', async (t) => {
+  let before = null;
+  t.mock.method(db.Visit, 'destroy', async ({ where }) => {
+    before = where.createdAt[Op.lt];
+    return 0;
+  });
+  t.mock.method(console, 'error', () => {});
+  const read = t.mock.method(db.AppSetting, 'findByPk', async () => ({ value: '365' }));
+  await purgeOldVisits();
+  assert.equal(Math.round((Date.now() - before) / 86_400_000), 365);
+
+  before = null;
+  read.mock.mockImplementation(async () => {
+    throw new Error('connection lost');
+  });
+  await purgeOldVisits();
+  assert.equal(before, null);
 });

@@ -101,7 +101,7 @@ test('numbers are split but not validated here', () => {
 
 const { htmlCreator } = require('../utils/htmlTemplates');
 
-const render = (info, client = { fullName: 'Sara' }) => htmlCreator('custom', { info, client });
+const render = (info, client = { fullName: 'Sara' }) => htmlCreator({ info, client });
 
 test('recipient content is escaped, never rendered as markup', () => {
   const out = render({ subject: 's', body: '<script>alert(1)</script>' });
@@ -137,7 +137,6 @@ test('the button renders only when it has both a label and a safe URL', () => {
 });
 
 test('the plain-text part is plain text', () => {
-  // It used to be a whole HTML document assigned to nodemailer's `text` field.
   const out = render({ subject: 's', body: 'hi' });
 
   assert.ok(!out.text.includes('<'), 'text part contains markup');
@@ -203,8 +202,8 @@ test("the editor's list-item paragraphs and trailing break are removed", () => {
 test('raw mode sends the message alone; branded wraps it', () => {
   const info = { subject: 's', html: '<p>Body</p>' };
 
-  const raw = htmlCreator('custom', { info: { ...info, template: 'raw' }, client: { fullName: 'Sara' } });
-  const branded = htmlCreator('custom', { info, client: { fullName: 'Sara' } });
+  const raw = htmlCreator({ info: { ...info, template: 'raw' }, client: { fullName: 'Sara' } });
+  const branded = htmlCreator({ info, client: { fullName: 'Sara' } });
 
   for (const marker of ['Dear Sara', 'Best regards', 'github.com/khalid999devs']) {
     assert.ok(branded.body.includes(marker), `branded is missing ${marker}`);
@@ -214,4 +213,15 @@ test('raw mode sends the message alone; branded wraps it', () => {
   // The message itself is identical either way.
   assert.ok(raw.body.includes('Body') && branded.body.includes('Body'));
   assert.ok(!raw.text.includes('Best regards'));
+});
+
+test('the plain-text part keeps what somebody typed about a tag', () => {
+  const { text } = render({ subject: 's', html: '<p>Use &amp;lt;div&amp;gt; and &amp;#65;, a &lt; b &amp; c&nbsp;d</p>' });
+  assert.match(text, /Use &lt;div&gt; and &#65;, a < b & c\sd/);
+});
+
+test('a block of code has one background', () => {
+  const html = sanitiseToEmailHtml('<pre><code>a</code></pre><p><code>b</code></p>');
+  assert.match(html, /<pre style="[^"]*"><code>a</);
+  assert.match(html, /<code style="[^"]*">b</);
 });

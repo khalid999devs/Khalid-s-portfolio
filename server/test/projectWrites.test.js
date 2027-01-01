@@ -31,6 +31,7 @@ const router = require('../routers/projects');
 const upload = require('../middlewares/uploadFile');
 const errorHandler = require('../middlewares/errorHandler');
 const { giveSession } = require('./support/adminAccount');
+const oneAfterTheOther = require('./support/oneAfterTheOther');
 
 // The admin's project routes: the real router, middlewares and controllers over
 // a real socket, because an upload is a stream. Only the table is a stand-in.
@@ -50,26 +51,20 @@ db.projects.findOne = async ({ where, order, transaction, lock }) => {
   await new Promise((resolve) => setTimeout(resolve, 5));
   return read;
 };
-// One after the other, which is what the lock on a row comes down to.
-let turn = Promise.resolve();
-db.projects.sequelize.transaction = (work) => {
-  const mine = turn.then(() => work({}));
-  turn = mine.catch(() => {});
-  return mine;
-};
+oneAfterTheOther(db.projects.sequelize);
 db.projects.update = async (values, { where }) => {
   queries.push(['update', where.id]);
   Object.assign(table.get(String(where.id)), values);
   return [1];
 };
 db.projects.create = async (values) => {
-  const row = seed(table.size + 1, db.projects.build(values).get());
-  return instance(row);
+  const id = table.size + 1;
+  return instance(seed(id, { ...db.projects.build(values).dataValues, id }));
 };
 // What save() and destroy() come down to.
 db.projects.prototype.save = async function save() {
   queries.push(['save', this.id]);
-  Object.assign(table.get(String(this.id)), this.get());
+  Object.assign(table.get(String(this.id)), this.dataValues);
   return this;
 };
 db.projects.prototype.destroy = async function destroy() {
@@ -208,8 +203,6 @@ const MALFORMED = [
 ];
 
 const ROUTES_BY_ID = [
-  ['PUT', '/update-content', () => form({ bannerImg: [PNG] })],
-  ['PUT', '/update-content', () => ({ siteLink: 'https://example.com' })],
   ['PATCH', '/edit-contents', () => form({ bannerImg: [PNG] }, { mode: 'bannerImg' })],
   ['PATCH', '/edit-infos', () => ({ title: 'Renamed' })],
   ['PATCH', '/order-contents', () => ({ mode: 'videos', order: [] })],
@@ -238,7 +231,7 @@ test('the refusal reaches the caller however large the upload is', async () => {
   const large = Buffer.alloc(12 * 1024 * 1024);
   PNG.copy(large);
 
-  const answer = await send('PUT', '/api/projects/update-content/abc', form({ bannerImg: [large] }));
+  const answer = await send('PATCH', '/api/projects/edit-contents/abc', form({ bannerImg: [large] }, { mode: 'bannerImg' }));
 
   assert.deepEqual(answer, BAD_ID);
   assert.deepEqual(stored(), []);
@@ -260,7 +253,7 @@ test('a well-formed id reaches its route, and an id with no project is a 400', a
   assert.equal(renamed.status, 200);
   assert.equal(table.get('7').title, 'Renamed');
 
-  const missing = await send('PUT', '/api/projects/update-content/8', form({ bannerImg: [PNG] }));
+  const missing = await send('PATCH', '/api/projects/edit-contents/8', form({ bannerImg: [PNG] }, { mode: 'bannerImg' }));
   assert.deepEqual(missing, BAD_ID);
   assert.deepEqual(stored(), []);
 });
@@ -277,132 +270,24 @@ test('without a session the answer is 403, whatever the id', async () => {
   }
 });
 
-test('a content update removes the media it replaces, and only that', async () => {
-  const before = seed(7, {
-    bannerImg: store('uploads/projects/7/bannerImg/old.png'),
-    sliderContents: JSON.stringify([
-      item('1@1', store('uploads/projects/7/sliderContents/old-a.png')),
-      item('2@1', store('uploads/Legacy Title/sliderContents/old-b.png')),
-    ]),
-    thumbnailContents: JSON.stringify([
-      item('1@2', store('uploads/projects/7/thumbnailContents/kept.png')),
-    ]),
-    videos: JSON.stringify([item('1@3', store('uploads/projects/7/videos/kept.mp4', MP4))]),
-  });
-  const { thumbnailContents, videos } = before;
-  // Another project's files are never this request's to remove.
-  seed(8, { bannerImg: store('uploads/projects/8/bannerImg/other.png') });
-
-  const answer = await send(
-    'PUT',
-    '/api/projects/update-content/7',
-    form({ bannerImg: [PNG], sliderContents: [PNG, PNG] })
-  );
-  assert.equal(answer.status, 200);
-
-  const row = table.get('7');
-  const slides = JSON.parse(row.sliderContents).map((slide) => slide.url);
-
-  assert.match(row.bannerImg, /^uploads\/projects\/7\/bannerImg\/bannerImg_[0-9a-f]{32}\.png$/);
-  assert.equal(slides.length, 2);
-  assert.equal(row.thumbnailContents, thumbnailContents);
-  assert.equal(row.videos, videos);
-
-  assert.deepEqual(
-    stored(),
-    [
-      row.bannerImg,
-      ...slides,
-      'uploads/projects/7/thumbnailContents/kept.png',
-      'uploads/projects/7/videos/kept.mp4',
-      'uploads/projects/8/bannerImg/other.png',
-    ].sort()
-  );
-});
-
-test('every media field is replaced the same way', async () => {
-  seed(7, {
-    videos: JSON.stringify([item('1@1', store('uploads/projects/7/videos/old.mp4', MP4))]),
-    thumbnailContents: JSON.stringify([
-      item('1@2', store('uploads/projects/7/thumbnailContents/old.png')),
-    ]),
-  });
-
-  const answer = await send(
-    'PUT',
-    '/api/projects/update-content/7',
-    form({ videos: [MP4], thumbnailContents: [PNG] })
-  );
-  assert.equal(answer.status, 200);
-
-  const row = table.get('7');
-  const now = [...JSON.parse(row.videos), ...JSON.parse(row.thumbnailContents)].map((x) => x.url);
-
-  assert.equal(now.length, 2);
-  assert.deepEqual(stored(), now.sort());
-  // The answer carries each list as a list, as the edit route's does.
-  for (const field of ['videos', 'thumbnailContents']) {
-    assert.deepEqual(answer.body.result[field], JSON.parse(row[field]), field);
-  }
-});
-
-test('an update with no files removes nothing', async () => {
-  seed(7, { bannerImg: store('uploads/projects/7/bannerImg/kept.png') });
-
-  const answer = await send('PUT', '/api/projects/update-content/7', {
-    siteLink: 'https://example.com',
-    techStack: ['React'],
-  });
-
-  assert.equal(answer.status, 200);
-  assert.equal(table.get('7').siteLink, 'https://example.com');
-  assert.deepEqual(stored(), ['uploads/projects/7/bannerImg/kept.png']);
-});
-
-test('when the row cannot be saved, the old media stays and the new is discarded', async (t) => {
-  seed(7, {
-    bannerImg: store('uploads/projects/7/bannerImg/old.png'),
-    sliderContents: JSON.stringify([
-      item('1@1', store('uploads/projects/7/sliderContents/old.png')),
-    ]),
-  });
-  t.mock.method(db.projects, 'update', async () => {
-    throw new Error('connection lost');
-  });
-  t.mock.method(console, 'error', () => {});
-
-  const answer = await send(
-    'PUT',
-    '/api/projects/update-content/7',
-    form({ bannerImg: [PNG], sliderContents: [PNG] })
-  );
-
-  assert.equal(answer.status, 500);
-  assert.equal(table.get('7').bannerImg, 'uploads/projects/7/bannerImg/old.png');
-  assert.deepEqual(stored(), [
-    'uploads/projects/7/bannerImg/old.png',
-    'uploads/projects/7/sliderContents/old.png',
-  ]);
-});
-
 test('a row that points outside the uploads folder removes nothing there', async () => {
   const outside = join(scratch, 'outside.png');
   writeFileSync(outside, PNG);
   seed(7, {
     bannerImg: '../outside.png',
     sliderContents: JSON.stringify([item('1@1', outside), item('2@1', null), 'not an item']),
-    thumbnailContents: 'not json',
   });
 
-  const answer = await send(
-    'PUT',
-    '/api/projects/update-content/7',
-    form({ bannerImg: [PNG], sliderContents: [PNG], thumbnailContents: [PNG] })
-  );
-
-  assert.equal(answer.status, 200);
+  const banner = await send('PATCH', '/api/projects/edit-contents/7', form({ bannerImg: [PNG] }, { mode: 'bannerImg' }));
+  assert.equal(banner.status, 200);
+  assert.equal(stored().length, 1);
+  for (const contentId of ['1@1', '2@1']) {
+    const answer = await send('PATCH', '/api/projects/delete-contents/7', { mode: 'sliderContents', contentId });
+    assert.equal(answer.status, 200);
+  }
+  assert.equal((await send('DELETE', '/api/projects/delete/7', { name: 'Project 7' })).status, 200);
   assert.equal(existsSync(outside), true);
-  assert.equal(stored().length, 3);
+  assert.equal(stored().length, 0);
 });
 
 // Root ignores directory permissions, so there is nothing to observe as root.
@@ -418,7 +303,7 @@ test(
     t.after(() => chmodSync(locked, 0o755));
     const logged = t.mock.method(console, 'error', () => {});
 
-    const answer = await send('PUT', '/api/projects/update-content/7', form({ bannerImg: [PNG] }));
+    const answer = await send('PATCH', '/api/projects/edit-contents/7', form({ bannerImg: [PNG] }, { mode: 'bannerImg' }));
 
     assert.equal(answer.status, 200);
     const { bannerImg } = table.get('7');
@@ -621,17 +506,72 @@ test('a new project gets an address made from its title, a renamed one keeps its
   assert.equal(table.get('7').value, 'odd: 50%');
 });
 
-test('a broken media column refuses an upload before the row is saved', async (t) => {
+test('a broken media column keeps its text, and the rest of the project still works', async () => {
+  const slides = (id) => form({ sliderContents: [PNG] }, { mode: 'sliderContents', ...id });
+  for (const broken of ['not json', '{}', '7', '"text"']) {
+    rmSync(uploads(), { recursive: true, force: true });
+    seedMedia();
+    table.get('7').sliderContents = broken;
+    const files = stored();
+
+    for (const [method, path, body] of [
+      ['PATCH', '/edit-contents/7', slides()],
+      ['PATCH', '/edit-contents/7', slides({ contentId: 'x', replaceItem: 'true' })],
+      ['PATCH', '/delete-contents/7', { mode: 'sliderContents', contentId: 'x' }],
+      ['PATCH', '/order-contents/7', { mode: 'sliderContents', order: [] }],
+    ]) {
+      const answer = await send(method, `/api/projects${path}`, body);
+      assert.equal(answer.status, 409, `${path} ${broken}`);
+      assert.match(answer.body.msg, /sliderContents/);
+      assert.equal(table.get('7').sliderContents, broken);
+      assert.deepEqual(stored(), files);
+    }
+
+    const read = await (await fetch(`${base}/api/projects/7`)).json();
+    assert.deepEqual(read.result.sliderContents, []);
+    assert.equal(read.result.videos.length, 1);
+    const banner = await send('PATCH', '/api/projects/edit-contents/7', form({ bannerImg: [PNG] }, { mode: 'bannerImg' }));
+    assert.equal(banner.status, 200);
+    assert.equal(table.get('7').sliderContents, broken);
+  }
+});
+
+test('a media column without a list takes its first picture', async () => {
+  for (const empty of [null, '', '[]']) {
+    seed(7, { sliderContents: empty });
+    const files = form({ sliderContents: [PNG] }, { mode: 'sliderContents' });
+    assert.equal((await send('PATCH', '/api/projects/edit-contents/7', files)).status, 200);
+    assert.equal(JSON.parse(table.get('7').sliderContents).length, 1);
+  }
+});
+
+test('a full media column refuses another picture with a reason, and keeps no upload', async () => {
+  const items = [];
+  while (JSON.stringify(items).length < 64_000) items.push(item(`${items.length}@1`, 'uploads/projects/7/a.png'));
+  const many = JSON.stringify(items);
+  seed(7, { sliderContents: many });
+  const few = form({ sliderContents: Array(10).fill(PNG) }, { mode: 'sliderContents' });
+  const answer = await send('PATCH', '/api/projects/edit-contents/7', few);
+  assert.equal(answer.status, 400);
+  assert.match(answer.body.msg, /Remove some/);
+  assert.equal(table.get('7').sliderContents, many);
+  assert.deepEqual(stored(), []);
+});
+
+test('a change the database broke off for another one is made again', async (t) => {
+  seed(7);
+  const once = db.projects.sequelize.transaction;
+  let breaks = 2;
+  t.mock.method(db.projects.sequelize, 'transaction', async (work) => {
+    const result = await once(work);
+    if (breaks-- > 0) throw Object.assign(new Error('Deadlock found'), { original: { code: 'ER_LOCK_DEADLOCK' } });
+    return result;
+  });
+  assert.equal((await send('PATCH', '/api/projects/edit-infos/7', { title: 'Renamed' })).status, 200);
+
+  breaks = Infinity;
   t.mock.method(console, 'error', () => {});
-  const paths = seedMedia();
-  table.get('7').videos = 'not json';
-  const before = { ...table.get('7') };
-
-  const answer = await send('PATCH', '/api/projects/edit-contents/7', form({ bannerImg: [PNG] }, { mode: 'bannerImg' }));
-
-  assert.equal(answer.status, 500);
-  assert.deepEqual(table.get('7'), before);
-  assert.deepEqual(stored(), Object.values(paths).sort());
+  assert.equal((await send('PATCH', '/api/projects/edit-infos/7', { title: 'Renamed' })).status, 500);
 });
 
 test('more links are saved, answered as a list, and cleared again', async () => {
@@ -639,17 +579,15 @@ test('more links are saved, answered as a list, and cleared again', async () => 
   const links = [{ url: 'https://youtu.be/1', label: 'The demo' }, { url: 'https://www.facebook.com/page' }];
   const read = async () => (await (await fetch(`${base}/api/projects/7`)).json()).result.links;
 
-  for (const [method, path] of [['PATCH', '/edit-infos'], ['PUT', '/update-content']]) {
-    const answer = await send(method, `/api/projects${path}/7`, { links });
-    assert.equal(answer.status, 200);
-    assert.deepEqual(answer.body.result.links, links);
-    assert.equal(table.get('7').links, JSON.stringify(links));
-    assert.deepEqual(await read(), links);
+  const answer = await send('PATCH', '/api/projects/edit-infos/7', { links });
+  assert.equal(answer.status, 200);
+  assert.deepEqual(answer.body.result.links, links);
+  assert.equal(table.get('7').links, JSON.stringify(links));
+  assert.deepEqual(await read(), links);
 
-    const cleared = await send(method, `/api/projects${path}/7`, { links: [] });
-    assert.deepEqual(cleared.body.result.links, []);
-    assert.equal(table.get('7').links, null);
-  }
+  const cleared = await send('PATCH', '/api/projects/edit-infos/7', { links: [] });
+  assert.deepEqual(cleared.body.result.links, []);
+  assert.equal(table.get('7').links, null);
 
   // A row from before the column, or a broken one, has no links.
   for (const value of [undefined, null, 'not json', '{}']) {

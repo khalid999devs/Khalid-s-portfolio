@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
-const { mkdtempSync, rmSync } = require('fs');
+const { mkdtempSync, readdirSync, rmSync } = require('fs');
 const { tmpdir } = require('os');
 const { join } = require('path');
 
@@ -24,20 +24,25 @@ const errorHandler = require('../middlewares/errorHandler');
 const { uploadResumeFile, downloadResume } = require('../controllers/settings');
 const { RESUME_FIELD } = require('../utils/mediaTypes');
 const { fileNameFrom } = require('./support/contentDisposition');
+const oneAfterTheOther = require('./support/oneAfterTheOther');
 
 // A file's name, from the upload to the name its download is saved under.
 // The real middlewares and controllers over a real socket, because the name
 // travels as header bytes in both directions. Only the settings row is a
 // stand-in, and the download header is read the way a browser reads it.
 
-const row = {
-  resume: null,
-  resumeOriginalName: null,
-  async update(values) {
-    Object.assign(this, values);
+const stored = { resume: null, resumeOriginalName: null };
+db.settings.findAll = async () => [
+  {
+    ...stored,
+    async update(values) {
+      await new Promise(setImmediate);
+      Object.assign(this, values);
+      Object.assign(stored, values);
+    },
   },
-};
-db.settings.findAll = async () => [row];
+];
+oneAfterTheOther(db.sequelize);
 
 const app = express();
 app.patch('/resume', uploadResume.single(RESUME_FIELD), validateUploads, uploadResumeFile);
@@ -100,6 +105,13 @@ test('a resume downloads under the name it was uploaded with', async () => {
     assert.equal(Buffer.from(await download.arrayBuffer()).equals(PDF), true, name);
     assert.equal(fileNameFrom(download.headers.get('content-disposition')), name);
   }
+});
+
+test('of uploads at the same moment one file stays, the one of the row', async () => {
+  const names = ['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf'];
+  await Promise.all(names.map((name) => send('PATCH', '/resume', RESUME_FIELD, PDF, name, 'application/pdf')));
+  const files = readdirSync(join(scratch, 'uploads', 'assets'));
+  assert.deepEqual(files.map((name) => `uploads/assets/${name}`), [stored.resume]);
 });
 
 test('a line break in a name cannot break the download header', async () => {

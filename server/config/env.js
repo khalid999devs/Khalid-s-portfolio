@@ -3,19 +3,9 @@
 /**
  * Validates runtime configuration once, at startup, and fails closed.
  *
- * Previously the cookie signing key was the literal string 'secret' committed in
- * index.js, and a missing REMOTE_CLIENT_APP crashed with a TypeError deep in the
- * CORS setup. Configuration problems should be a single clear message on boot,
- * not a weak default that runs happily in production.
- *
- * The environment is deliberately small. It used to carry 37 keys, 19 of which
- * no code read at all, and most of the rest were tuning knobs that had never
- * been turned. Anything with one sensible value is a constant in this file now,
- * where it can be seen and changed with a commit, rather than a variable that
- * has to be right on every machine and is silently wrong when it is not.
- *
- * The rule applied: it belongs in the environment only if it is a secret, or it
- * genuinely differs between a laptop and production.
+ * A problem is one clear message on boot, not a weak default that runs happily in
+ * production. Only a secret, or what differs between a laptop and production,
+ * belongs in the environment. Anything with one sensible value is a constant here.
  */
 
 const isProduction = () => process.env.NODE_ENV === 'production';
@@ -84,14 +74,10 @@ if (cookieSecret === adminSecret) {
  */
 const COOKIE_SAME_SITE = 'lax';
 
-/**
- * Cookie lifetime tracks the token lifetime. They used to disagree, a one hour
- * token inside a twenty four hour cookie, so for twenty three hours the browser
- * kept sending a credential the server had already rejected.
- */
-const SESSION_MINUTES = 60;
+/** Of the token and of its cookie. */
+const SESSION_SECONDS = 60 * 60;
 
-/** Enough for a project description with base64 nothing; uploads go multipart. */
+/** Enough for a project description. Uploads come as multipart. */
 const BODY_LIMIT = '256kb';
 
 /** A long blog post, in any script. utils/postFields.js limits the text itself. */
@@ -122,8 +108,7 @@ module.exports = {
   cookieSecret,
   cookieSameSite: COOKIE_SAME_SITE,
   cookieSecure: isProduction(),
-  sessionMinutes: SESSION_MINUTES,
-  sessionSeconds: SESSION_MINUTES * 60,
+  sessionSeconds: SESSION_SECONDS,
   trustProxyHops,
   jsonBodyLimit: BODY_LIMIT,
   postBodyLimit: POST_BODY_LIMIT,

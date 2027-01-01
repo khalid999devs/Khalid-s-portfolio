@@ -18,6 +18,7 @@ process.env.UPLOADS_DIR = join(scratch, 'uploads');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const env = require('../config/env');
+const { Post } = require('../models');
 const table = require('./support/postTable')(require('../models'));
 const router = require('../routers/posts');
 const errorHandler = require('../middlewares/errorHandler');
@@ -566,4 +567,50 @@ test('the feed carries the whole text with every block as plain HTML', async () 
   assert.match(html, /watch\?v=dQw4w9WgXcQ">Watch the video<\/a>: A film/);
   assert.match(html, /<strong>More<\/strong><\/p><p>inside<\/p>/);
   assert.doesNotMatch(html, /data-|<aside|<details/);
+});
+
+test('drafts that start with one title at the same moment each get an address', async () => {
+  for (const title of ['Same', '']) {
+    const answers = await Promise.all(Array.from({ length: 6 }, () => send('POST', '', { title })));
+    assert.deepEqual(answers.map(({ status }) => status), Array(6).fill(201), title);
+    assert.equal(new Set(answers.map(({ result }) => result.slug)).size, 6);
+  }
+});
+
+test('a save does not bring back the tags another tab renamed meanwhile', async (t) => {
+  const { id } = await draft('Open', { tags: ['Old'] });
+  const update = Post.update;
+  t.mock.method(Post, 'update', async (values, options) => {
+    (await table.row(id)).tags = '["New"]';
+    return update(values, options);
+  });
+  await patch(id, { summary: 'A word' });
+  assert.equal((await table.row(id)).tags, '["New"]');
+  await patch(id, { tags: ['Mine'] });
+  assert.equal((await table.row(id)).tags, '["Mine"]');
+});
+
+test('a tag is renamed with its rows locked', async (t) => {
+  await draft('One', { tags: ['Old'] });
+  const read = t.mock.method(Post, 'findAll');
+  await send('PATCH', '/tags', { from: 'Old', to: 'New' });
+  const { transaction, lock } = read.mock.calls[0].arguments[0];
+  assert.ok(transaction && lock);
+});
+
+test('a post with a broken column does not take the lists down', async () => {
+  const broken = await publish('Broken', { tags: ['a'] });
+  await publish('Fine', { tags: ['b'] });
+  for (const value of ['not json', '{}', 'null', '']) {
+    Object.assign(await table.row(broken.id), { tags: value, previousSlugs: value, coverSize: 'not json' });
+    for (const path of ['', '/broken']) assert.equal((await visit(path)).status, 200, `${path} ${value}`);
+    assert.equal((await send('GET', '/admin')).result.length, 2);
+    assert.match((await text('/feed.xml')).body, /Broken[\s\S]*Fine|Fine[\s\S]*Broken/);
+  }
+});
+
+test('the title of a copy is never cut inside an emoji', async () => {
+  const { id } = await draft(`${'a'.repeat(192)}🚀 end`);
+  const { result } = await send('POST', `/${id}/copy`);
+  assert.equal(result.title, `${'a'.repeat(192)} (copy)`);
 });

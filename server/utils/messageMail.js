@@ -4,6 +4,7 @@ const { Op, literal } = require('sequelize');
 const { Message } = require('../models');
 const { mailer } = require('./sendMail');
 const { escapeHtml } = require('./emailTemplate');
+const { cut } = require('./plainText');
 
 const OWNER = 'khalidahammeduzzal@gmail.com';
 const PANEL = 'https://khalidahammed.com/admin/messages';
@@ -15,9 +16,7 @@ const AT_ONCE = 10;
 
 const PARTS = { app: 'a mobile app', web: 'a website or web app', ai: 'something with AI', unsure: 'not sure yet' };
 
-// Ends before half an emoji.
-const clip = (text, max) =>
-  text.length > max ? `${text.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, '')}…` : text;
+const clip = (text, max) => (text.length > max ? `${cut(text, max - 1)}…` : text);
 
 const subjectOf = ({ kind, name, company, role }) => {
   const who = company ? `${name} from ${company}` : name;
@@ -74,8 +73,7 @@ const claim = async (row, now) => {
   return taken === 1;
 };
 
-/** Mails one row. Never throws. Returns whether it went out. */
-const mailMessage = async (row, now = new Date()) => {
+const mailOnce = async (row, now) => {
   try {
     if (!(await claim(row, now))) return false;
     try {
@@ -102,6 +100,39 @@ const mailMessage = async (row, now = new Date()) => {
   }
 };
 
+// What this process is mailing right now, by the id of the row.
+const underway = new Map();
+
+const during = (id, mailing) => {
+  if (underway.has(id)) return mailing;
+  const known = mailing.finally(() => underway.delete(id));
+  underway.set(id, known);
+  return known;
+};
+
+/** Mails one row. Never throws. Returns whether it went out. */
+const mailMessage = (row, now = new Date()) => during(row.id, mailOnce(row, now));
+
+/**
+ * Mails a row again, also one that had used up its tries or was held back. Who
+ * asks twice gets the answer of the first time. Null when the row was changed
+ * somewhere else since it was read.
+ */
+const mailNow = (row) => {
+  if (underway.has(row.id)) return underway.get(row.id);
+  const start = async () => {
+    const again = { mailState: 'waiting', mailTries: 0, nextMailAt: new Date() };
+    const [taken] = await Message.update(again, {
+      where: { id: row.id, mailState: row.mailState, mailTries: row.mailTries },
+    });
+    return taken === 1 ? mailOnce(Object.assign(row, again), new Date()) : null;
+  };
+  return during(row.id, start());
+};
+
+/** For the end of the process: a mail that left but is not noted would leave again. */
+const mailed = () => Promise.allSettled([...underway.values()]);
+
 let running = false;
 
 /** Mails what is due, one after the other. Also safe to call from a request. */
@@ -115,7 +146,7 @@ const mailWaiting = async (now = new Date()) => {
       order: [['nextMailAt', 'ASC']],
       limit: AT_ONCE,
     });
-    for (const row of due) if (await mailMessage(row, now)) sent += 1;
+    for (const row of due) if (!underway.has(row.id) && (await mailMessage(row, now))) sent += 1;
   } catch (error) {
     console.error('Could not look for waiting messages:', error.message);
   } finally {
@@ -134,4 +165,4 @@ const start = () => {
   mailWaiting();
 };
 
-module.exports = { mailOf, mailMessage, mailWaiting, start, WAITS };
+module.exports = { mailOf, mailMessage, mailNow, mailWaiting, mailed, start, WAITS };

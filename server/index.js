@@ -1,15 +1,7 @@
 require('dotenv').config({ quiet: true });
-// `express-async-errors` used to be required here. Express 5 forwards a
-// rejected promise from a route handler to the error middleware itself, so the
-// package is redundant -- and worse than redundant: it works by monkey-patching
-// express/lib/router/layer, which Express 5 restructured, so requiring it now
-// throws MODULE_NOT_FOUND at startup.
 const express = require('express');
 const app = express();
-// Validates configuration before anything binds a port, so a missing or weak
-// secret is a clear startup failure rather than a silent default. Reported as
-// one readable line: an operator reading a deploy log should not have to parse
-// a stack trace to learn that a variable is missing.
+// A missing or weak secret stops the start, in one readable line.
 let env;
 try {
   env = require('./config/env');
@@ -24,6 +16,7 @@ const helmet = require('helmet');
 const compression = require('compression');
 const { UPLOADS_ROOT } = require('./utils/uploadPaths');
 const { stayAwake } = require('./utils/stayAwake');
+const { stopWith } = require('./utils/shutdown');
 const {
   apiLimiter,
   adminLoginLimiter,
@@ -84,26 +77,17 @@ app.use(
 app.use('/api/', apiLimiter);
 app.use(ownOrigin);
 
-//middlewares
 // Express defaults to 100kb for json. Forms are not parsed at all: the client
 // sends none, and a form is the one write a foreign page needs no leave for.
 // Ahead of the general limit: whichever parser runs first decides.
 app.use('/api/posts', express.json({ limit: env.postBodyLimit }));
 app.use('/api/messages', express.json({ limit: env.messageBodyLimit }));
 app.use(express.json({ limit: env.jsonBodyLimit }));
-// Was `cookieParser('secret')` -- the signing key for every session cookie was
-// a literal committed to this file, so anyone reading the repository could
-// forge a validly signed cookie.
 app.use(cookieParser(env.cookieSecret));
 
 /**
- * Filenames generated since the upload rewrite are `<field>_<32 hex>.<ext>`:
- * random, and never reused, because a replacement gets a fresh name. Those can
- * be cached indefinitely.
- *
- * Legacy filenames are `<field>_<title-slug>@<timestamp>.<ext>` and are not
- * safe to treat that way -- a re-upload under the same title could in principle
- * collide -- so they revalidate with an ETag instead.
+ * These names are random and never used twice, so a cache may keep them for good.
+ * Older files have names made from a title, and those are asked for again.
  */
 const IMMUTABLE_MEDIA_NAME = /^(bannerImg|videos|thumbnailContents|sliderContents|resume|postCover|postPicture)_[0-9a-f]{32}\.[a-z0-9]+$/;
 
@@ -177,9 +161,6 @@ app.use(errorHandlerMiddleWare);
 //ports and start
 const PORT = process.env.PORT || 8000;
 
-// `db.sequelize.sync()` used to run here on every boot, so the live schema was
-// whatever the models happened to say, with no record of what had been applied.
-// Schema changes are now explicit and versioned: `npm run migrate`.
 db.sequelize
   .authenticate()
   .then(() => {
@@ -195,8 +176,9 @@ db.sequelize
     require('./utils/messageMail').start();
     // The pages of the website that are newer than its last build.
     startPages();
+    require('./utils/housekeeping').start();
     stayAwake();
-    app.listen(PORT, (error) => {
+    const server = app.listen(PORT, (error) => {
       // Express hands over a taken port here instead of throwing it.
       if (error instanceof Error) {
         console.error(`Port ${PORT} cannot be opened:`, error.message);
@@ -204,6 +186,7 @@ db.sequelize
       }
       console.log(`server is running on port ${PORT}...`);
     });
+    stopWith(server);
   })
   .catch((err) => {
     console.error('Database connection failed:', err.message);

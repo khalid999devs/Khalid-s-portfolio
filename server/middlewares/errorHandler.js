@@ -10,15 +10,9 @@ const env = require('../config/env');
  * Turns an error into a response without telling the caller more than it should
  * know.
  *
- * Previously this returned `err.message` for anything at all, so a Sequelize
- * failure sent its SQL and a stray library error sent its internals -- the
- * expired-JWT case answered `500 {"msg":"jwt expired"}`. It also
- * `console.log`ged the entire error object on every request, including ones
- * that were merely a 404.
- *
- * Now: errors this application raised deliberately keep their message, because
- * they were written for the caller. Everything else gets a generic message and
- * the detail goes to the server log.
+ * Errors this application raised deliberately keep their message, because they
+ * were written for the caller. Everything else gets a general one, and the
+ * detail goes to the server log.
  */
 
 const MULTER_MESSAGES = {
@@ -31,8 +25,7 @@ const MULTER_MESSAGES = {
   LIMIT_FIELD_VALUE: 'A form field value is too long.',
 };
 
-// eslint-disable-next-line no-unused-vars -- Express identifies error handlers
-// by arity; dropping `next` turns this back into ordinary middleware.
+// Express knows an error handler by its four arguments.
 const errorHandlerMiddleware = (err, req, res, next) => {
   // Multer has already written any uploaded files by the time a handler throws.
   // Without this they stay on disk with nothing referencing them.
@@ -45,7 +38,6 @@ const errorHandlerMiddleware = (err, req, res, next) => {
     // Raised by this codebase, for the caller.
     message = err.message;
   } else if (err instanceof MulterError) {
-    // Upload limits were previously reported as opaque 500s.
     statusCode = StatusCodes.BAD_REQUEST;
     message = MULTER_MESSAGES[err.code] || 'Upload rejected.';
   } else if (err.name === 'SequelizeValidationError') {

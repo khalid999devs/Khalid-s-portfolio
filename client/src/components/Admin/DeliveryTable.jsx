@@ -86,15 +86,13 @@ const DeliveryTable = ({ title, channel, searchTerm, refreshToken, setPopup }) =
     } finally {
       if (turn === latest.current) setLoading(false);
     }
-    // refreshToken is depended on, not read.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTerm, channel, status, kind, page, refreshToken, setPopup]);
+  }, [searchTerm, channel, status, kind, page, setPopup]);
 
   useEffect(() => {
     // Debounced: one request per keystroke would not scale.
     const id = setTimeout(load, 250);
     return () => clearTimeout(id);
-  }, [load]);
+  }, [load, refreshToken]);
 
   const allOnPageSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
 

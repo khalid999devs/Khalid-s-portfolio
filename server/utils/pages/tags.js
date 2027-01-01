@@ -206,6 +206,6 @@ const written = (template, page, at = page.path) => {
 
 module.exports = {
   SITE, NAME, PERSON_ID, author, website,
-  articleTags, breadcrumb, escapeHtml, headTags, postGraph, postPath, projectGraph, projectPath, projectTitle,
+  articleTags, breadcrumb, escapeHtml, postGraph, postPath, projectGraph, projectPath, projectTitle,
   scriptJson, summarise, swap, webUrl, withoutTags, withSiteName, written,
 };

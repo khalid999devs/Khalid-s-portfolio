@@ -5,7 +5,6 @@ const assert = require('node:assert/strict');
 
 const {
   EDITABLE_INFO_FIELDS,
-  EDITABLE_CONTENT_FIELDS,
   pickProjectFields,
 } = require('../utils/projectFields');
 
@@ -17,10 +16,10 @@ const rejects = (body, allowed = EDITABLE_INFO_FIELDS) =>
  * the filesystem by the delete routes, so being able to write them is what
  * turned mass assignment into arbitrary file deletion.
  */
-test('media columns cannot be written through either route', () => {
+test('media columns cannot be written', () => {
   for (const field of ['bannerImg', 'videos', 'thumbnailContents', 'sliderContents']) {
     rejects({ [field]: '../../../../etc/passwd' });
-    rejects({ [field]: '[]' }, EDITABLE_CONTENT_FIELDS);
+    rejects({ [field]: '[]' });
   }
 });
 
@@ -86,34 +85,23 @@ test('the body itself must be an object', () => {
   }
 });
 
-test('the content route is narrower than the info route', () => {
-  // Sending title to the content route is a client mistake worth surfacing.
-  rejects({ title: 'x' }, EDITABLE_CONTENT_FIELDS);
-  assert.ok(EDITABLE_CONTENT_FIELDS.every((f) => EDITABLE_INFO_FIELDS.includes(f)));
-});
-
-const linksOf = (links, allowed = EDITABLE_INFO_FIELDS) => pickProjectFields({ links }, allowed).links;
+const linksOf = (links) => pickProjectFields({ links }, EDITABLE_INFO_FIELDS).links;
 
 test('more links are cleaned and stored in their order', () => {
-  for (const allowed of [EDITABLE_INFO_FIELDS, EDITABLE_CONTENT_FIELDS]) {
-    assert.deepEqual(
-      JSON.parse(
-        linksOf(
-          [
-            { url: ' youtube.com/watch?v=1 ', label: ' The demo ' },
-            { url: 'https://www.facebook.com/page', label: '' },
-            { url: 'HTTPS://Example.com/A', label: null },
-          ],
-          allowed
-        )
-      ),
-      [
-        { url: 'https://youtube.com/watch?v=1', label: 'The demo' },
-        { url: 'https://www.facebook.com/page' },
-        { url: 'HTTPS://Example.com/A' },
-      ]
-    );
-  }
+  assert.deepEqual(
+    JSON.parse(
+      linksOf([
+        { url: ' youtube.com/watch?v=1 ', label: ' The demo ' },
+        { url: 'https://www.facebook.com/page', label: '' },
+        { url: 'HTTPS://Example.com/A', label: null },
+      ])
+    ),
+    [
+      { url: 'https://youtube.com/watch?v=1', label: 'The demo' },
+      { url: 'https://www.facebook.com/page' },
+      { url: 'HTTPS://Example.com/A' },
+    ]
+  );
   assert.equal(linksOf('[{"url":"https://a.com"}]'), '[{"url":"https://a.com"}]');
   assert.equal(linksOf([]), null);
   assert.equal(linksOf(null), null);

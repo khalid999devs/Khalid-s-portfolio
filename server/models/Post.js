@@ -1,3 +1,5 @@
+const { readList } = require('../utils/storedJson');
+
 module.exports = (sequelize, DataTypes) => {
   // A column that holds JSON as text, read and written as the value itself.
   const json = (name, fallback, type = DataTypes.TEXT) => ({
@@ -5,8 +7,12 @@ module.exports = (sequelize, DataTypes) => {
     allowNull: fallback === null,
     defaultValue: () => (fallback === null ? null : JSON.stringify(fallback)),
     get() {
-      const stored = this.getDataValue(name);
-      return stored ? JSON.parse(stored) : fallback;
+      if (Array.isArray(fallback)) return readList(this.getDataValue(name));
+      try {
+        return JSON.parse(this.getDataValue(name)) ?? fallback;
+      } catch {
+        return fallback;
+      }
     },
   });
 

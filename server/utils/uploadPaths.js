@@ -21,11 +21,7 @@ const UPLOADS_ROOT = resolve(
  * Resolves a stored path to an absolute path inside the uploads root, or null
  * if it does not belong there.
  *
- * This is the containment boundary. `deleteFile` previously did
- * `resolve(__dirname, '../', path)` with no check at all, so any stored value
- * an attacker could influence -- and until the write allowlists landed, they
- * could set these columns freely -- resolved wherever it liked and was passed
- * straight to `unlinkSync`.
+ * This is the containment boundary: what comes out of here is read and deleted.
  */
 const resolveStoredUploadPath = (storedPath) => {
   if (typeof storedPath !== 'string') return null;
