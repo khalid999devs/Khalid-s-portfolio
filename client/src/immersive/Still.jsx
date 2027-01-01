@@ -3,7 +3,7 @@ import { CALM } from '../animations/level';
 import { useLevel } from '../hooks/useLevel';
 
 // Their sizes, so the page doesn't move when one arrives.
-const SIZES = { jump: [1100, 1189], agents: [1600, 400], pairs: [1200, 1239], robot: [900, 450] };
+const SIZES = { jump: [1100, 1189], agents: [1600, 400], pairs: [1200, 1239], robot: [900, 494] };
 
 /**
  * A picture of a scene, for devices that do without the engine. Made by
