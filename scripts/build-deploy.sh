@@ -2,8 +2,7 @@
 # Builds both client variants into deploy/, which is what .cpanel.yml ships.
 #
 # The build runs here, not on the host: cPanel's deploy shell has no node on
-# PATH, shared hosting would not survive compiling the three.js stack, and two
-# variants have to come out of one commit.
+# PATH, and two variants have to come out of one commit.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
