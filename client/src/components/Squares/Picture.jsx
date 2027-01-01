@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { levelNow, LIGHT } from '../../animations/level';
-import { gather, ROOM } from './dust';
+import { gather, inTurn, ROOM } from './dust';
 
 // Without a new picture for this long, the old one goes.
 const PATIENCE_MS = 500;
@@ -97,12 +97,14 @@ const Picture = ({ src, srcSet, sizes, wide, alt, eager = false, className = '',
       if (!image || !near || stop) return;
       const { clientWidth: width, clientHeight: height } = frame.current;
       const onDone = () => setLayers(showing(0));
-      try {
-        stop = gather(canvas.current, image, { width, height, onDone });
-      } catch {
-        // A phone can run out of canvases. Then the picture is simply there.
-        onDone();
-      }
+      stop = inTurn(() => {
+        try {
+          stop = gather(canvas.current, image, { width, height, onDone });
+        } catch {
+          // A phone can run out of canvases. Then the picture is simply there.
+          onDone();
+        }
+      });
     };
     const view = new IntersectionObserver((entries) => {
       near = entries[entries.length - 1].isIntersecting;

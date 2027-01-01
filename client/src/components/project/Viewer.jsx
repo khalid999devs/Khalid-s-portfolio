@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useLenis } from 'lenis/react';
 import { reqFileWrapper } from '../../axios/requests';
+import { openModal } from '../../utils/modal';
 import { glide, isStill } from '../../utils/motion';
 import { pictureProps } from '../../utils/pictures';
 
@@ -25,11 +26,12 @@ const Viewer = ({ slides, title, at, opener, onClosed }) => {
   const row = useRef(null);
   const [now, setNow] = useState(at);
   const lenis = useLenis();
+  const escape = useEffectEvent(onClosed);
 
   useLayoutEffect(() => {
     const element = dialog.current;
     const root = document.documentElement;
-    element.showModal();
+    const shut = openModal(element, () => escape());
     root.style.overflow = 'hidden';
     row.current.scrollLeft = at * row.current.clientWidth;
 
@@ -42,7 +44,7 @@ const Viewer = ({ slides, title, at, opener, onClosed }) => {
     }
     return () => {
       root.style.overflow = '';
-      element.close();
+      shut();
       opener.focus({ preventScroll: true });
     };
   }, [at, opener]);
@@ -109,10 +111,6 @@ const Viewer = ({ slides, title, at, opener, onClosed }) => {
       aria-label={`Pictures of ${title}`}
       data-lenis-prevent
       className='viewer'
-      onCancel={(event) => {
-        event.preventDefault();
-        onClosed();
-      }}
     >
       <ul ref={row} tabIndex={-1} className='viewer-row outline-none' onScroll={onScroll}>
         {slides.map((slide, i) => (

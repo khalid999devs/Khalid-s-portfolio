@@ -58,11 +58,11 @@ const Letter = ({ kind, onKind, draft, onDraft, calm, at, onAt, since, reader, o
     setSending(true);
     setWhy(undefined);
     const answer = await sendLetter(kind, draft, since());
-    busy.current = false;
     if (answer.sent) {
-      onSent();
+      onSent(); // takes the form away
       return;
     }
+    busy.current = false;
     // The page was left while it was on its way.
     if (!form.current) return;
     setSending(false);

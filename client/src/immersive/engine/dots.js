@@ -1,5 +1,6 @@
 import { contextOf, isWeak } from './chip';
 import { EXTRA, FRAGMENT, LAYERS, VERTEX } from './shaders';
+import { sourceWith } from './source';
 
 // The texture is 200 dots wide, so the coarse file is its first 50 rows.
 export const SIDE = 200;
@@ -19,8 +20,11 @@ const compile = (gl, type, source) => {
   return shader;
 };
 
-/** The renderer: one program, one texture, one draw call. Null where there is no context, see chip.js. */
-export const createDots = (canvas, onReady) => {
+/**
+ * The renderer: one program, one texture, one draw call. Null where there is no
+ * context, see chip.js. `kinds` are the only scenes it has to draw.
+ */
+export const createDots = (canvas, onReady, kinds) => {
   const context = contextOf(canvas, { powerPreference: 'high-performance' });
   if (!context) return null;
   const { gl, chip } = context;
@@ -96,7 +100,7 @@ export const createDots = (canvas, onReady) => {
     used = null;
     // Lost with the context, so it is asked for again.
     parallel = gl.getExtension('KHR_parallel_shader_compile');
-    coming = start(VERTEX);
+    coming = start(kinds ? sourceWith(kinds) : VERTEX);
     if (own) own = { ...own, ready: null, coming: start(own.vertex) };
 
     gl.activeTexture(gl.TEXTURE1);
@@ -174,7 +178,7 @@ export const createDots = (canvas, onReady) => {
 
     draw(f) {
       gl.clear(gl.COLOR_BUFFER_BIT);
-      const alone = own?.ready && f.from.kind === own.kind && f.to.kind === own.kind;
+      const alone = own?.ready && f.from === f.to && f.from.kind === own.kind;
       choose(alone ? own.ready : main);
       const { at } = used;
       if (alone) gl.uniform4fv(at.uEdit, own.numbers);

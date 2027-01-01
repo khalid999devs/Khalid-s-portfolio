@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import PropTypes from 'prop-types';
 import { useLocation } from 'react-router-dom';
 import { CALM } from '../../animations/level';
-import { isCovered, onCovered } from '../../animations/passage';
+import { formed, isCovered, onCovered } from '../../animations/passage';
 import { useLevel } from '../../hooks/useLevel';
+import { brighter } from '../../immersive/bright';
 import { StageContext } from '../../immersive/stageContext';
 
 // These two bring their own.
@@ -20,7 +21,7 @@ const fit = (_, view) => {
     view.width * (wide ? 0.78 + 0.06 * gone : 0.92),
     view.height * (wide ? 0.4 : 0.165) - view.height * 0.3 * gone,
     Math.max(view.width, view.height * 0.8) * (0.5 + 0.12 * gone),
-    Math.max((1 - gone) ** 2 * (wide ? 0.55 : 0.4), 0.22 * clamp(1 - left / (view.height * 0.8))),
+    Math.max((1 - gone) ** 2 * (wide ? 0.55 : 0.4), 0.22 * clamp(1 - left / (view.height * 0.8))) * brighter(view),
   ];
 };
 
@@ -44,7 +45,7 @@ const Space = ({ children }) => {
     const begin = async () => {
       const { createStage } = await import('../../immersive/engine/stage');
       if (gone) return;
-      running = createStage(canvas.current, { opens: false, onFail: (error) => error && console.error(error) });
+      running = createStage(canvas.current, { opens: false, kinds: [SKY], after: formed, onFail: (error) => error && console.error(error) });
       if (!running) return;
       running.add({ order: 0, kind: SKY, fit, section: box.current, anchor: box.current });
       forget = onCovered((covered) => running.rest(covered));

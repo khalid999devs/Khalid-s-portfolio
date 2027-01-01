@@ -12,6 +12,7 @@ const LEAVE_MS = 620;
 const ARRIVE_MS = 900;
 const BACK_MS = 600; // from the menu's view to the one of the home page
 const LONGEST_MS = 2500; // for a page that is slow to draw
+const LATE_MS = 600; // for stars that start late
 const SLOW_PACE_MS = 40; // of a frame while the stars come in
 
 const calm = () => levelNow() === CALM;
@@ -33,8 +34,22 @@ let held = null;
 let hiding = 0;
 let closing = null; // the veil on its way down
 
-/** What the stars took. Only a hint, so nothing is kept for the next visit. */
+let stands = () => {};
+/**
+ * The first galaxy has come together and hardly moves. A page waits for that
+ * with its first picture: the graphics card builds its program then, and the
+ * browser stands still for so long.
+ */
+export const formed = boot?.at
+  ? new Promise((done) => {
+      stands = done;
+      setTimeout(done, boot.at + FORM_MS + LATE_MS - performance.now());
+    })
+  : Promise.resolve();
+
+/** The stars stand, and what a frame took. Only a hint, so nothing is kept for the next visit. */
 const onPace = (ms) => {
+  stands();
   if (ms > SLOW_PACE_MS && levelNow() > LIGHT) setLevel(LIGHT);
 };
 
@@ -45,6 +60,7 @@ const flyHere = async (waiting) => {
   const { createFlight } = await import('../immersive/passage/flight');
   if (calm()) return;
   const flight = createFlight(canvas, performance.timeOrigin, onPace);
+  if (!flight) stands();
   send = (name, ...values) => flight?.[name](...values);
   waiting.forEach((message) => send(...message));
 };
@@ -69,7 +85,7 @@ const connect = (worker, works) => {
     if (!sure) waiting.push(message);
     worker.postMessage(message);
   };
-  if (boot.pace) onPace(boot.pace);
+  if (boot.pace !== undefined) onPace(boot.pace);
   worker.onmessage = ({ data }) => {
     if (typeof data === 'number') {
       onPace(data);
@@ -163,7 +179,7 @@ export const arrive = async (home) => {
   held = null;
   await painted();
   if (drawn) await Promise.race([drawn, wait(LONGEST_MS)]);
-  if (boot?.at && !calm()) await wait(boot.at + FORM_MS - performance.now());
+  if (boot?.at && !calm()) await Promise.all([formed, wait(boot.at + FORM_MS - performance.now())]);
   if (!covered) return;
   if (home) {
     const back = menu ? BACK_MS : 0;

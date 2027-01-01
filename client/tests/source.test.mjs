@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { KIND, VERTEX } from '../src/immersive/engine/shaders.js';
-import { fromLink, numbersOf, piecesOf, SLOTS, sourceOf, toLink } from '../src/immersive/engine/source.js';
+import { fromLink, numbersOf, piecesOf, SLOTS, sourceOf, sourceWith, toLink } from '../src/immersive/engine/source.js';
 import { codeBefore } from '../src/immersive/spoken.js';
 
 test('the code view finds every scene and its numbers', () => {
@@ -24,6 +24,17 @@ test('the shader of one scene has its numbers as uniforms and no other scene', (
     const read = sourceOf(kind).match(/uEdit\[\d+\]\[\d\]/g) ?? [];
     assert.equal(read.length, numbersOf(kind).length);
   });
+});
+
+test('the shader of a page has the scenes of that page only', () => {
+  const contact = sourceWith([KIND.robot, KIND.letter]);
+  assert.match(contact, /^vec4 agents\(.*\) \{ return vec4\(0\.0\); \}$/m);
+  assert.doesNotMatch(contact, /^vec4 (robot|letter|sky)\(.*\) \{ return vec4\(0\.0\); \}$/m);
+  assert.match(contact, /uniform ivec2 uKind;/);
+  const sky = sourceWith([KIND.sky]);
+  assert.match(sky, /const ivec2 uKind = ivec2\(\d+\);/);
+  assert.match(sky, /const float uMix = 0\.0;/);
+  assert.doesNotMatch(sky, /uniform (ivec2 uKind|float uMix);/);
 });
 
 test('a changed scene survives the trip through a link', () => {

@@ -502,6 +502,12 @@ vec4 letter(int id, int all) {
   return vec4((p - uFrom.xy) / uFrom.z, 0.0, float(t.a) / 255.0 * 3.0 / (uFrom.z * 0.0032));
 }
 
+// How far the stream runs past its rings: on a wide screen to both edges.
+float past(int standing) {
+  float size = (uKind.x == ${KIND.agents} ? uFrom : uTo).z;
+  return standing == 1 ? 1.0 : clamp(uView.x / size * 6.2 - 5.5, 1.0, 4.0);
+}
+
 // A stream of runs through ten rings, one ring for each agent. A wrong step
 // turns yellow and falls out, so the stream gets thinner. With the check it
 // goes back over the ring and tries that step again.
@@ -528,7 +534,8 @@ vec4 agents(int id, int standing) {
   float near = dice(s, 61u);
   float walk = uTime * mix(0.021, 0.031, near) + dice(s, 62u);
   uint trip = s + uint(int(floor(walk))) * 40009u;
-  float x = fract(walk) * (STEPS + 1.6) - 0.8;
+  float more = past(standing);
+  float x = fract(walk) * (STEPS + 1.6 * more) - 0.8 * more;
 
   float end = 99.0;
   float again = -99.0;
@@ -547,7 +554,7 @@ vec4 agents(int id, int standing) {
   float side = (dice(s, 63u) + dice(s, 64u)) - 1.0;
   float y = side * mix(0.033, 0.078, open * open) + 0.006 * open * open * sin(x * 2.1 + uTime * 0.7);
   float light = mix(0.55, 1.2, near);
-  light *= smoothstep(-0.78, -0.2, x) * (1.0 - smoothstep(STEPS + 0.2, STEPS + 0.78, x));
+  light *= smoothstep(-0.78 * more, -0.2 * more, x) * (1.0 - smoothstep(STEPS + 0.2 * more, STEPS + 0.78 * more, x));
   bool wrong = false;
 
   float after = x - end;

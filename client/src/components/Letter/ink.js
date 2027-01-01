@@ -13,8 +13,15 @@ const hash = (n) => {
 };
 const dice = (id, salt) => (hash((id * 4 + Math.imul(salt, 0x9e3779b9)) >>> 0) >>> 8) / 16777216;
 
+/** 0 to `count`, sorted by what `valueOf` says. Plain numbers sort many times faster than a comparison. */
+const inOrder = (count, valueOf) => {
+  const keys = new Float64Array(count);
+  for (let i = 0; i < count; i += 1) keys[i] = Math.round(valueOf(i) * 1e6) * 65536 + i;
+  return Array.from(keys.sort(), (key) => key % 65536);
+};
+
 /** Draws every visible word of `root` where it stands. Returns the picture. */
-const written = (root, { left, top, width, height }) => {
+export const written = (root, { left, top, width, height }) => {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(width);
   canvas.height = Math.round(height);
@@ -42,11 +49,11 @@ const written = (root, { left, top, width, height }) => {
 };
 
 /**
- * One place on the ink for each dot, packed like the clouds of the engine. The
- * first words leave first. Null when nothing is on the screen.
+ * One place on the ink of a `written` picture for each dot, packed like the
+ * clouds of the engine. The first words leave first. Null when nothing is on
+ * the screen.
  */
-export const inkOf = (root, view, whole) => {
-  const { data, width, height } = written(root, view);
+export const inkOf = ({ data, width, height }, whole) => {
   const ink = [];
   let area = 0;
   for (let i = 3, at = 0; i < data.length; i += 4, at += 1) {
@@ -58,18 +65,16 @@ export const inkOf = (root, view, whole) => {
 
   const dots = whole ? ALL : Math.ceil(ALL / 3);
   const step = whole ? 1 : 3;
-  const ids = Array.from({ length: dots }, (_, i) => i * step).sort((a, b) => dice(a, 9) - dice(b, 9));
+  const ids = inOrder(dots, (i) => dice(i * step, 9)).map((i) => i * step);
   // Spread over all of the ink, then sorted by lines with loose ends.
-  const places = ids
-    .map((_, i) => ink[Math.floor(((i + Math.random()) / dots) * ink.length)])
-    .map((at) => [at, Math.floor(at / width) + (at % width) * 0.12 + Math.random() * 90])
-    .sort((a, b) => a[1] - b[1]);
+  const spread = ids.map((_, i) => ink[Math.floor(((i + Math.random()) / dots) * ink.length)]);
+  const places = inOrder(dots, (i) => Math.floor(spread[i] / width) + (spread[i] % width) * 0.12 + Math.random() * 90).map((i) => spread[i]);
 
   const radius = Math.min(3, Math.max(0.56, (Math.sqrt(area / dots) / 1.78) * 1.12));
   const light = Math.round((radius / 3) * 255);
   const packed = new Uint8Array(ALL * 4);
   ids.forEach((id, i) => {
-    const [at] = places[i];
+    const at = places[i];
     const x = Math.round((((at % width) + Math.random()) / width) * SIDE);
     const y = Math.round(((Math.floor(at / width) + Math.random()) / height) * SIDE);
     packed.set([x & 255, ((x >> 8) & 15) | ((y & 15) << 4), y >> 4, light], id * 4);

@@ -8,15 +8,15 @@ import { isUpwork } from '../../config';
 import { resumeUrl } from '../../assets';
 import { useAppContext } from '../../hooks/useAppContext';
 import { closeMap, openMap, pointAt } from '../../animations/passage';
+import { openModal } from '../../utils/modal';
 import Address from '../Contact/Address';
 import Socials from '../Contact/Socials';
 
 const CLOSE_MS = 260;
-const WIDE = 768;
 
-/** Where the light leaves a name for its star. On a phone the names stand below it. */
+/** Where the light leaves a name for its star. On an upright screen the names stand below it. */
 const endOf = (link) => {
-  if (innerWidth < WIDE) return null;
+  if (innerWidth <= innerHeight) return null;
   const { right, top, height } = link.getBoundingClientRect();
   return [right + 18, top + height * 0.56];
 };
@@ -57,14 +57,14 @@ const PageNav = ({ opener, onClosed }) => {
     const onBack = () => close(window.location.pathname !== start);
     // Only the keyboard needs the ring. Safari would draw it after a tap too.
     const focusVisible = button?.matches(':focus-visible');
-    element.showModal();
+    const shut = openModal(element, () => close());
     closer.current.focus({ preventScroll: true, focusVisible });
     root.style.overflow = 'hidden';
     window.addEventListener('popstate', onBack);
     return () => {
       root.style.overflow = '';
       window.removeEventListener('popstate', onBack);
-      element.close();
+      shut();
       button?.focus({ preventScroll: true });
     };
   }, [close, opener, start]);
@@ -98,20 +98,16 @@ const PageNav = ({ opener, onClosed }) => {
       data-closing={closing || undefined}
       data-lenis-prevent
       className='menu'
-      onCancel={(event) => {
-        event.preventDefault();
-        close();
-      }}
     >
       <div className='flex min-h-full flex-col story-frame'>
-        <div className='flex h-18 shrink-0 items-center justify-between'>
+        <div className='flex h-18 shrink-0 items-center side:h-14 justify-between'>
           <NavLogo onClick={() => close(start !== '/')} />
           <button ref={closer} type='button' aria-label='Close menu' className='-m-3 cursor-pointer p-3 menu-close' onClick={() => close()}>
             <span className='menu-sign'>{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</span>
           </button>
         </div>
 
-        <nav aria-label='Menu' className='mt-auto pt-[20svh] md:my-auto md:pt-0'>
+        <nav aria-label='Menu' className='mt-auto pt-[min(20svh,100svh-31rem)] landscape:my-auto landscape:pt-0'>
           <ul ref={list} className='menu-list' onPointerLeave={rest}>
             {pageNavLinks.map(({ title, path, note }, i) => (
               <li key={path} style={{ '--at': i }}>
@@ -133,7 +129,7 @@ const PageNav = ({ opener, onClosed }) => {
 
         <div className='menu-foot'>
           {!isUpwork && <Address small />}
-          <div className='flex flex-wrap items-baseline gap-x-[clamp(1.25rem,6vw,1.75rem)] gap-y-3 type-note'>
+          <div className='flex flex-wrap items-baseline gap-x-[clamp(0.8rem,10vw-1.2rem,1.75rem)] gap-y-3 type-note side:gap-x-[clamp(0.9rem,2.6vw,1.75rem)]'>
             {!isUpwork && resume && (
               <a href={resume} target='_blank' rel='noopener noreferrer' className='story-link'>My CV</a>
             )}

@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useImperativeHandle, useRef } from 'react';
 import PropTypes from 'prop-types';
-import { holdUntil, isCovered, onCovered } from '../../animations/passage';
+import { formed, holdUntil, isCovered, onCovered } from '../../animations/passage';
 import { KIND } from '../../immersive/engine/shaders';
+import { sorted } from '../../immersive/engine/sorting';
 import { createStage } from '../../immersive/engine/stage';
 import { caretOf } from './caret';
-import { inkOf } from './ink';
+import { written } from './ink';
 import { drawRobot } from './stillRobot';
 
 const GATHER_MS = 2200;
@@ -35,7 +36,7 @@ const Reader = ({ ref, anchor, onAwake }) => {
     nod: () => robot.current?.move('nod'),
     shake: () => robot.current?.move('shake'),
     /** Lets the words of `root` fly to the robot. False when they can't. */
-    take: (root) => robot.current?.take(root) ?? false,
+    take: async (root) => robot.current?.take(root) ?? false,
     glad: (is) => robot.current?.glad(is),
     greet: () => robot.current?.greet(),
   }), []);
@@ -71,6 +72,8 @@ const Reader = ({ ref, anchor, onAwake }) => {
       const drawn = new Promise((done) => {
         stage = createStage(canvas.current, {
           opens: false,
+          kinds: [KIND.sky, KIND.robot, KIND.letter],
+          after: formed,
           onFirst: done,
           onFail(error) {
             if (error) console.error(error);
@@ -163,13 +166,13 @@ const Reader = ({ ref, anchor, onAwake }) => {
           if (name === 'shake' && !smiles) stage.poke({ at: 3.3 }); // no smile left over
           stage.wake();
         },
-        take(root) {
+        async take(root) {
           if (isStill()) return false;
           const view = canvas.current.getBoundingClientRect();
           const at = place.getBoundingClientRect();
           const here = at.top + at.height / 2 > view.top && at.bottom - at.height / 2 < innerHeight;
-          const ink = inkOf(root, view, !here);
-          if (!ink) return false;
+          const ink = await sorted('inkOf', written(root, view), !here);
+          if (!ink || gone) return false;
           stage.letter(ink);
           first.kind = KIND.letter;
           first.layer = here ? 0 : 1;

@@ -50,22 +50,30 @@ export const piecesOf = (kind) => {
 export const numbersOf = (kind) => piecesOf(kind).filter((piece) => typeof piece !== 'string').map((n) => n.value);
 
 /**
- * A shader for one scene alone that reads its numbers from uEdit. Without the
- * other scenes it is ready much sooner.
+ * The shader for a page that only shows `kinds`. A graphics card builds it at
+ * the first picture and stops the whole browser for as long as that takes, so
+ * nothing is in it that is not needed.
  */
-export const sourceOf = (open) => {
-  let source = VERTEX;
-  NAMES.forEach((_, kind) => {
-    if (kind === KIND.sky && kind !== open) return; // what is drawn for an unknown scene
+export const sourceWith = (kinds) => {
+  const source = NAMES.reduce((text, _, kind) => {
+    if (kind === KIND.sky || kinds.includes(kind)) return text; // the sky is drawn for an unknown scene
     const own = VERTEX.slice(...find(kind));
-    const body =
-      kind === open
-        ? piecesOf(kind).map((piece) => (typeof piece === 'string' ? piece : `uEdit[${piece.at >> 2}][${piece.at & 3}]`)).join('')
-        : `${own.match(/^vec4 .*\{$/m)[0]} return vec4(0.0); }`;
-    source = source.replace(own, () => body);
-  });
-  return source.replace('out float vLight;', `uniform vec4 uEdit[${SLOTS / 4}];\nout float vLight;`);
+    return text.replace(own, () => `${own.match(/^vec4 .*\{$/m)[0]} return vec4(0.0); }`);
+  }, VERTEX);
+  if (kinds.length > 1) return source;
+  // One scene alone never turns into another.
+  return source
+    .replace('uniform ivec2 uKind;', `const ivec2 uKind = ivec2(${kinds[0]});`)
+    .replace('uniform float uMix;', 'const float uMix = 0.0;');
 };
+
+/** The shader of one scene that reads its numbers from uEdit. */
+export const sourceOf = (open) =>
+  sourceWith([open])
+    .replace(VERTEX.slice(...find(open)), () =>
+      piecesOf(open).map((piece) => (typeof piece === 'string' ? piece : `uEdit[${piece.at >> 2}][${piece.at & 3}]`)).join('')
+    )
+    .replace('out float vLight;', `uniform vec4 uEdit[${SLOTS / 4}];\nout float vLight;`);
 
 // A changed scene as a link: its name and the numbers that differ from the file.
 const MARK = '#code=';

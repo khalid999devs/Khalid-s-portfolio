@@ -48,7 +48,10 @@ const Contact = () => {
   }, [kept]);
 
   useEffect(() => {
-    if (sent) return;
+    if (sent) {
+      keepDraft(null);
+      return;
+    }
     const empty = Object.values(draft).every((value) => !value.length);
     keepDraft(empty ? null : { kind, draft, since: since.current });
   }, [kind, draft, sent]);
@@ -64,16 +67,17 @@ const Contact = () => {
     else window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
-  const onSent = () => {
+  const onSent = async () => {
     keepDraft(null);
     // The page was left while it was on its way.
     if (!words.current) return;
     // Before the words leave the page, since the squares take their places.
-    const taken = Boolean(reader.current?.take(words.current));
+    const taken = await reader.current?.take(words.current).catch(() => false);
+    if (!words.current) return;
     flushSync(() => {
       setSent(true);
       setAt(null);
-      setFlies(taken);
+      setFlies(Boolean(taken));
     });
     toTop();
     if (!taken) reader.current?.glad(true);

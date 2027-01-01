@@ -10,7 +10,7 @@ const rasterOf = (side) => {
   return [wide, Math.floor((side * side) / wide)];
 };
 
-const sortPixels = (pixels, wide, high) => {
+export const sortPixels = (pixels, wide, high) => {
   const count = wide * high;
   const place = new Uint32Array(count);
   const slots = new Uint32Array(LEVELS + 1);
@@ -39,7 +39,8 @@ const sortPixels = (pixels, wide, high) => {
   return out;
 };
 
-export const sortPicture = (image, side) => {
+/** What sortPixels needs of an image. */
+export const pixelsOf = (image, side) => {
   const [wide, high] = rasterOf(side);
   const canvas = document.createElement('canvas');
   canvas.width = wide;
@@ -47,5 +48,5 @@ export const sortPicture = (image, side) => {
   const context = canvas.getContext('2d', { willReadFrequently: true });
   context.imageSmoothingQuality = 'high';
   context.drawImage(image, 0, 0, wide, high);
-  return sortPixels(context.getImageData(0, 0, wide, high).data, wide, high);
+  return [context.getImageData(0, 0, wide, high).data, wide, high];
 };

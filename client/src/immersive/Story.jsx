@@ -5,7 +5,7 @@ import { StageContext } from './stageContext';
 import { drawStill } from './engine/still';
 import { useLevel } from '../hooks/useLevel';
 import { CALM } from '../animations/level';
-import { holdUntil, isCovered, onCovered } from '../animations/passage';
+import { formed, holdUntil, isCovered, onCovered } from '../animations/passage';
 import Opening from './Opening';
 import Unseen from './Unseen';
 import Jump from './Jump';
@@ -94,6 +94,7 @@ const Story = () => {
         onState: setState,
         onFirst,
         onFail: fail,
+        after: formed,
         since: isCovered() ? performance.now() / 1000 : 0,
       });
     });

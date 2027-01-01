@@ -3,8 +3,8 @@ import { CALM, FULL, levelNow, LIGHT, setLevel, slowFrom } from '../../animation
 import { blend } from '../../animations/blend';
 import { createGovernor, LEVELS, SEVERE_MS } from './quality';
 import { EXTRA, KIND, ROBOT, SHEET } from './shaders';
-import { sheetOf } from './sheet';
-import { sortPicture } from './picture';
+import { sorted } from './sorting';
+import { pixelsOf } from './picture';
 import { numbersOf, SLOTS, sourceOf } from './source';
 
 const WAIT_MS = 900; // the galaxy is seen before it gathers
@@ -21,6 +21,12 @@ const HEAL_S = 0.35; // from changed numbers back to the real ones
 const SPRING = 5; // how fast the dots follow the page
 const ASIDE = 8; // and how fast they make room for the code
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ratioOf = ({ width, height }, level) => {
+  const { ratio: most } = LEVELS[level];
+  // A phone has three pixels to a point and a small screen, so it gets them all.
+  const finest = Math.sqrt(MOST_PIXELS / (width * height));
+  return Math.min(devicePixelRatio || 1, level === FULL ? Math.max(most, Math.min(3, finest)) : most);
+};
 const ease = (x) => 1 - (1 - clamp(x)) ** 2;
 /** Moves `it` towards `goal` as a spring that never swings over. True while it moves. */
 const pull = (it, goal, stiff, step) => {
@@ -41,11 +47,13 @@ const pull = (it, goal, stiff, step) => {
  * stands. The page scrolls on its own; the dots only follow. When nothing has
  * moved for a while the loop stops and the device rests. `since` goes on with
  * the galaxy a visitor just came through, and without `opens` there is none.
+ * `kinds` are the scenes of this page when it has only a few. Nothing is drawn
+ * before `after`, since the first picture stops the browser for a moment.
  *
  * Null where the page has to do without it. When a device turns out to be too
  * slow for it later, `onFail` is called without an error.
  */
-export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens = true } = {}) => {
+export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens = true, kinds, after } = {}) => {
   if (levelNow() === CALM) return null;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -78,6 +86,10 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
   let time = since;
   let resting = false;
   let toldAt = 0;
+  let held = Boolean(after);
+  after?.then(() => {
+    held = false;
+  });
   let first = () => {
     first = () => {};
     onFirst?.();
@@ -86,11 +98,19 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
   let pokedAt = -1e9;
   let glad = false;
 
+  // As large as it will be before there is a context. To change it later the
+  // page would wait for the graphics card.
+  const stands = canvas.getBoundingClientRect();
+  if (stands.width) {
+    const ratio = ratioOf(stands, levelNow());
+    Object.assign(canvas, { width: Math.round(stands.width * ratio), height: Math.round(stands.height * ratio) });
+  }
+
   // The browser may take the drawing context away and give it back later.
   const dots = createDots(canvas, () => {
     world.memory.changed = true;
     if (running) wake();
-  });
+  }, kinds);
   if (!dots) {
     setLevel(CALM);
     return null;
@@ -156,12 +176,12 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
     if (changed.healed === 1) forget();
   };
 
-  // Made in a quiet moment, or at the latest when the network is next.
   let sheet = 0;
-  const layOut = () => {
+  const layOut = async () => {
     if (destroyed || sheet === pairsOf()) return;
     sheet = pairsOf();
-    dots.picture(sheetOf(sheet, SIDE), SHEET);
+    const made = await sorted('sheetOf', sheet, SIDE);
+    if (!destroyed) dots.picture(made, SHEET);
   };
 
   const place = (scene, view) => {
@@ -181,7 +201,7 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
   const frame = (now) => {
     if (destroyed || gaveUp) return;
     try {
-      if (!dots.ready()) {
+      if (held || !dots.ready()) {
         // A hidden tab doesn't count, and neither does a slow compiler.
         lostFor = dots.lost() ? lostFor + Math.min(now - (last || now), 100) : 0;
         last = now;
@@ -201,11 +221,8 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
     last = now;
     const step = Math.min(gap, 50) / 1000;
     if (now - scrolledAt < 120 || governor.average > SEVERE_MS) used = governor.level;
-    const { ratio: most } = LEVELS[used];
     const view = canvas.getBoundingClientRect();
-    // A phone has three pixels to a point and a small screen, so it gets them all.
-    const finest = Math.sqrt(MOST_PIXELS / (view.width * view.height));
-    const ratio = Math.min(devicePixelRatio || 1, used === FULL ? Math.max(most, Math.min(3, finest)) : most);
+    const ratio = ratioOf(view, used);
     dots.resize(view.width, view.height, ratio);
     // A page that is being built says nothing about the device.
     if (now > fairFrom && used === governor.level) governor.frame(gap, now);
@@ -271,7 +288,7 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
     else if (pull(room, goAside, ASIDE, step)) awakeUntil = Math.max(awakeUntil, now + 300);
     const aside = room.at;
     if (aside) {
-      const wide = view.width >= 768;
+      const wide = view.width > view.height; // as the panel stands, see Code.jsx
       [a, b].forEach((scene, i) => {
         if (!scene || (i && b === a)) return;
         const [x, y, size, light] = scene.at;
@@ -448,7 +465,6 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
   pointer.tx = innerWidth / 2;
   pointer.ty = innerHeight / 2;
   running = true;
-  setTimeout(layOut, 2500);
 
   return {
     load,
@@ -463,6 +479,7 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
     add(scene) {
       scenes.push(scene);
       scenes.sort((p, q) => p.order - q.order);
+      if (scene.kind === KIND.pairs) layOut();
       wake();
       return () => {
         scenes.splice(scenes.indexOf(scene), 1);
@@ -476,7 +493,9 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
     async picture(image, layer) {
       await image.decode();
       if (destroyed) return;
-      dots.picture(sortPicture(image, SIDE), layer);
+      const made = await sorted('sortPixels', ...pixelsOf(image, SIDE));
+      if (destroyed) return;
+      dots.picture(made, layer);
       wake();
     },
     /** The numbers in the code of a scene, for the code view. */

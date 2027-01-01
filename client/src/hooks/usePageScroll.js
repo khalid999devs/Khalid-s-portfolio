@@ -157,7 +157,7 @@ export const usePageScroll = (ready = true) => {
     title.tabIndex = -1;
     const greet = () => title.focus({ preventScroll: true });
     // Nothing behind an open menu takes the focus, so it waits for that.
-    const menu = document.querySelector('dialog[open]');
+    const menu = document.querySelector('dialog:is([open], :popover-open)');
     if (menu) menu.addEventListener('close', greet, { once: true });
     else greet();
   }, [ready, start]);

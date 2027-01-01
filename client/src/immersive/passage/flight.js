@@ -9,8 +9,8 @@ const SWIRL = 24; // seconds of turning that happen while the stars come in
  * Moves the camera and draws. Runs in a worker where the browser can, so a page
  * that is being built can't hold it up. `epoch` is when the page itself
  * started, so the home page can go on with the same galaxy at the same turn.
- * `onPace` is told how long a frame took while the stars came in, so the first
- * second of a visit already says what the device can do.
+ * `onPace` is told once the stars stand, and how long a frame took until then, so
+ * the first second of a visit already says what the device can do.
  */
 export const createFlight = (canvas, epoch, onPace) => {
   const galaxy = createGalaxy(canvas);
@@ -63,7 +63,8 @@ export const createFlight = (canvas, epoch, onPace) => {
     const { width, height } = view;
     const large = Math.max(width, height);
     const time = now / 1000 + SWIRL * (value.form - 1) + 5 * value.fly;
-    const wide = width >= 768;
+    const wide = width > height; // beside the names, else above them
+    const low = height <= (wide ? 520 : 600);
 
     // The star that is pointed at comes to one place, and the galaxy with it.
     const goal = pointed < 0 ? [0, 0] : placeAt(pointed, time).map((part) => -part * 0.9);
@@ -74,10 +75,10 @@ export const createFlight = (canvas, epoch, onPace) => {
     });
 
     const m = value.map;
-    const scale = mix(large * 0.6, wide ? large * 0.62 : width * 0.8, m);
+    const scale = mix(large * 0.6, wide ? Math.min(large * 0.62, height * 1.15) : Math.min(width * (low ? 0.68 : 0.8), height * 0.55), m);
     const at = [
-      mix(width / 2, width * (wide ? 0.7 : 0.5), m) + pull.x * scale * m,
-      mix(height / 2, height * (wide ? 0.46 : 0.25), m) + pull.y * scale * m,
+      mix(width / 2, width * (wide ? (low ? 0.74 : 0.7) : 0.5), m) + pull.x * scale * m,
+      mix(height / 2, height * (wide ? (low ? 0.4 : 0.46) : low ? 0.19 : 0.23), m) + pull.y * scale * m,
       scale,
     ];
     PATHS.forEach((_, i) => {
@@ -90,8 +91,8 @@ export const createFlight = (canvas, epoch, onPace) => {
     reach = Math.min(1.12, reach + step * 1.5);
     const end = pointed < 0 ? [0, 0] : [pages[pointed * 3], pages[pointed * 3 + 1]];
 
-    // Smaller, the same stars stand closer together and would burn out.
-    const light = value.light * mix(1, Math.min(1, (scale / 900) ** 0.6), m);
+    // Smaller, the same stars stand closer together and would burn out. Much larger, they fade.
+    const light = value.light * mix(1, (scale < 900 ? scale / 900 : Math.max(1, scale / 1200)) ** 0.6, m);
     const drawn = galaxy.draw({
       ...view,
       ...value,
@@ -139,7 +140,7 @@ export const createFlight = (canvas, epoch, onPace) => {
       after = () => {
         // The first one also starts the graphics up.
         const known = paces.slice(1).sort((a, b) => a - b);
-        if (known.length > 4) onPace?.(known[known.length >> 1]);
+        onPace?.(known.length > 4 ? known[known.length >> 1] : 0);
       };
       if (value.light === 0) Object.assign(value, { form: 0, fly: 0, map: 0 });
       go({ form: 1, fly: 0, light: 1 }, ms);

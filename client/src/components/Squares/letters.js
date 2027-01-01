@@ -100,6 +100,8 @@ export const createLetters = (canvas, text, font, { still = false, most = 12000 
     canvas.height = Math.round(h * ratio);
     const ink = inkOf(text, font, w, h);
     const next = Math.min(most, Math.round(ink.length / 4));
+    // Letters too large for the dots get bigger ones, or they would hardly show.
+    const thin = Math.min(1.7, Math.sqrt(Math.max(1, ink.length / 4 / most)));
     const first = !home;
     const before = at;
     const had = count;
@@ -110,7 +112,7 @@ export const createLetters = (canvas, text, font, { still = false, most = 12000 
       const pixel = ink[Math.floor(dice(i) * ink.length)];
       home[2 * i] = (pixel % w) + dice(i + 0.3);
       home[2 * i + 1] = Math.floor(pixel / w) + dice(i + 0.6);
-      look[i] = 1 + 1.4 * dice(i + 0.8) ** 3;
+      look[i] = (1 + 1.4 * dice(i + 0.8) ** 3) * thin;
       if (first && !still) {
         // Two arms, seen from the side and never cut off.
         const r = 0.04 + 0.5 * dice(i + 0.4) ** 0.8;

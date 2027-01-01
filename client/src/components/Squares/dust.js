@@ -28,6 +28,21 @@ const cut = (image, width, height) => {
   return sheet;
 };
 
+const waiting = [];
+const begin = () => {
+  waiting.shift()?.();
+  if (waiting.length) requestAnimationFrame(begin);
+};
+
+/** Runs `job` in a frame of its own: to prepare one picture takes a slow phone most of a frame. Gives back a way to stop it. */
+export const inTurn = (job) => {
+  if (waiting.push(job) === 1) requestAnimationFrame(begin);
+  return () => {
+    const at = waiting.indexOf(job);
+    if (at >= 0) waiting[at] = undefined; // keeps its turn, or a second round would start
+  };
+};
+
 /** Draws `image` on `canvas` until it is whole, then calls `onDone`. Gives back a way to stop. */
 export const gather = (canvas, image, { width, height, onDone }) => {
   const pen = canvas.getContext('2d');
