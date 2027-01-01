@@ -230,8 +230,8 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
     }
     s = clamp(weight.at, 0, scenes.length - 1);
     const index = Math.min(Math.floor(s), scenes.length - 1);
-    let from = scenes[index];
-    let to = scenes[Math.min(index + 1, scenes.length - 1)];
+    const from = scenes[index];
+    const to = scenes[Math.min(index + 1, scenes.length - 1)];
     let mix = s - index;
 
     const box = { width: view.width, height: view.height, top: view.top };
@@ -258,6 +258,9 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
       mix = Math.min(arrive, 1 - s);
     }
     if (still.matches) mix = Math.round(mix);
+    // At rest there is one scene. Only then the code view can draw it.
+    if (mix === 0) b = a;
+    else if (mix === 1) a = b;
     if (a && b) here = mix < 0.5 ? a.kind : b.kind;
 
     if (changed) heal(step);
