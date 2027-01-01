@@ -124,7 +124,7 @@ const sections = ({ projects, posts, lab }) => ({
     pictures: await covers(projects, 'project', 4),
   }),
   about: async () => ({
-    place: 'open', words: [['plain', 'Hi, I’m'], ['loud', 'Khalid']], line: 'Software engineer for mobile, web and AI. I work remotely.',
+    place: 'open', words: [['plain', 'Hi, I’m'], ['loud', 'Khalid']], line: 'Software engineer and applied AI engineer. I work remotely.',
     pictures: [await gray(still('Images/About/khalid-ahammed'))],
   }),
   blog: async () => ({

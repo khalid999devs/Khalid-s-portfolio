@@ -149,7 +149,7 @@ const beside = (words, shown) => (shown.length ? `${words} Beside it: ${shown.jo
 const SECTION_ALTS = {
   home: 'Khalid Ahammed, software engineer. His portrait made of dots',
   projects: beside('Here’s what I’ve built.', pictured(catalogue.projects, 'project', 4)),
-  about: 'Portrait of Khalid Ahammed, software engineer',
+  about: 'Portrait of Khalid Ahammed, software engineer and applied AI engineer',
   blog: beside('What I found out.', pictured(catalogue.posts, 'post', 3)),
   contact: 'A small robot made of dots beside the words How can I help?',
   codingLab: beside('Coding Lab. Small things I made.', labPictured(catalogue.lab).map(({ name }) => name)),
