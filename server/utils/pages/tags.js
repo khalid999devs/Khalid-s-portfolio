@@ -15,7 +15,16 @@ const escapeHtml = (value) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-const withoutTags = (text) => String(text ?? '').replace(/<[^>]*>/g, ' ');
+// The same words as client/src/utils/present.js finds, or a result would show "&amp;".
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', copy: '©', reg: '®', trade: '™', times: '×', mdash: '—', ndash: '–', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', hellip: '…' };
+const decoded = (text) =>
+  text.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|(\w+));/gi, (whole, ten, hex, name) => {
+    if (name) return Object.hasOwn(ENTITIES, name) ? ENTITIES[name] : whole;
+    const code = ten ? Number(ten) : parseInt(hex, 16);
+    return code && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+  });
+const SILENT = /<(script|style|iframe|object|template)\b[\s\S]*?(?:<\/\1\s*>|$)|<!--[\s\S]*?-->/gi;
+const withoutTags = (html) => decoded(String(html ?? '').replace(SILENT, ' ').replace(/<\/?[a-z][a-z0-9]*\b[^>]*>/gi, ' '));
 
 const summarise = (text, limit = 155) => {
   const clean = String(text || '').replace(/\s+/g, ' ').trim();
@@ -24,9 +33,34 @@ const summarise = (text, limit = 155) => {
 };
 
 const withSiteName = (title) => (title ? `${title} | ${NAME}` : NAME);
+// A result shows about 70 letters of a title and 155 of a description. The owner
+// writes what they like, so the rest is made to fit here.
+const MOST_TITLE = 70;
+const LEAST_DESCRIPTION = 60;
+/** The title of a page: with the name of the site when there is room for it. */
+const headTitle = (title) => {
+  const whole = withSiteName(title);
+  return whole.length <= MOST_TITLE ? whole : summarise(title, MOST_TITLE - 1);
+};
+const described = (text, more) => {
+  const said = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (said.length >= LEAST_DESCRIPTION) return summarise(said);
+  return [said && `${said}${/[.!?…]$/.test(said) ? '' : '.'}`, more].filter(Boolean).join(' ');
+};
 const projectPath = ({ value, id }) => `/singleProject/${encodeURI(value)}@${id}`;
 const postPath = ({ slug }) => `/blog/${encodeURIComponent(slug)}`;
+const labPath = ({ slug }) => `/coding-lab/${encodeURIComponent(slug)}`;
+// The same as in client/src/Constants/lab.js. A result cuts a title at 70 with the name of the site.
+const labTitle = ({ name }) => (name.length <= 41 ? `${name}, Coding Lab` : summarise(name, 52));
+const labDescription = ({ description, line, body }) =>
+  described(description || [line, withoutTags(body)].filter(Boolean).join(' '), `A small thing to play with from the Coding Lab of ${NAME}.`);
+/** A part of the home page is only led to, and a page that says next to nothing is no answer to a search. */
+const labIsFound = ({ builtin, body }) => !builtin && withoutTags(body).trim() !== '';
 const projectTitle = ({ title, subtitle }) => [title, subtitle].filter(Boolean).join(', ');
+const projectDescription = (project) =>
+  described(withoutTags(project.overview).trim() || projectTitle(project), `A project by ${NAME}: what it does and how it was built.`);
+const postDescription = ({ seoDescription, summary, body }) =>
+  described(seoDescription || summary || withoutTags(body), `A post from the blog of ${NAME} about mobile, web, system design and AI.`);
 
 const webUrl = (value) => {
   try {
@@ -94,6 +128,29 @@ const projectGraph = (project, { path, description, image, changed }) => {
   ];
 };
 
+const labGraph = (thing, { image, changed = thing.updatedAt } = {}) => {
+  const path = labPath(thing);
+  const steps = breadcrumb({ name: 'Coding Lab', path: '/coding-lab' }, { name: thing.name, path });
+  if (thing.builtin) return [steps];
+  return [
+    {
+      '@type': 'Article',
+      '@id': `${SITE}${path}#article`,
+      headline: thing.name,
+      description: labDescription(thing),
+      image: picture(image),
+      inLanguage: 'en',
+      author,
+      ...(thing.createdAt ? { datePublished: thing.createdAt } : {}),
+      ...(changed ? { dateModified: changed } : {}),
+      mainEntityOfPage: SITE + path,
+      isPartOf: { '@id': website['@id'] },
+    },
+    website,
+    steps,
+  ];
+};
+
 const words = (body) => withoutTags(body).split(/\s+/).filter(Boolean).length;
 
 const postGraph = (post, { image }) => {
@@ -105,7 +162,7 @@ const postGraph = (post, { image }) => {
       '@type': 'BlogPosting',
       '@id': `${url}#post`,
       headline: post.title,
-      description: summarise(post.seoDescription || post.summary),
+      description: postDescription(post),
       image: picture(image),
       datePublished: post.publishedAt,
       dateModified: post.updatedAt || post.publishedAt,
@@ -206,6 +263,6 @@ const written = (template, page, at = page.path) => {
 
 module.exports = {
   SITE, NAME, PERSON_ID, author, website,
-  articleTags, breadcrumb, escapeHtml, postGraph, postPath, projectGraph, projectPath, projectTitle,
+  articleTags, breadcrumb, escapeHtml, headTitle, labDescription, labGraph, labIsFound, labPath, labTitle, postDescription, postGraph, postPath, projectDescription, projectGraph, projectPath, projectTitle,
   scriptJson, summarise, swap, webUrl, withoutTags, withSiteName, written,
 };

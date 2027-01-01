@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import { NodeViewWrapper } from '@tiptap/react';
 import { MdDeleteOutline, MdOpenInNew, MdPlayArrow } from 'react-icons/md';
 import { enterLeaves } from './blockMoves';
-import { videoFrom } from './youtube';
+import { videoFrom } from '../../../utils/youtube';
 
 const CAPTION_LENGTH = 320;
 

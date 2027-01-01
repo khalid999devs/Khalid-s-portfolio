@@ -1,6 +1,6 @@
 const { projects } = require('../models');
 const { BadRequestError, ConflictError, NotFoundError, UnauthorizedError } = require('../errors');
-const deleteFile = require('../utils/deleteFile');
+const { deleteQuietly } = require('../utils/deleteFile');
 const { EDITABLE_INFO_FIELDS, JSON_ARRAY_FIELDS, MOST_BYTES, pickProjectFields } = require('../utils/projectFields');
 const { UPLOAD_FIELDS } = require('../utils/mediaTypes');
 const { storedImageSize } = require('../utils/imageSize');
@@ -66,21 +66,6 @@ const encodeItems = (items) => {
     throw new BadRequestError('This project cannot hold more files here. Remove some first.');
   }
   return text;
-};
-
-// Called once the row is saved, and never throws: an error here would have the
-// error handler discard the uploads the row now points at.
-const removeReplaced = (paths) => {
-  for (const path of paths) {
-    try {
-      deleteFile(path);
-    } catch (error) {
-      console.error(
-        `[${new Date().toISOString()}] replaced media not removed: ${path} ->`,
-        error.message
-      );
-    }
-  }
 };
 
 /**
@@ -180,7 +165,7 @@ const editProjectContents = async (req, res) => {
     await project.save({ transaction });
     return { project, replaced };
   });
-  removeReplaced(replaced);
+  deleteQuietly(replaced);
 
   res.json({
     succeed: true,
@@ -229,7 +214,7 @@ const deleteProjectContents = async (req, res) => {
     await project.save({ transaction });
     return paths;
   });
-  removeReplaced(removed);
+  deleteQuietly(removed);
 
   res.json({
     succeed: true,
@@ -246,7 +231,7 @@ const deleteProject = async (req, res) => {
     await project.destroy({ transaction });
     return ['bannerImg', ...MEDIA_LIST_FIELDS].flatMap((field) => mediaPaths(project, field));
   });
-  removeReplaced(paths);
+  deleteQuietly(paths);
 
   res.json({
     succeed: true,

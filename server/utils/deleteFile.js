@@ -28,4 +28,16 @@ const deleteFile = (storedPath) => {
   }
 };
 
+/** Files that a saved row no longer names. Never throws: the change itself is done. */
+const deleteQuietly = (paths) => {
+  for (const path of paths) {
+    try {
+      deleteFile(path);
+    } catch (error) {
+      console.error(`[${new Date().toISOString()}] replaced media not removed: ${path} ->`, error.message);
+    }
+  }
+};
+
 module.exports = deleteFile;
+module.exports.deleteQuietly = deleteQuietly;

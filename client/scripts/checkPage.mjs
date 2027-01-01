@@ -79,6 +79,13 @@ const problemsOfData = (json) => {
   return problems;
 };
 
+const bodyOf = (html) => html.slice(html.indexOf('<div id="page-text">'));
+const headingsIn = (body) => [...body.matchAll(/<h([1-6])\b/g)].map(([, level]) => Number(level));
+const linksIn = (body) =>
+  [...body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map(([tag, attributes, words]) => ({
+    tag, attributes, said: words.replace(/<img\b[^>]*alt="([^"]*)"[^>]*>/g, '$1').replace(/<[^>]*>/g, '').trim(),
+  }));
+
 /** `url`: the address of the page, null for one without. `noindex`: whether search leaves it out. */
 export const problemsOf = ({ url, html, noindex = false }) => {
   const problems = [];
@@ -110,25 +117,33 @@ export const problemsOf = ({ url, html, noindex = false }) => {
   say(!noindex && !data.length, 'has no structured data');
   data.forEach((json) => problems.push(...problemsOfData(json)));
 
-  const body = html.slice(html.indexOf('<div id="page-text">'));
-  const headings = [...body.matchAll(/<h([1-6])\b/g)].map(([, level]) => Number(level));
+  const body = bodyOf(html);
+  const headings = headingsIn(body);
   say(headings.filter((level) => level === 1).length !== 1, `has ${headings.filter((level) => level === 1).length} h1 headings`);
-  headings.forEach((level, i) => say(i && level - headings[i - 1] > 1, `jumps from h${headings[i - 1]} to h${level}`));
   [...body.matchAll(/<img\b[^>]*>/g)].forEach(([tag]) => say(!/\salt="/.test(tag), `a picture without alt: ${tag.slice(0, 90)}`));
-  [...body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].forEach(([tag, attributes, words]) => {
-    const said = words.replace(/<img\b[^>]*alt="([^"]*)"[^>]*>/g, '$1').replace(/<[^>]*>/g, '').trim();
-    say(!said, `a link without words: ${attributes.trim()}`);
-    say(/^(?:click here|here|more|read more|link)$/i.test(said), `a link that does not say where to: ${tag.slice(0, 90)}`);
-  });
+  linksIn(body).forEach(({ attributes, said }) => say(!said, `a link without words: ${attributes.trim()}`));
   return problems;
 };
 
+/** What could be said better. In a text of the owner it is no reason to hold back a release. */
+export const adviceOf = (html) => {
+  const body = bodyOf(html);
+  const headings = headingsIn(body);
+  return [
+    ...headings.flatMap((level, i) => (i && level - headings[i - 1] > 1 ? [`jumps from h${headings[i - 1]} to h${level}`] : [])),
+    ...linksIn(body)
+      .filter(({ said }) => /^(?:click here|here|more|read more|link)$/i.test(said))
+      .map(({ tag }) => `a link that does not say where to: ${tag.slice(0, 90)}`),
+  ];
+};
+
 /** What two pages must not share. `pages`: `{ path, html }`. */
-export const problemsAcross = (pages) => {
+export const problemsAcross = (pages, names = ['title', 'description', 'picture']) => {
   const problems = [];
   const heads = pages.map(({ path, html }) => ({ path, head: readHead(html) }));
   const values = { title: ({ titles }) => titles[0], description: ({ get }) => get('description'), picture: ({ get }) => get('og:image') };
-  Object.entries(values).forEach(([name, of]) => {
+  names.forEach((name) => {
+    const of = values[name];
     const seen = new Map();
     heads.forEach(({ path, head }) => {
       const value = of(head);

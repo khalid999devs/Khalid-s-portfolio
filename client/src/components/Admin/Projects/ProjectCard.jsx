@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import RoundedIconBtn from '../../Buttons/RoundedIconBtn';
 import PrimaryButton from '../../Buttons/PrimaryButton';
-import Visibility from './Visibility';
+import Visibility from '../Visibility';
 import { projectPlaceholder } from '../../../assets';
+import { hideProject } from '../../../axios/projects';
 import { reqFileWrapper } from '../../../axios/requests';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -14,6 +15,10 @@ const ProjectCard = ({ project, fixed = false, onDelete, onHidden, onWrong }) =>
   const { id, title, subtitle, value, hidden, thumbnailContents } = project;
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({ id, disabled: fixed });
+  const flip = async (next) => {
+    await hideProject(id, next);
+    onHidden(id, next);
+  };
   const edit = () => navigate(`/admin/edit-project/${encodeURIComponent(value)}?id=${id}`);
 
   return (
@@ -62,7 +67,7 @@ const ProjectCard = ({ project, fixed = false, onDelete, onHidden, onWrong }) =>
           <p className='text-montreal-mono line-clamp-1 text-sm wrap-anywhere text-secondary-dark'>{subtitle}</p>
         </div>
         <div className='grid gap-3'>
-          <Visibility id={id} hidden={hidden} onChange={(next) => onHidden(id, next)} onWrong={onWrong} />
+          <Visibility hidden={hidden} onFlip={flip} onWrong={onWrong} />
           <PrimaryButton classes='text-sm! w-full rounded-full!' text='Details' onClick={edit} />
         </div>
       </div>

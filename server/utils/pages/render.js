@@ -1,10 +1,13 @@
 'use strict';
 
-const { articleTags, escapeHtml, postGraph, postPath, projectGraph, projectPath, projectTitle, summarise, webUrl, withoutTags, withSiteName, written, SITE } = require('./tags');
+const {
+  articleTags, escapeHtml, headTitle, labDescription, labGraph, labIsFound, labPath, labTitle, postDescription, postGraph, postPath,
+  projectDescription, projectGraph, projectPath, projectTitle, webUrl, written, SITE,
+} = require('./tags');
 const feedBody = require('../feedBody');
 
-// A post or a project as one plain page, for the time until the next build of
-// the site draws it from the app itself.
+// A post, a project or a thing of the lab as one plain page, for the time until
+// the next build of the site draws it from the app itself.
 
 const KEPT = new Set([
   'p', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'strong', 'b', 'em', 'i', 's', 'u', 'br', 'hr',
@@ -41,9 +44,12 @@ const plainHtml = (html, api) => {
   });
 };
 
-/** Headings that follow the h1 without a gap. An overview starts with h3. */
-const stepped = (html) =>
-  /<h2>/.test(html) ? html : html.replace(/<(\/?)h([34])>/g, (all, closing, level) => `<${closing}h${level - 1}>`);
+/** Headings that follow the h1 without a gap: those before the first h2 move up. An overview starts with h3. */
+const stepped = (html) => {
+  const first = html.indexOf('<h2>');
+  const end = first < 0 ? html.length : first;
+  return html.slice(0, end).replace(/<(\/?)h([34])>/g, (all, closing, level) => `<${closing}h${level - 1}>`) + html.slice(end);
+};
 
 const NAV = [['/', 'Home'], ['/projects', 'Projects'], ['/about-me', 'About'], ['/blog', 'Blog'], ['/contact', 'Contact']];
 const nav = `<nav>\n<ul>\n${NAV.map(([path, name]) => `<li><a href="${path}">${name}</a></li>`).join('\n')}\n</ul>\n</nav>`;
@@ -57,8 +63,8 @@ const page = (...parts) => [nav, '<main>', ...parts.filter(Boolean), '</main>'].
 
 const postPage = (post, { api }) => ({
   path: postPath(post),
-  title: withSiteName(post.seoTitle || post.title),
-  description: summarise(post.seoDescription || post.summary || withoutTags(post.body)),
+  title: headTitle(post.seoTitle || post.title),
+  description: postDescription(post),
   article: articleTags(post),
   graphOf: (image) => postGraph(post, { image }),
   html: page(
@@ -72,28 +78,34 @@ const postPage = (post, { api }) => ({
   images: post.cover ? [`${api}/${encodeURI(post.cover)}`] : [],
 });
 
+const linkList = (links) =>
+  links.length > 0 &&
+  `<ul>\n${links.map(([url, label]) => `<li><a href="${escapeHtml(webUrl(url))}">${escapeHtml(label)}</a></li>`).join('\n')}\n</ul>`;
+const named = ({ url, label }) => [url, label || webUrl(url)];
+const isWeb = ([url]) => webUrl(url);
+
 const fact = (label, value) => (value ? `<dt>${label}</dt>\n<dd>${escapeHtml(value)}</dd>` : '');
 
 const projectPage = (project, { api, words = {}, changed }) => {
   const path = projectPath(project);
   const own = words[String(project.value).toLowerCase()] || {};
-  const description = own.description || summarise(withoutTags(project.overview)) || projectTitle(project);
+  const description = own.description || projectDescription(project);
   const pictures = [project.thumbnailContents?.[0], ...(project.sliderContents || [])].filter((item) => item?.url);
   const links = [
     [project.siteLink, 'Open the website'], [project.codeLink, 'See the code'], [project.designLink, 'See the design'],
-    ...(project.links || []).map(({ url, label }) => [url, label || webUrl(url)]),
-  ].filter(([url]) => webUrl(url));
+    ...(project.links || []).map(named),
+  ].filter(isWeb);
   const facts = fact('My role', (project.role || []).join(', ')) + fact('Where and when', project.locationYear || project.date) + fact('Built with', (project.techStack || []).join(', '));
   return {
     path,
-    title: withSiteName(own.title || projectTitle(project)),
+    title: headTitle(own.title || projectTitle(project)),
     description,
     graphOf: (image) => projectGraph(project, { path, description, image, changed }),
     html: page(
       `<h1>${escapeHtml(project.title)}</h1>`,
       project.subtitle && `<p>${escapeHtml(project.subtitle)}</p>`,
       facts && `<dl>\n${facts}\n</dl>`,
-      links.length > 0 && `<ul>\n${links.map(([url, label]) => `<li><a href="${escapeHtml(webUrl(url))}">${escapeHtml(label)}</a></li>`).join('\n')}\n</ul>`,
+      linkList(links),
       stepped(plainHtml(project.overview, api)),
       ...pictures.map((item, i) => img(api, item.url, i ? `${project.title}, picture ${i}` : projectTitle(project), item)),
       '<p><a href="/projects">See all projects</a></p>'
@@ -102,7 +114,28 @@ const projectPage = (project, { api, words = {}, changed }) => {
   };
 };
 
-const PAGES = { post: postPage, project: projectPage };
+const labPage = (thing, { api, changed }) => {
+  const own = !thing.builtin;
+  const description = labDescription(thing);
+  return {
+    path: labPath(thing),
+    title: headTitle(labTitle(thing)),
+    description,
+    noindex: !labIsFound(thing),
+    graphOf: (image) => labGraph(thing, { image, changed }),
+    html: page(
+      `<h1>${escapeHtml(thing.name)}</h1>`,
+      `<p>${escapeHtml(own ? thing.line : description)}</p>`,
+      own ? linkList((thing.links || []).map(named).filter(isWeb)) : `<p><a href="/#${escapeHtml(thing.builtin)}">Open it</a></p>`,
+      own && img(api, thing.picture, thing.name, thing.pictureSize),
+      own && stepped(plainHtml(feedBody(thing.body ?? ''), api)),
+      own && '<p><a href="/coding-lab">See the whole Coding Lab</a></p>'
+    ),
+    images: own && thing.picture ? [`${api}/${encodeURI(thing.picture)}`] : [],
+  };
+};
+
+const PAGES = { post: postPage, project: projectPage, lab: labPage };
 
 const wholePage = (template, { graphOf, ...rest }, image) => written(template, { ...rest, image, graph: graphOf(image) });
 

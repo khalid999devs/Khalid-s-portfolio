@@ -80,7 +80,7 @@ Tool.propTypes = {
   disabled: PropTypes.bool,
 };
 
-const RichTextEditor = ({ value, onChange, placeholder = 'Message', minHeight = 240 }) => {
+const RichTextEditor = ({ value, onChange, placeholder = 'Message', label = placeholder, minHeight = 240 }) => {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -96,7 +96,7 @@ const RichTextEditor = ({ value, onChange, placeholder = 'Message', minHeight = 
     ],
     content: value || '',
     editorProps: {
-      attributes: { class: 'tiptap' },
+      attributes: { class: 'tiptap', 'aria-label': label },
     },
     onUpdate: ({ editor: instance }) => {
       const html = instance.getHTML();
@@ -254,6 +254,7 @@ RichTextEditor.propTypes = {
   value: PropTypes.string,
   onChange: PropTypes.func.isRequired,
   placeholder: PropTypes.string,
+  label: PropTypes.string,
   minHeight: PropTypes.number,
 };
 

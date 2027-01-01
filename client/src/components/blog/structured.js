@@ -1,7 +1,8 @@
 // What search engines read about the blog. The build writes it into the static
 // pages, the app adds it for a post that is newer than the build.
 // No aliases: the build loads this file in plain Node.
-import { postPath, summarise } from '../../Constants/routes.js';
+import { postPath } from '../../Constants/routes.js';
+import { postDescription } from '../../utils/describe.js';
 
 const SITE = 'https://khalidahammed.com';
 const NAME = 'Khalid Ahammed';
@@ -22,7 +23,7 @@ export const postingOf = (post, { site = SITE, image, changed = post.updatedAt |
     '@type': 'BlogPosting',
     '@id': `${url}#post`,
     headline: post.title,
-    description: summarise(post.seoDescription || post.summary),
+    description: postDescription(post),
     ...(image ? { image: size ? { '@type': 'ImageObject', url: image, ...size } : image } : {}),
     datePublished: post.publishedAt,
     dateModified: changed,

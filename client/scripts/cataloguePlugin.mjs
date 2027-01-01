@@ -1,10 +1,10 @@
 // Puts what the API says into the bundle, so no page waits for it:
 // `virtual:catalogue` for every page, `virtual:projects` for the project page,
-// `virtual:pictures` for the small copies of the pictures and `virtual:posts` for
-// the blog, which the other pages never load.
+// `virtual:pictures` for the small copies of the pictures, `virtual:lab` for the
+// coding lab and `virtual:posts` for the blog, which the other pages never load.
 
 import { asPostCard } from '../src/api/postShape.js';
-import { asAbout, asCard, asProject, asSettings } from '../src/api/shape.js';
+import { asAbout, asCard, asProject, asSettings, asThings } from '../src/api/shape.js';
 import { fetchCatalogue, NOTHING, saveCatalogue, warn } from './catalogue.mjs';
 import { copyPictures, makePictures } from './pictures.mjs';
 
@@ -14,7 +14,7 @@ const exported = (values) =>
     .map(([name, value]) => `export const ${name} = JSON.parse(${JSON.stringify(JSON.stringify(value))});`)
     .join('\n');
 
-const modules = ({ projects, details, settings, about, posts, copies = {}, postCopies = {} }, build) => ({
+const modules = ({ projects, details, settings, about, posts, lab, copies = {}, postCopies = {} }, build) => ({
   'virtual:catalogue': exported({
     projects: projects.map((row) => asCard(row, build)),
     settings: asSettings(settings, build),
@@ -26,6 +26,7 @@ const modules = ({ projects, details, settings, about, posts, copies = {}, postC
     ),
   }),
   'virtual:pictures': exported({ copies }),
+  'virtual:lab': exported({ rows: lab && asThings(lab, build) }),
   'virtual:posts': exported({ posts: (posts || []).map(asPostCard), copies: postCopies }),
 });
 const NAMES = Object.keys(modules(NOTHING, {}));

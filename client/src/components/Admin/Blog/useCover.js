@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { uploadCover } from '../../../axios/posts';
 import { pictureProblem, shrinkPicture } from './shrink';
 
-/** The upload of a cover. It lives as long as the page, so closing the details does not hide it. */
-export const useCover = (postId, onDone) => {
+/**
+ * The upload of one picture. It lives as long as the page, so closing the details
+ * does not hide it. `send` gets the file and a function for the progress, and
+ * `onDone` what it answers.
+ */
+export const useCover = (send, onDone) => {
   const [progress, setProgress] = useState(null);
   const [wrong, setWrong] = useState('');
   const busy = progress !== null;
@@ -15,8 +18,7 @@ export const useCover = (postId, onDone) => {
     if (problem) return;
     setProgress(0);
     try {
-      const { cover } = await uploadCover(postId, await shrinkPicture(file), setProgress);
-      onDone({ cover });
+      onDone(await send(await shrinkPicture(file), setProgress));
     } catch (error) {
       setWrong(error.message);
     } finally {

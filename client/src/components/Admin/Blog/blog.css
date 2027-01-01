@@ -1352,6 +1352,7 @@
     outline-offset: 2px;
   }
   .address > span {
+    white-space: nowrap;
     color: #919191;
   }
   .address > input {

@@ -17,6 +17,9 @@ import {
   Blog,
   WritePost,
   PreviewPost,
+  Lab,
+  EditThing,
+  PreviewThing,
   Messages,
   Settings,
   Messaging,
@@ -51,19 +54,20 @@ const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       ...publicChildren,
-      // Among the public pages, so it looks exactly like one.
-      ...(PreviewPost
-        ? [
-            {
-              path: 'admin/blog/:id/preview',
-              element: (
-                <Suspense fallback={<Loader classes='min-h-screen' />}>
-                  <PreviewPost />
-                </Suspense>
-              ),
-            },
-          ]
-        : []),
+      // Among the public pages, so they look exactly like one.
+      ...[
+        ['admin/blog/:id/preview', PreviewPost],
+        ['admin/coding-lab/:id/preview', PreviewThing],
+      ]
+        .filter(([, Page]) => Page)
+        .map(([path, Page]) => ({
+          path,
+          element: (
+            <Suspense fallback={<Loader classes='min-h-screen' />}>
+              <Page />
+            </Suspense>
+          ),
+        })),
     ],
   },
   {
@@ -104,6 +108,12 @@ const router = createBrowserRouter([
         ? [
             { path: 'blog', element: <Blog /> },
             { path: 'blog/:id', element: <WritePost /> },
+          ]
+        : []),
+      ...(Lab
+        ? [
+            { path: 'coding-lab', element: <Lab /> },
+            { path: 'coding-lab/:id', element: <EditThing /> },
           ]
         : []),
       ...(Messages ? [{ path: 'messages', element: <Messages /> }] : []),

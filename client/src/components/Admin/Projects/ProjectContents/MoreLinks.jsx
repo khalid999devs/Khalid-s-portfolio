@@ -9,8 +9,8 @@ const field =
 const button =
   'grid size-10 cursor-pointer place-items-center rounded-md text-secondary-light transition-colors hover:text-primary-main disabled:cursor-default disabled:opacity-30';
 
-/** Links next to the three fixed ones. The site takes the icon and the name from the address. */
-const MoreLinks = ({ rows, onChange, wrong }) => {
+/** A list of links. The site takes the icon and the name from the address. */
+const MoreLinks = ({ title = 'More links, such as a video, a store or a page', rows, onChange, wrong }) => {
   const change = (at, part) => onChange(rows.map((row, i) => (i === at ? { ...row, ...part } : row)));
   const move = (at, to) => {
     const next = [...rows];
@@ -21,7 +21,7 @@ const MoreLinks = ({ rows, onChange, wrong }) => {
   return (
     <fieldset className='grid gap-3'>
       <legend className='mb-2 text-sm font-medium text-secondary-light opacity-90'>
-        More links, such as a video, a store or a page
+        {title}
       </legend>
       {rows.map((row, i) => {
         const link = secureLink(row.url);
@@ -81,6 +81,7 @@ const MoreLinks = ({ rows, onChange, wrong }) => {
 };
 
 MoreLinks.propTypes = {
+  title: PropTypes.string,
   rows: PropTypes.arrayOf(PropTypes.shape({ url: PropTypes.string, label: PropTypes.string })).isRequired,
   onChange: PropTypes.func.isRequired,
   wrong: PropTypes.arrayOf(PropTypes.number).isRequired,

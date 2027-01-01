@@ -1,11 +1,11 @@
 'use strict';
 
 const { randomUUID } = require('crypto');
-const { existsSync } = require('fs');
+const { existsSync, statSync } = require('fs');
 const { mkdir, readFile, readdir, rename, rm, stat, writeFile } = require('fs/promises');
 const { dirname, extname, join, relative, resolve, sep } = require('path');
 const { printOf, shareOf, shareName, coverOf } = require('./facts');
-const { SITE, escapeHtml, postPath, projectPath } = require('./tags');
+const { SITE, escapeHtml, labPath, postPath, projectPath } = require('./tags');
 const { PAGES, wholePage, movedPage } = require('./render');
 const { resolveStoredUploadPath } = require('../uploadPaths');
 const { parseImageSize } = require('../imageSize');
@@ -14,7 +14,7 @@ const { parseImageSize } = require('../imageSize');
  * Keeps the website right between two builds, for chats and crawlers that run no
  * JavaScript. Writes what changed since the build into `live/` of the site:
  *
- *   live/pages/<address>.html   a post or project that is new or not as built
+ *   live/pages/<address>.html   a post, project or thing of the lab that is new or not as built
  *   live/gone/<address>         one that was built and must answer 404 now
  *   live/share/<name>.jpg       share pictures, drawn by the admin's browser
  *   live/sitemap.xml            the sitemap of the build with all of that in it
@@ -34,6 +34,10 @@ const PICTURE = { width: 1200, height: 630 };
 // On the host the site lies beside the API. Anywhere else there is none, and
 // then nothing of this happens.
 const siteFolder = () => resolve(process.env.SITE_DIR || resolve(__dirname, '../../../khalidahammed.com'));
+
+/** When the version of the site that is there arrived, in ms. 0 without one. This file names the code of the app. */
+const releasedAt = (folder = siteFolder()) =>
+  statSync(join(folder, 'index.html'), { throwIfNoEntry: false })?.ctimeMs ?? 0;
 
 const readJson = async (file) => {
   try {
@@ -62,8 +66,22 @@ const filesIn = async (folder) => {
 
 // The same names client/scripts/catalogue.mjs accepts: one step of a path.
 const SAFE_NAME = /^[\p{L}\p{N}][^\p{C}\p{Z}/\\?#%@<>"|*:;^`[\]{}]*$/u;
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const isSafe = ({ kind, row }) =>
-  kind === 'post' ? /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug) : SAFE_NAME.test(row.value) && row.value.length <= 200;
+  kind === 'project' ? SAFE_NAME.test(row.value) && row.value.length <= 200 : SLUG.test(row.slug);
+
+// `cards` names the picture of the section, for one that has none of its own.
+const KINDS = {
+  post: { rows: 'posts', pathOf: postPath, card: 'blog', altOf: (row) => row.coverAlt || row.title, sizeOf: (row) => row.coverSize },
+  project: {
+    rows: 'projects',
+    pathOf: projectPath,
+    card: 'projects',
+    altOf: (row) => [row.title, row.subtitle].filter(Boolean).join(', '),
+    sizeOf: (row) => row.thumbnailContents?.[0] || row.bannerImgSize,
+  },
+  lab: { rows: 'things', pathOf: labPath, card: 'codingLab', altOf: (row) => row.name, sizeOf: (row) => row.pictureSize },
+};
 
 const inside = (folder, path) => {
   const file = resolve(folder, `.${decodeURI(path)}`);
@@ -73,8 +91,11 @@ const inside = (folder, path) => {
 
 /** The first of these pictures that is there: drawn at build, drawn since, the cover itself, the section's. */
 const pictureOf = async ({ kind, row }, { built, folder }) => {
+  const { card, altOf, sizeOf } = KINDS[kind];
+  // A part of the site has a drawing of its own in the build.
+  if (row.builtin) return { image: built.things?.[row.builtin] || built.cards[card] || built.cards.projects };
   const name = shareName(kind, row, built.look);
-  const alt = kind === 'post' ? row.coverAlt || row.title : [row.title, row.subtitle].filter(Boolean).join(', ');
+  const alt = altOf(row);
   if (existsSync(join(folder, 'share', name))) return { image: { url: `${SITE}/share/${name}`, ...PICTURE, alt } };
   if (existsSync(join(folder, 'live/share', name))) return { image: { url: `${SITE}/live/share/${name}`, ...PICTURE, alt }, name };
 
@@ -83,11 +104,11 @@ const pictureOf = async ({ kind, row }, { built, folder }) => {
   if (/\.(?:png|jpe?g)$/i.test(cover ?? '')) {
     const size = await stat(resolveStoredUploadPath(cover) ?? '').catch(() => null);
     if (size && size.size <= MOST_BYTES) {
-      const { width, height } = (kind === 'post' ? row.coverSize : row.thumbnailContents?.[0] || row.bannerImgSize) || {};
+      const { width, height } = sizeOf(row) || {};
       return { image: { url: `${built.api}/${encodeURI(cover)}`, width, height, alt }, wanted };
     }
   }
-  return { image: built.cards[kind === 'post' ? 'blog' : 'projects'], wanted };
+  return { image: built.cards[card] || built.cards.projects, wanted };
 };
 
 const entryOf = (url, changed, images) =>
@@ -109,7 +130,7 @@ const sitemapWith = (xml, without, added) => {
   return `${head}${open}\n${[...kept, ...added].join('\n')}\n</urlset>\n`;
 };
 
-/** `load` answers { posts, projects }: what a visitor may see, as the public API sends it. */
+/** `load` answers { posts, projects, things }: what a visitor may see, as the public API sends it. Null: nobody knows. */
 const makeLive = ({ folder = siteFolder(), load, log = console }) => {
   let wanted = [];
 
@@ -120,11 +141,10 @@ const makeLive = ({ folder = siteFolder(), load, log = console }) => {
     const live = join(folder, 'live');
     const before = (await readJson(join(live, 'state.json')).catch(() => null)) ?? {};
 
-    const { posts, projects } = JSON.parse(JSON.stringify(await load()));
-    const all = [
-      ...posts.map((row) => ({ kind: 'post', row, path: postPath(row) })),
-      ...projects.map((row) => ({ kind: 'project', row, path: projectPath(row) })),
-    ].filter(isSafe);
+    const loaded = JSON.parse(JSON.stringify(await load()));
+    const all = Object.entries(KINDS)
+      .flatMap(([kind, { rows, pathOf }]) => (loaded[rows] || []).map((row) => ({ kind, row, path: pathOf(row) })))
+      .filter(isSafe);
 
     const files = new Map();
     const state = { pages: {}, gone: [], moved: [] };
@@ -134,7 +154,10 @@ const makeLive = ({ folder = siteFolder(), load, log = console }) => {
 
     for (const { kind, row, path } of all) {
       const print = printOf(kind, row);
-      const old = (row.previousSlugs || []).map((slug) => postPath({ slug })).filter((from) => from !== path);
+      const old = (row.previousSlugs || [])
+        .filter((slug) => isSafe({ kind, row: { slug } }))
+        .map((slug) => KINDS[kind].pathOf({ slug }))
+        .filter((from) => from !== path);
       const same = built.pages[path]?.print === print && existsSync(inside(join(folder, 'pages'), `${path}.html`));
       if (same && !old.length) continue;
 
@@ -143,7 +166,7 @@ const makeLive = ({ folder = siteFolder(), load, log = console }) => {
       const changed = before.pages?.[path]?.print === print ? before.pages[path].changed : new Date().toISOString();
       const own = PAGES[kind](row, { api: built.api, words: built.words, changed });
       // Search engines are told of the post alone, so the old address needs no file once .htaccess knows it.
-      for (const from of old.filter((address) => isSafe({ kind, row: { slug: address.slice('/blog/'.length) } }))) {
+      for (const from of old) {
         files.set(inside(join(live, 'pages'), `${from}.html`), movedPage(template, own, image, from));
         state.moved.push(from);
       }
@@ -151,11 +174,13 @@ const makeLive = ({ folder = siteFolder(), load, log = console }) => {
       if (draw) missing.push(draw);
       files.set(inside(join(live, 'pages'), `${path}.html`), wholePage(template, own, image));
       state.pages[path] = { print, changed };
-      added.push(entryOf(SITE + path, changed, own.images));
+      if (!own.noindex) added.push(entryOf(SITE + path, changed, own.images));
     }
 
     const here = new Set(all.map(({ path }) => path));
-    state.gone = Object.keys(built.pages).filter((path) => !here.has(path) && !state.moved.includes(path));
+    const unknown = Object.values(KINDS).filter(({ rows }) => loaded[rows] === null).map(({ pathOf }) => pathOf({ slug: '' }));
+    state.gone = Object.keys(built.pages)
+      .filter((path) => !here.has(path) && !state.moved.includes(path) && !unknown.some((start) => path.startsWith(start)));
     state.gone.forEach((path) => files.set(inside(join(live, 'gone'), path), ''));
 
     const changes = [...Object.keys(state.pages), ...state.gone, ...state.moved].filter((path) => built.pages[path] || state.pages[path]);
@@ -225,7 +250,16 @@ const live = () => {
     // Here, not above: the controllers load the database.
     const { publicPosts } = require('../../controllers/posts');
     const { publicProjects } = require('../../controllers/projects');
-    own = makeLive({ load: async () => ({ posts: await publicPosts(), projects: await publicProjects() }) });
+    const { publicThings } = require('../../controllers/lab');
+    // New code may start before the migration that makes the table. Posts and projects go on meanwhile.
+    const things = () =>
+      publicThings().catch((error) => {
+        if (error.original?.code === 'ER_NO_SUCH_TABLE') return null;
+        throw error;
+      });
+    own = makeLive({
+      load: async () => ({ posts: await publicPosts(), projects: await publicProjects(), things: await things() }),
+    });
   }
   return own;
 };
@@ -251,4 +285,4 @@ const start = () => {
   setInterval(() => live().refresh(), EVERY_MS).unref();
 };
 
-module.exports = { makeLive, live, watch, start };
+module.exports = { makeLive, live, releasedAt, watch, start };

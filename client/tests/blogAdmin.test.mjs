@@ -10,7 +10,7 @@ import { shownPosts, tagCounts } from '../src/components/Admin/Blog/postList.js'
 import { createPostSession, tidy } from '../src/components/Admin/Blog/session.js';
 import { slugify } from '../src/components/Admin/Blog/slug.js';
 import { fromField, stateOf, toField } from '../src/components/Admin/Blog/when.js';
-import { videoFrom } from '../src/components/Admin/Blog/youtube.js';
+import { videoFrom } from '../src/utils/youtube.js';
 
 const serverSlug = createRequire(import.meta.url)('../../server/utils/slugify.js');
 

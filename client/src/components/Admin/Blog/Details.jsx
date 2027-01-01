@@ -5,6 +5,8 @@ import Address from './Address';
 import Cover from './Cover';
 import Preview from './Preview';
 import Tags from './Tags';
+import { reqFileWrapper } from '../../../axios/requests';
+import { postDescription } from '../../../utils/describe';
 import { fromField, isAhead, momentOf, toField, zoneName } from './when';
 
 const SUMMARY = 320;
@@ -149,9 +151,11 @@ const Details = ({ session, now, facts, knownTags, cover, overlay, onClose, onAs
         </div>
         <Preview
           title={fields.seoTitle || fields.title}
-          summary={fields.seoDescription || fields.summary || facts.first}
+          summary={postDescription({ ...fields, body: facts.first })}
           slug={fields.slug}
-          cover={fields.cover}
+          card={{
+            kind: 'post', title: fields.title, line: fields.cover ? '' : fields.summary, cover: fields.cover ? reqFileWrapper(fields.cover) : '',
+          }}
           publishedAt={fields.publishedAt}
         />
       </section>

@@ -1,6 +1,7 @@
-// Small WebP copies of the pictures of projects and posts. The admin panel takes them as large
-// as they come and a phone would load megabytes. The copies lie beside the site,
-// so they also need no second connection. What a build has made once it keeps.
+// Small WebP copies of the pictures of projects, posts and the coding lab. The
+// admin panel takes them as large as they come and a phone would load megabytes.
+// The copies lie beside the site, so they also need no second connection. What a
+// build has made once it keeps.
 
 import { existsSync, mkdirSync, copyFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -15,7 +16,7 @@ const BANNER = [1280, 2400];
 const POST = [640, 1280];
 const OF_POST = /\bsrc="\/?(uploads\/posts\/[^"?#]+)"/g;
 
-const wanted = ({ details, projects, posts = [] }) => {
+const wanted = ({ details, projects, posts = [], lab }) => {
   const widths = new Map();
   const add = (path, list) => path && widths.set(path, [...new Set([...(widths.get(path) || []), ...list])]);
   [...projects, ...Object.values(details)].forEach((project) => {
@@ -23,6 +24,7 @@ const wanted = ({ details, projects, posts = [] }) => {
     project.thumbnailContents?.forEach(({ url }) => add(url, CARD));
     project.sliderContents?.forEach(({ url }) => add(url, CARD));
   });
+  lab?.forEach(({ picture }) => add(picture, CARD));
   posts.forEach(({ cover, body }) => {
     add(cover, POST);
     [...String(body ?? '').matchAll(OF_POST)].forEach(([, path]) => add(path, POST));
@@ -60,10 +62,11 @@ export const makePictures = async (catalogue) => {
             .resize({ width, withoutEnlargement: true })
             .webp({ quality: QUALITY, effort: 6, smartSubsample: true })
             .toBuffer();
-          // Never half a file, even if the build is stopped here.
+          // Never half a file, even if the build is stopped here or another one runs.
           const file = resolve(KEPT, fileOf(name, width));
-          writeFileSync(`${file}.part`, copy);
-          renameSync(`${file}.part`, file);
+          const part = `${file}.${process.pid}.part`;
+          writeFileSync(part, copy);
+          renameSync(part, file);
         }
       }
       const into = path.startsWith('uploads/posts/') ? postCopies : copies;

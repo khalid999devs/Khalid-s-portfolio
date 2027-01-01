@@ -1,0 +1,99 @@
+@layer components {
+  .lab-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem;
+  }
+  .lab-line {
+    grid-template-columns: 2.25rem 7rem minmax(0, 1fr) auto;
+    background: var(--color-body-main);
+  }
+  .lab-line[data-moves] {
+    z-index: 1;
+    border-color: transparent;
+    border-radius: 0.5rem;
+    background: var(--raised);
+  }
+  .lab-handle {
+    position: relative;
+    margin-left: -0.5rem;
+    touch-action: none;
+    cursor: grab;
+  }
+  .lab-handle:active {
+    cursor: grabbing;
+  }
+  .lab-said {
+    margin-top: 0.2rem;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    color: #b5b5b5;
+  }
+
+  .lab-form {
+    padding-bottom: 1rem;
+  }
+  .lab-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .lab-top > .btn {
+    margin-left: -0.75rem;
+  }
+  .lab-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem 3rem;
+  }
+  .lab-column {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 1.75rem;
+  }
+  .lab-column .field-name {
+    margin-bottom: 0;
+  }
+  .lab-drawing {
+    width: 7rem;
+    margin-top: 0.5rem;
+    border-radius: 0.375rem;
+  }
+  /* In sight on a long form, and over its end. */
+  .lab-save {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding-block: 0.875rem;
+    border-top: 1px solid var(--line);
+    background: var(--color-body-main);
+    font-size: 0.875rem;
+    color: var(--soft);
+  }
+  @media (min-width: 1100px) {
+    .lab-columns {
+      grid-template-columns: minmax(0, 1fr) 21rem;
+    }
+  }
+  @media (max-width: 639.98px) {
+    .lab-line {
+      grid-template-columns: 2rem 4.5rem minmax(0, 1fr) auto;
+      gap: 0.75rem;
+    }
+    .posts-head > .lab-actions,
+    .posts-head > .lab-actions > .btn {
+      flex: 1 1 auto;
+    }
+  }
+}

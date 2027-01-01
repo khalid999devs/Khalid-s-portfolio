@@ -101,3 +101,4 @@ module.exports = (db) => {
   const posts = standIn(db.Post);
   return { ...posts, clear: () => Promise.all([posts.clear(), versions.clear()]) };
 };
+module.exports.standIn = standIn;

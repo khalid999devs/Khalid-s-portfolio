@@ -3,10 +3,10 @@ import PropTypes from 'prop-types';
 import { slugify } from './slug';
 
 /**
- * The end of the address. Made from the title until the post is out. Afterwards
+ * The end of the address. Made from the title until it is out. Afterwards
  * a change is possible, with a word about what happens to the old one.
  */
-const Address = ({ slug, saved, title, live, wasOut, onChange }) => {
+const Address = ({ folder = 'blog', slug, saved, title, live, wasOut, onChange }) => {
   const [typed, setTyped] = useState(null);
   const [wrong, setWrong] = useState('');
   const id = useId();
@@ -40,7 +40,7 @@ const Address = ({ slug, saved, title, live, wasOut, onChange }) => {
         )}
       </label>
       <div className='address'>
-        <span aria-hidden>/blog/</span>
+        <span aria-hidden>/{folder}/</span>
         <input
           id={id}
           type='text'
@@ -67,10 +67,10 @@ const Address = ({ slug, saved, title, live, wasOut, onChange }) => {
       </div>
       <div id={`${id}-help`}>
         {wrong && <p role='alert' className='field-wrong'>{wrong}</p>}
-        {!wrong && typed !== null && next !== typed && <p className='field-help'>It becomes /blog/{next || '…'}</p>}
+        {!wrong && typed !== null && next !== typed && <p className='field-help'>It becomes /{folder}/{next || '…'}</p>}
         {!wrong && moves && (
           <p className='field-note'>
-            The address changes. Links to /blog/{saved} keep working and lead to the new one.
+            The address changes. Links to /{folder}/{saved} keep working and lead to the new one.
           </p>
         )}
       </div>
@@ -79,6 +79,7 @@ const Address = ({ slug, saved, title, live, wasOut, onChange }) => {
 };
 
 Address.propTypes = {
+  folder: PropTypes.string,
   slug: PropTypes.string.isRequired,
   saved: PropTypes.string.isRequired,
   title: PropTypes.string.isRequired,

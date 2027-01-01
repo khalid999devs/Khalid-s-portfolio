@@ -181,7 +181,7 @@ test('only an address that can be a file name gets a page', () => {
 test('a post that is newer than the build reaches the app', () => {
   const given = { routes: ['/blog'], projects: [{ id: 1, value: 'a' }], origin: 'https://example.com' };
   const rules = rewriteRules({ ...given, posts: true });
-  const pattern = new RegExp(/RewriteRule (\S+) \/index\.html \[L\]$/.exec(rules)[1]);
+  const pattern = new RegExp(/RewriteRule (\^blog\S+) \/index\.html \[L\]/.exec(rules)[1]);
   assert.match('blog/new-post', pattern);
   ['blog/a/b', 'blog/', 'blog', 'blog/x.php', 'other/new-post'].forEach((path) => assert.doesNotMatch(path, pattern));
   assert.doesNotMatch(rewriteRules(given), /pages\/blog/);

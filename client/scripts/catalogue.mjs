@@ -69,7 +69,7 @@ export const inBatches = async (items, work) => {
   return results;
 };
 
-export const NOTHING = { projects: [], details: {}, settings: {}, about: {}, posts: [], problems: [] };
+export const NOTHING = { projects: [], details: {}, settings: {}, about: {}, posts: [], lab: null, problems: [] };
 
 /**
  * The posts in full, newest first. A server that has no blog yet answers 404, and
@@ -91,6 +91,21 @@ const fetchPosts = async (problems) => {
   return full.filter((post, i) => post?.slug === posts[i].slug);
 };
 
+/** The things in the coding lab, or null from a server that has none yet. Then the site shows its own parts. */
+const fetchLab = async (problems, upwork) => {
+  const listed = await readApi('/api/lab').catch((error) => {
+    if (error.status !== 404) problems.push(error.message);
+    return null;
+  });
+  if (!Array.isArray(listed)) return null;
+  // The Upwork copy shows the parts of the site alone, so it gets no picture of anything else.
+  return listed.filter((thing) => !upwork || thing?.builtin).filter((thing) => {
+    const safe = isSafePostSlug(thing?.slug) && Boolean(thing.name);
+    if (!safe) problems.push(`lab ${JSON.stringify(thing?.id)} left out, its address is unusable: ${JSON.stringify(thing?.slug)}`);
+    return safe;
+  });
+};
+
 /** Everything the public API says, asked once per build. Never throws. The Upwork copy has no blog. */
 export const fetchCatalogue = async ({ upwork = false } = {}) => {
   if (!API_URL) {
@@ -104,11 +119,12 @@ export const fetchCatalogue = async ({ upwork = false } = {}) => {
       return otherwise;
     });
 
-  const [listed, settings, about, posts] = await Promise.all([
+  const [listed, settings, about, posts, lab] = await Promise.all([
     optional('/api/projects', []),
     optional('/api/settings', {}),
     optional('/api/about', {}),
     upwork ? [] : fetchPosts(problems),
+    fetchLab(problems, upwork),
   ]);
   const projects = (Array.isArray(listed) ? listed : []).filter((project) => {
     const safe = isSafeSlug(project?.value) && isSafeId(project?.id);
@@ -124,7 +140,7 @@ export const fetchCatalogue = async ({ upwork = false } = {}) => {
 
   const full = await inBatches(projects, ({ id }) => optional(`/api/projects/${id}`, null));
   const details = Object.fromEntries(full.filter(Boolean).map((project) => [project.id, project]));
-  return { projects, details, settings, about, posts, problems };
+  return { projects, details, settings, about, posts, lab, problems };
 };
 
 // Left in dist by the build for the steps after it, so all of them describe the

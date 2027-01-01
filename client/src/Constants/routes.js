@@ -38,6 +38,21 @@ export const summarise = (text, limit = 155) => {
   return `${clean.slice(0, limit).replace(/[\s,.]+\S*$|[\uD800-\uDBFF]$/, '')}…`;
 };
 
+// The same as in server/utils/pages/tags.js, tests/share.test.mjs compares them.
+const MOST_TITLE = 70;
+const LEAST_DESCRIPTION = 60;
+/** The title of a page: with the name of the site when there is room for it. */
+export const headTitle = (title) => {
+  const whole = withSiteName(title);
+  return whole.length <= MOST_TITLE ? whole : summarise(title, MOST_TITLE - 1);
+};
+/** `more` is one more sentence for a text that says too little in a search result. */
+export const described = (text, more) => {
+  const said = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (said.length >= LEAST_DESCRIPTION) return summarise(said);
+  return [said && `${said}${/[.!?…]$/.test(said) ? '' : '.'}`, more].filter(Boolean).join(' ');
+};
+
 // The blog is not part of the Upwork copy: no route, no link, no file.
 // Plain Node has no import.meta.env and always means the main site.
 const blogRoutes =
@@ -119,11 +134,11 @@ export const publicRoutes = [
     path: '/coding-lab',
     title: 'Coding Lab, things to play with | Khalid Ahammed',
     description:
-      'Small things to play with by Khalid Ahammed. A jump, ten agents, a 22 bit adder and a drawing board.',
+      'Small things Khalid Ahammed made to play with and to learn from. Most of them run right here in the browser. Open one and take it apart.',
     sitemap: true,
   },
   {
-    // The address to share one of them with. It leads on to the home page, see Constants/lab.js.
+    // One of them. A part of the home page leads on to it, see Constants/lab.js.
     id: 'labThing',
     path: '/coding-lab/:id',
     sitemap: false,

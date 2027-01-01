@@ -37,7 +37,7 @@ const CONTACT = new RegExp(
   ].map(({ source }) => source).join('|'),
   'gi'
 );
-const NOT_TEXT = ['id', 'value', 'bannerImg', ...LINKS];
+const NOT_TEXT = ['id', 'value', 'bannerImg', 'slug', 'builtin', 'picture', ...LINKS];
 
 // The Upwork build does not even hold an address that leads past Upwork.
 const withoutPersonal = (row) =>
@@ -99,6 +99,16 @@ export const asAbout = (row, { upwork = false } = {}) => ({
   education: entries(row?.education, upwork),
   achievement: entries(row?.achievement, upwork),
 });
+
+const PART = ['slug', 'builtin', 'name', 'line', 'description', 'picture', 'pictureSize'];
+const THING = [...PART, 'previousSlugs', 'body', 'createdAt', 'updatedAt'];
+
+/** The things in the coding lab. What the owner added links to the personal site, so the Upwork copy has only the parts of the site. */
+export const asThings = (rows, { upwork = false } = {}) => {
+  const usable = (Array.isArray(rows) ? rows : []).filter((row) => row?.slug && row.name);
+  if (upwork) return usable.filter(({ builtin }) => builtin).map((row) => withoutPersonal(pick(row, PART)));
+  return usable.map((row) => ({ ...pick(row, THING), ...(row.builtin ? {} : { links: withUrl(row.links) }) }));
+};
 
 /** Keeps the object in use when the answer says the same, so nothing renders again. */
 export const newer = (was, now) =>

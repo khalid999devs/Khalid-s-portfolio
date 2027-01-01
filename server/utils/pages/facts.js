@@ -16,6 +16,7 @@ const PRINTED = {
     'title', 'value', 'subtitle', 'overview', 'role', 'siteLink', 'codeLink', 'designLink', 'links', 'date',
     'locationYear', 'techStack', 'bannerImg', 'thumbnailContents', 'sliderContents', 'videos',
   ],
+  lab: ['slug', 'builtin', 'name', 'line', 'description', 'body', 'picture', 'pictureSize', 'links'],
 };
 const MEDIA = ['thumbnailContents', 'sliderContents', 'videos'];
 
@@ -26,28 +27,27 @@ const factOf = (row, field) => {
   return MEDIA.includes(field) && Array.isArray(value) ? value.map((item) => item?.url ?? null) : value;
 };
 
-/** Changes with everything a page shows. `kind` is post or project, `row` what the public API answers. */
+/** Changes with everything a page shows. `kind` is post, project or lab, `row` what the public API answers. */
 const printOf = (kind, row) => sha(PRINTED[kind].map((field) => factOf(row, field)), 16);
 
-const MOST_LINE = 110;
-
-/** The first sentences of a summary, as far as they fit below a title. */
-const opening = (text) => {
-  let said = '';
-  for (const sentence of String(text ?? '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?…]) /)) {
-    const longer = said ? `${said} ${sentence}` : sentence;
-    if (longer.length > MOST_LINE) break;
-    said = longer;
-  }
-  return said;
+const COVERS = {
+  post: ({ cover }) => cover,
+  project: ({ thumbnailContents, bannerImg }) => thumbnailContents?.[0]?.url || bannerImg,
+  lab: ({ picture }) => picture,
 };
+const coverOf = (kind, row) => COVERS[kind](row) || null;
 
-const coverOf = (kind, row) => (kind === 'post' ? row.cover : row.thumbnailContents?.[0]?.url || row.bannerImg) || null;
+const LINES = {
+  // The cover of a post says enough.
+  post: ({ cover, summary }) => (cover ? '' : summary),
+  project: ({ subtitle }) => subtitle,
+  lab: ({ line }) => line,
+};
 
 /** What stands in the share picture. */
 const shareOf = (kind, row) => ({
-  title: row.title,
-  line: kind === 'post' ? opening(row.summary) : row.subtitle || '',
+  title: kind === 'lab' ? row.name : row.title,
+  line: LINES[kind](row) || '',
   cover: coverOf(kind, row),
 });
 

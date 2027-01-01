@@ -62,7 +62,7 @@ The parts that took the most thought:
 | `/projects` | Everything I built, filtered by kind. The filter is in the address, so it can be shared |
 | `/singleProject/:value` | One project: facts, links, the story, video, pictures and tools. TieProof has a small working demo |
 | `/about-me` | Who I am, what I can do for you, where I worked, what I studied and won |
-| `/coding-lab` | Doors to the parts you can take apart, the jump, the agents, the adder and the drawing board |
+| `/coding-lab` | Small things to take apart. The jump, the agents, the adder and the drawing board are on the home page, and everything added in the panel gets a page of its own at `/coding-lab/:slug` |
 | Anything else | A 404 made of the same dots, the mouse pushes them apart |
 
 Across all of them:
@@ -73,6 +73,10 @@ Across all of them:
 - Every public page is also plain HTML, made at build time, with its own title,
   description, preview and structured data. A crawler without JavaScript reads
   the same text as a visitor.
+- Nobody has to think about search or previews. A name, a few words and one
+  picture are enough: the title, the description, the structured data, the
+  sitemap and the picture a chat shows are made from them. The panel shows that
+  picture while you type.
 - The CV is a live file. Upload a PDF in the panel and the link serves it at
   once. If none is published, the link is not there.
 - Everything works with a keyboard, with reduced motion and without WebGL2.
@@ -85,6 +89,7 @@ Behind a login at `/admin-login`. Every route under `/admin` is gated.
 | --- | --- |
 | **Dashboard** | Live counts, plus two charts: email and SMS delivery over 30 days, and visitor frequency over the same window |
 | **Projects** | Create, edit, delete, reorder by dragging, and search. Banner images, thumbnails, slider images and video upload from here |
+| **Coding Lab** | Add, edit, hide, reorder and delete what stands on `/coding-lab`: a name, one line, a text, a picture and links. The four parts of the home page keep their place and can get other words or be hidden |
 | **Settings, Technologies** | The technology groups on the About page |
 | **Settings, Personal info** | Employment, education and achievements. Collapsible rows, drag to reorder, new entries appear at the top |
 | **Settings, Resume** | Upload a PDF to replace the published one. The old file is deleted only after the database row updates |

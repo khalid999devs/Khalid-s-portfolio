@@ -1,7 +1,8 @@
 import NumberedText from './NumberedText';
-import Visibility from '../Visibility';
+import Visibility from '../../Visibility';
 import { MdOpenInNew, MdOutlineDelete } from 'react-icons/md';
 import PropTypes from 'prop-types';
+import { hideProject } from '../../../../axios/projects';
 import { projectPath } from '../../../../Constants/routes';
 
 const STEPS = [
@@ -25,7 +26,14 @@ const ProgressAndDel = ({ formMode, setFormMode, project, onDelete, onHidden, on
 
     {project && (
       <div className='flex flex-wrap items-center gap-3'>
-        <Visibility id={project.id} hidden={project.hidden} onChange={onHidden} onWrong={onWrong} />
+        <Visibility
+          hidden={project.hidden}
+          onFlip={async (next) => {
+            await hideProject(project.id, next);
+            onHidden(next);
+          }}
+          onWrong={onWrong}
+        />
         {!project.hidden && (
           <a href={projectPath(project)} target='_blank' rel='noreferrer' className='btn is-small'>
             <MdOpenInNew aria-hidden='true' /> Open

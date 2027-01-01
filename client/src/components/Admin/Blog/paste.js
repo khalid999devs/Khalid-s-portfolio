@@ -1,5 +1,5 @@
 import { languageKey } from './languages.js';
-import { videoFrom } from './youtube.js';
+import { videoFrom } from '../../../utils/youtube.js';
 
 // HTML from the clipboard, brought down to what a post can hold. Word, Google
 // Docs and Notion each write it in their own way, mostly as styled spans.

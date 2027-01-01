@@ -1,12 +1,12 @@
-// Draws the picture a chat shows for a post or a project that is newer than the
-// last build of the site. The host has no image library, and this browser has
+// Draws the picture a chat shows for a post, a project or a thing in the lab that
+// is newer than the last build of the site. The host has no image library, and this browser has
 // everything else: the owner is here whenever something changes. The server says
 // what is missing, so a picture that failed is made the next time.
 import axios from 'axios';
 
 const SHARE = '/api/share';
 const WRITES = /^(?:post|put|patch|delete)$/i;
-const CONTENT = /\/api\/(?:posts|projects)\b/;
+const CONTENT = /\/api\/(?:posts|projects|lab)\b/;
 // Somebody who is writing saves again and again.
 const PATIENCE_MS = 2500;
 const QUIETLY = { quiet: true };
@@ -25,30 +25,29 @@ const loaded = async (svg) => {
   }
 };
 
-/** The same layout as in scripts/share.mjs. */
-export const paint = async ({ title, line }, cover) => {
-  const [{ canWrite, card, HEIGHT, MOST_BYTES, WIDTH }, { default: letters }] = await Promise.all([
-    import('../../share/card'),
-    import('../../share/letters.json'),
-  ]);
-  const writes = canWrite(letters, title);
-  if (!writes && !cover) return null;
-  const { svg, spots } = card(letters, {
-    words: writes ? [['loud', title]] : [],
-    line: writes && canWrite(letters, line) ? line : '',
-    pictures: cover ? [cover] : [],
-    ...(writes ? {} : { place: 'alone' }),
-  });
+const parts = () => Promise.all([import('../../share/card'), import('../../share/letters.json')]);
 
-  const canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
+/** The same picture as in scripts/share.mjs. `wanted`: { kind, title, line }. `cover`: something a canvas can draw, or null. */
+export const drawOn = async (canvas, wanted, cover) => {
+  const [{ card, drawingOf, HEIGHT, WIDTH }, { default: letters }] = await parts();
+  const { svg, spots } = card(letters, { ...drawingOf(letters, { ...wanted, cover }), pictures: cover ? [cover] : [] });
+  const ground = await loaded(svg);
+
+  Object.assign(canvas, { width: WIDTH, height: HEIGHT });
   const context = canvas.getContext('2d');
   context.imageSmoothingQuality = 'high';
-  context.drawImage(await loaded(svg), 0, 0, WIDTH, HEIGHT);
+  context.drawImage(ground, 0, 0, WIDTH, HEIGHT);
   spots.forEach(({ x, y, width, height }) => {
     context.drawImage(cover, x, y, width, height);
     context.strokeStyle = 'rgb(255 255 255 / 0.28)';
     context.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
   });
+};
+
+const paint = async (wanted, cover) => {
+  const canvas = document.createElement('canvas');
+  await drawOn(canvas, wanted, cover);
+  const [{ MOST_BYTES }] = await parts();
   for (const quality of [0.88, 0.8, 0.7, 0.55]) {
     const file = await toFile(canvas, quality);
     if (file && file.size <= MOST_BYTES) return file;

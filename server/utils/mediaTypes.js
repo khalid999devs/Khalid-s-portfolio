@@ -98,9 +98,13 @@ const POST_FIELD_RULES = Object.freeze({
   [POST_PICTURE_FIELD]: Object.freeze(['image', 'animation']),
 });
 
+// Written to lab/<id>/.
+const LAB_PICTURE_FIELD = 'labPicture';
+
 const FIELD_RULES = Object.freeze({
   ...PROJECT_FIELD_RULES,
   ...POST_FIELD_RULES,
+  [LAB_PICTURE_FIELD]: Object.freeze(['image']),
   resume: Object.freeze(['document']),
 });
 
@@ -145,6 +149,7 @@ module.exports = {
   RESUME_FIELD,
   POST_COVER_FIELD,
   POST_PICTURE_FIELD,
+  LAB_PICTURE_FIELD,
   detectFileType,
   isTypeAllowedForField,
   namesForField,

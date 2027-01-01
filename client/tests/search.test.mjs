@@ -91,8 +91,8 @@ test('a deleted project is not taken for one that is still to come', () => {
   const release = (projects, before) => rewriteRules({ routes: [], projects, origin: 'https://example.com', before });
   const first = release([{ id: 4, value: 'a' }, { id: 21, value: 'b' }]);
   const second = release([{ id: 4, value: 'a' }], first);
-  assert.ok(second.endsWith(`${above(21)}$ /index.html [L]`));
-  assert.ok(release([{ id: 4, value: 'a' }], second).endsWith(`${above(21)}$ /index.html [L]`));
+  assert.ok(second.includes(`(?:@|%40)${above(21)}$ /index.html [L]\n`));
+  assert.ok(release([{ id: 4, value: 'a' }], second).includes(`(?:@|%40)${above(21)}$ /index.html [L]\n`));
 });
 
 test('the static page keeps the words and the links and drops the rest', () => {

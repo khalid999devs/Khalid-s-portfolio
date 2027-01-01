@@ -1,17 +1,15 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { MdOutlineVisibility, MdOutlineVisibilityOff } from 'react-icons/md';
-import { hideProject } from '../../../axios/projects';
 
-/** Whether visitors see the project, and the button to change it. */
-const Visibility = ({ id, hidden, onChange, onWrong }) => {
+/** Whether visitors see something, and the button to change it. `onFlip` saves what it gets. */
+const Visibility = ({ hidden, onFlip, onWrong }) => {
   const [busy, setBusy] = useState(false);
 
   const flip = async () => {
     setBusy(true);
     try {
-      await hideProject(id, !hidden);
-      onChange(!hidden);
+      await onFlip(!hidden);
     } catch (error) {
       onWrong(error.message);
     }
@@ -32,9 +30,8 @@ const Visibility = ({ id, hidden, onChange, onWrong }) => {
 };
 
 Visibility.propTypes = {
-  id: PropTypes.number.isRequired,
   hidden: PropTypes.bool.isRequired,
-  onChange: PropTypes.func.isRequired,
+  onFlip: PropTypes.func.isRequired,
   onWrong: PropTypes.func.isRequired,
 };
 

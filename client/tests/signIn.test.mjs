@@ -10,7 +10,7 @@ registerHooks({
     if (name === './requests') {
       return { url: 'data:text/javascript,export const reqs = { ADMIN_LOGIN: "/login" }', shortCircuit: true };
     }
-    return next(name === './words' ? './words.js' : name, context);
+    return next(['./words', './caller'].includes(name) ? `${name}.js` : name, context);
   },
 });
 const { signIn } = await import('../src/axios/posts.js');

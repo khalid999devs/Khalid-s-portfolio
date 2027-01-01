@@ -1,40 +1,8 @@
 import axios from 'axios';
 import { reqs } from './requests';
-import { wordsFor } from './words';
+import { caller, LONGEST_WAIT, RequestError } from './caller';
 
-const POSTS = '/api/posts';
-// A laptop that slept can leave a request open for good.
-const LONGEST_WAIT = 60000;
-
-/** What went wrong, in words for the person writing. `status` is 0 without an answer. */
-export class PostError extends Error {
-  constructor(error) {
-    const status = error.response?.status ?? 0;
-    super(wordsFor(error));
-    this.name = 'PostError';
-    this.status = status;
-  }
-}
-
-const call = async (method, path = '', { data, ...options } = {}) => {
-  try {
-    const answer = await axios({ method, url: `${POSTS}${path}`, data, timeout: LONGEST_WAIT, ...options });
-    return answer.data.result;
-  } catch (error) {
-    throw new PostError(error);
-  }
-};
-
-const upload = (path, field, file, onProgress) => {
-  const data = new FormData();
-  data.append(field, file, file.name || 'picture');
-  return call('post', path, {
-    data,
-    // A long picture on a slow line shows its progress instead.
-    timeout: 0,
-    onUploadProgress: ({ loaded, total }) => onProgress?.(total ? loaded / total : 0),
-  });
-};
+const { call, upload } = caller('/api/posts');
 
 export const listPosts = () => call('get', '/admin');
 export const readPost = (id) => call('get', `/admin/${id}`);
@@ -62,6 +30,6 @@ export const signIn = async (userName, password) => {
     // Quiet: a wrong password must not open the sign-in this comes from.
     await axios.post(reqs.ADMIN_LOGIN, { userName, password }, { quiet: true, timeout: LONGEST_WAIT });
   } catch (error) {
-    throw new PostError(error);
+    throw new RequestError(error);
   }
 };

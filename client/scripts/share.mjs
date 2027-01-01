@@ -6,8 +6,8 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import facts from '../../server/utils/pages/facts.js';
-import { LAB } from '../src/Constants/lab.js';
-import { canWrite, card, HEIGHT, MOST_BYTES, WIDTH } from '../src/share/card.js';
+import { LAB, LISTED, thingsOf } from '../src/Constants/lab.js';
+import { canWrite, card, drawingOf, HEIGHT, MOST_BYTES, WIDTH } from '../src/share/card.js';
 import { pictureName } from '../src/utils/pictureName.js';
 import { API_URL, projectDirectory } from './catalogue.mjs';
 
@@ -46,8 +46,8 @@ export const draw = async ({ pictures = [], ...rest }) => {
   );
   const { svg, spots } = card(LETTERS, { ...rest, pictures: open });
   const layers = await Promise.all(
-    spots.map(async ({ x, y, width, height, open: bare }, i) => {
-      const picture = image(open[i].data).resize(width, height, { fit: 'cover' });
+    spots.map(async ({ x, y, width, height, open: bare, whole }, i) => {
+      const picture = image(open[i].data).resize(width, height, { fit: whole ? 'contain' : 'cover', background: '#0c0c0c' });
       if (bare) return { input: await picture.toBuffer(), left: x, top: y, blend: (await image(open[i].data).metadata()).hasAlpha ? 'over' : 'lighten' };
       const frame = `<svg width="${width}" height="${height}"><rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" fill="none" stroke="#fff" stroke-opacity="0.28"/></svg>`;
       return { input: await picture.flatten({ background: '#0b0b0c' }).composite([{ input: Buffer.from(frame) }]).toBuffer(), left: x, top: y };
@@ -60,9 +60,10 @@ const hash = (...parts) => parts.reduce((sum, part) => sum.update(part), createH
 
 const keep = (name, bytes) => {
   mkdirSync(KEPT, { recursive: true });
-  // Never half a file, even if the build is stopped here.
-  writeFileSync(resolve(KEPT, `${name}.part`), bytes);
-  renameSync(resolve(KEPT, `${name}.part`), resolve(KEPT, name));
+  // Never half a file, even if the build is stopped here or another one runs.
+  const part = resolve(KEPT, `${name}.${process.pid}.part`);
+  writeFileSync(part, bytes);
+  renameSync(part, resolve(KEPT, name));
 };
 
 /** An upload: the copy the build has made of it, or the original. */
@@ -76,41 +77,78 @@ const coverFile = async (path) => {
 
 const still = (name) => read(`public/${name}.webp`);
 const gray = async (file) => (await sharp())(file).grayscale().toBuffer();
-/** The middle of a picture that is wider than high. */
-const middle = async (file) => {
+/** A part of a picture: from left and top, width and height, all as shares of 1. */
+const part = async (file, [left, top, width, height], light = 1) => {
+  const image = (await sharp())(file);
+  const size = await image.metadata();
+  const at = { left: left * size.width, top: top * size.height, width: width * size.width, height: height * size.height };
+  return image.extract(Object.fromEntries(Object.entries(at).map(([side, value]) => [side, Math.round(value)]))).linear(light, 12 - 12 * light).toBuffer();
+};
+/** Comes out of the dark at the left instead of starting there. */
+const risen = async (file) => {
   const image = (await sharp())(file);
   const { width, height } = await image.metadata();
-  return image.extract({ left: Math.round((width - height) / 2), top: 0, width: height, height }).toBuffer();
+  const dark = `<svg width="${width}" height="${height}"><linearGradient id="a"><stop stop-color="#0c0c0c"/><stop offset="1" stop-color="#0c0c0c" stop-opacity="0"/></linearGradient><rect width="${Math.round(width * 0.2)}" height="${height}" fill="url(#a)"/></svg>`;
+  return image.composite([{ input: Buffer.from(dark) }]).toBuffer();
 };
-const covers = (rows, kind) =>
-  Promise.all(rows.map((row) => shareOf(kind, row).cover).filter(Boolean).slice(0, 3).reverse().map(coverFile));
+const robot = () => part(still('stills/robot'), [0.2256, 0, 0.5488, 1]);
+const galaxy = async () => risen(await part(still('stills/sky'), [0.43, 0.04, 0.57, 0.912], 1.7));
+const jumper = () => part(still('stills/jump'), [0.14, 0.24, 0.74, 0.76]);
+
+/** The covers of the first ones that have one, in the order of the page. */
+const covers = (rows, kind, most) => Promise.all(rows.map((row) => shareOf(kind, row).cover).filter(Boolean).slice(0, most).map(coverFile));
+
+const labListed = (lab) => (lab ? thingsOf(lab) : LISTED);
+/** The parts of the site, with the words of the owner. */
+export const labParts = (lab) => LAB.map((part) => labListed(lab).find(({ builtin }) => builtin === part.builtin) || part);
+/** The things in the picture of the lab: the first four that have one. */
+export const labPictured = (lab) => labListed(lab).filter(({ builtin, picture }) => builtin || picture).slice(0, 4);
+/** An upload is framed like a cover, the rest is a part of the night. */
+const labPlace = ({ builtin, picture, unlisted }) => {
+  if (picture) return { place: 'one', file: () => coverFile(picture) };
+  const drawn = { jump: jumper, agents: () => risen(still('lab/agents')) };
+  return { place: 'open', file: unlisted ? galaxy : drawn[builtin] || (() => still(`lab/${builtin}`)) };
+};
+
+/** The one with the most to see comes first, because that place is the largest. */
+const richestFirst = async (files) => {
+  const image = await sharp();
+  const seen = await Promise.all(files.map(async (file) => ({ file, entropy: (await image(file).stats()).entropy })));
+  return seen.sort((a, b) => b.entropy - a.entropy).map(({ file }) => file);
+};
 
 /** What the pages say that are no project and no post. The words are those of the page. */
-const sections = ({ projects, posts }) => ({
+const sections = ({ projects, posts, lab }) => ({
   projects: async () => ({
-    place: 'pile', words: [['plain', 'Here’s what'], ['loud', 'I’ve built']], line: 'Mobile apps, web products and the AI inside them',
-    pictures: await covers(projects, 'project'),
+    place: 'tiles', words: [['plain', 'Here’s what'], ['loud', 'I’ve built']], line: 'Mobile apps, web products and the AI inside them',
+    pictures: await covers(projects, 'project', 4),
   }),
   about: async () => ({
     place: 'open', words: [['plain', 'Hi, I’m'], ['loud', 'Khalid']], line: 'Software engineer in Bangladesh. I work remotely.',
     pictures: [await gray(still('Images/About/khalid'))],
   }),
   blog: async () => ({
-    place: 'pile', words: [['plain', 'What I'], ['loud', 'found out']], line: 'Short posts about mobile, web, system design and AI',
-    pictures: await covers(posts, 'post'),
+    place: 'tiles', words: [['plain', 'What I'], ['loud', 'found out']], line: 'Short posts about mobile, web, system design and AI',
+    pictures: await richestFirst(await covers(posts, 'post', 3)),
   }),
   contact: async () => ({
     place: 'open', words: [['plain', 'How can I'], ['loud', 'help?']], line: 'Hire me, start a project or just say hi',
-    pictures: [await middle(still('stills/robot'))],
+    pictures: [await robot()],
   }),
   codingLab: async () => ({
-    place: 'grid', words: [['loud', 'Coding Lab']], line: 'Small things I made for this site. Take one apart.',
-    pictures: LAB.filter(({ shown }) => shown).map(({ id }) => still(`lab/${id}`)),
+    place: 'tiles', words: [['loud', 'Coding Lab']], line: 'Small things I made. Take one apart.',
+    pictures: await Promise.all(labPictured(lab).map(({ builtin, picture }) => labPlace({ builtin, picture }).file())),
   }),
   ...Object.fromEntries(
-    LAB.map(({ id, name, line, shown }) => [
-      `lab-${id}`,
-      async () => ({ place: 'open', words: [['loud', name]], line, pictures: [shown ? still(`lab/${id}`) : await middle(still('stills/sky'))] }),
+    labParts(lab).map((part) => [
+      `lab-${part.builtin}`,
+      async () => {
+        const { place, file } = labPlace(part);
+        return {
+          place, words: [['loud', canWrite(LETTERS, part.name) ? part.name : 'Coding Lab']], line: canWrite(LETTERS, part.line) ? part.line : '',
+          pictures: [await file()],
+        };
+      },
     ])
   ),
 });
@@ -120,7 +158,7 @@ const sections = ({ projects, posts }) => ({
  * `of(kind, row)` and `at(section)`: { name, alt }. Throws when a section has
  * none, because everything else falls back to them.
  */
-export const makeShares = async ({ details, projects, posts }, directory) => {
+export const makeShares = async ({ details, projects, posts, lab }, directory) => {
   const problems = [];
   const names = new Map();
   const target = resolve(directory, 'share');
@@ -136,7 +174,7 @@ export const makeShares = async ({ details, projects, posts }, directory) => {
   keep(homeName, home);
   ship('home', homeName);
 
-  for (const [id, describe] of Object.entries(sections({ projects, posts }))) {
+  for (const [id, describe] of Object.entries(sections({ projects, posts, lab }))) {
     const drawing = await describe();
     if (!drawing.pictures.length) drawing.place = 'none';
     const name = `${id.toLowerCase()}-${hash(LOOK, JSON.stringify([drawing.place, drawing.words, drawing.line]), ...drawing.pictures)}.jpg`;
@@ -144,17 +182,17 @@ export const makeShares = async ({ details, projects, posts }, directory) => {
     ship(id, name);
   }
 
-  const rows = [...Object.values(details).map((row) => ['project', row]), ...posts.map((row) => ['post', row])];
+  const rows = [
+    ...Object.values(details).map((row) => ['project', row]),
+    ...posts.map((row) => ['post', row]),
+    ...(lab || []).filter(({ builtin }) => !builtin).map((row) => ['lab', row]),
+  ];
   for (const [kind, row] of rows) {
     const name = shareName(kind, row, LOOK);
     try {
       if (!existsSync(resolve(KEPT, name))) {
-        const { title, line, cover } = shareOf(kind, row);
-        const pictures = cover ? [await coverFile(cover)] : [];
-        if (canWrite(LETTERS, title)) {
-          keep(name, await draw({ words: [['loud', title]], line: canWrite(LETTERS, line) ? line : '', pictures }));
-        } else if (cover) keep(name, await draw({ place: 'alone', words: [], pictures }));
-        else throw new Error('its title has letters without an outline and there is no cover');
+        const share = { kind, ...shareOf(kind, row) };
+        keep(name, await draw({ ...drawingOf(LETTERS, share), pictures: share.cover ? [await coverFile(share.cover)] : [] }));
       }
       ship(`${kind} ${row.id}`, name);
     } catch (error) {

@@ -6,8 +6,8 @@ import { PICTURE_TYPES } from './shrink';
 
 const STILL = PICTURE_TYPES.filter((type) => type !== 'image/gif').join(',');
 
-/** The picture of the post in lists and in shared links. */
-const Cover = ({ upload, cover, alt, onChange }) => {
+/** The picture of a post or a thing in lists and in shared links. Without `alt` nobody is asked for it. */
+const Cover = ({ upload, cover, name = 'cover', alt, onChange, onRemove = () => onChange({ cover: null }) }) => {
   const { progress, busy, wrong, take } = upload;
   const fileRef = useRef(null);
   const [over, setOver] = useState(false);
@@ -30,7 +30,7 @@ const Cover = ({ upload, cover, alt, onChange }) => {
       }}
     >
       {cover ? (
-        <img src={reqFileWrapper(cover)} alt={alt} className='cover-picture' />
+        <img src={reqFileWrapper(cover)} alt={alt ?? ''} className='cover-picture' />
       ) : (
         <button type='button' className='cover-empty' onClick={choose} disabled={busy}>
           <MdOutlineImage aria-hidden />
@@ -38,7 +38,7 @@ const Cover = ({ upload, cover, alt, onChange }) => {
         </button>
       )}
       {busy && (
-        <div className='pic-progress' role='progressbar' aria-label='Uploading the cover' aria-valuenow={Math.round(progress * 100)}>
+        <div className='pic-progress' role='progressbar' aria-label={`Uploading the ${name}`} aria-valuenow={Math.round(progress * 100)}>
           <span>{progress ? `${Math.round(progress * 100)}%` : 'Preparing'}</span>
           <i style={{ transform: `scaleX(${Math.max(0.02, progress)})` }} />
         </div>
@@ -46,11 +46,11 @@ const Cover = ({ upload, cover, alt, onChange }) => {
       {cover && (
         <div className='cover-actions'>
           <button type='button' className='btn is-small' onClick={choose} disabled={busy}>Replace</button>
-          <button type='button' className='btn is-small' onClick={() => onChange({ cover: null })} disabled={busy}>Remove</button>
+          <button type='button' className='btn is-small' onClick={onRemove} disabled={busy}>Remove</button>
         </div>
       )}
       {wrong && <p role='alert' className='field-wrong'>{wrong}</p>}
-      {cover && (
+      {cover && alt !== undefined && (
         <label className='field'>
           <span>Alt text</span>
           <input
@@ -67,7 +67,7 @@ const Cover = ({ upload, cover, alt, onChange }) => {
         type='file'
         accept={STILL}
         hidden
-        aria-label='Cover'
+        aria-label={`File for the ${name}`}
         onChange={(event) => {
           take(event.target.files[0]);
           event.target.value = '';
@@ -80,8 +80,10 @@ const Cover = ({ upload, cover, alt, onChange }) => {
 Cover.propTypes = {
   upload: PropTypes.object.isRequired,
   cover: PropTypes.string,
-  alt: PropTypes.string.isRequired,
-  onChange: PropTypes.func.isRequired,
+  name: PropTypes.string,
+  alt: PropTypes.string,
+  onChange: PropTypes.func,
+  onRemove: PropTypes.func,
 };
 
 export default Cover;

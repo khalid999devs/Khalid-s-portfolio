@@ -4,7 +4,7 @@ import { Link, useBlocker, useNavigate } from 'react-router-dom';
 import { EditorContent, useEditorState } from '@tiptap/react';
 import { MdArrowBack, MdOpenInNew, MdOutlineVisibility, MdTune } from 'react-icons/md';
 import { onSignedIn } from '../../../axios/signIn';
-import { copyPost, readPost, savePost } from '../../../axios/posts';
+import { copyPost, readPost, savePost, uploadCover } from '../../../axios/posts';
 import BlockHandle from './BlockHandle';
 import BlockMenu from './BlockMenu';
 import { createCopies } from './copies';
@@ -64,7 +64,10 @@ const Writer = ({ post: opened, knownTags }) => {
   const now = useSyncExternalStore(session.subscribe, session.get);
   const { fields, post, state, live, dirty, phase } = now;
   const sum = useSyncExternalStore(uploads.subscribe, uploads.sum);
-  const cover = useCover(post.id, session.change);
+  const cover = useCover(
+    (file, onProgress) => uploadCover(post.id, file, onProgress),
+    (saved) => session.change({ cover: saved.cover })
+  );
   const going = sum.going + Number(cover.busy);
   const wide = useSyncExternalStore(watchWidth, () => window.matchMedia(WIDE).matches);
 

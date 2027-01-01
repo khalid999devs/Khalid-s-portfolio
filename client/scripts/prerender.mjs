@@ -23,19 +23,22 @@ import tags from '../../server/utils/pages/tags.js';
 import { asPost } from '../src/api/postShape.js';
 import { articleOf, wordsIn } from '../src/components/blog/body.js';
 import { blogOf, FEED, FEED_TITLE } from '../src/components/blog/structured.js';
-import { LAB, labPath, labTitle } from '../src/Constants/lab.js';
+import { LISTED, labDescription, labPath, labTitle, thingsOf } from '../src/Constants/lab.js';
 import { postPath, projectPath, projectTitle, publicRoutes, summarise, withSiteName } from '../src/Constants/routes.js';
 import { PROJECT_WORDS, wordsOf } from '../src/Constants/search.js';
 import { withoutTags } from '../src/utils/present.js';
 import { rewriteRules } from './addresses.mjs';
-import { problemsAcross, problemsOf, problemsOfPicture } from './checkPage.mjs';
+import { adviceOf, problemsAcross, problemsOf, problemsOfPicture } from './checkPage.mjs';
 import { distDirectory, projectDirectory, readCatalogue, SITE_ORIGIN, warn } from './catalogue.mjs';
 import { cataloguePlugin } from './cataloguePlugin.mjs';
 import { sitemap } from './generate-sitemap.mjs';
-import { LOOK, makeShares } from './share.mjs';
+import { LOOK, labParts, labPictured, makeShares } from './share.mjs';
 import { find, parse, textOf, toStaticHtml } from './staticHtml.mjs';
 
-const { articleTags, author, breadcrumb, escapeHtml, NAME, PERSON_ID, postGraph, projectGraph, scriptJson, swap, website, written } = tags;
+const {
+  articleTags, author, breadcrumb, escapeHtml, headTitle, labGraph, labIsFound, NAME, PERSON_ID, postDescription, postGraph, projectDescription,
+  projectGraph, scriptJson, swap, website, written,
+} = tags;
 
 const { VITE_API_URL = '', VITE_IS_UPWORK } = loadEnv('production', projectDirectory, 'VITE_');
 if (VITE_IS_UPWORK === 'true') {
@@ -121,7 +124,9 @@ const GRAPHS = {
       isPartOf: { '@id': website['@id'] },
       mainEntity: {
         '@type': 'ItemList',
-        itemListElement: LAB.filter(({ shown }) => shown).map(({ name }, index) => ({ '@type': 'ListItem', position: index + 1, name })),
+        itemListElement: things.map((thing, index) => ({
+          '@type': 'ListItem', position: index + 1, name: thing.name, ...(thing.builtin ? {} : { url: SITE_ORIGIN + labPath(thing) }),
+        })),
       },
     },
     breadcrumb({ name: 'Coding Lab', path: '/coding-lab' }),
@@ -135,17 +140,20 @@ const catalogue = readCatalogue();
 problems.push(...catalogue.problems);
 
 const posts = catalogue.posts.map(asPost);
+const things = catalogue.lab ? thingsOf(catalogue.lab) : LISTED;
 
 const shares = await makeShares(catalogue, distDirectory);
 problems.push(...shares.problems);
 const shared = (name, alt) => ({ url: `${SITE_ORIGIN}/share/${name}`, width: 1200, height: 630, alt });
+const pictured = (rows, kind, most) => rows.filter((row) => facts.shareOf(kind, row).cover).slice(0, most).map(({ title }) => title);
+const beside = (words, shown) => (shown.length ? `${words} Beside it: ${shown.join(', ')}` : words);
 const SECTION_ALTS = {
   home: 'Khalid Ahammed, software engineer. His portrait made of dots',
-  projects: 'Three of the apps Khalid Ahammed built',
+  projects: beside('Here’s what I’ve built.', pictured(catalogue.projects, 'project', 4)),
   about: 'Portrait of Khalid Ahammed, software engineer in Bangladesh',
-  blog: 'The covers of three posts by Khalid Ahammed',
+  blog: beside('What I found out.', pictured(catalogue.posts, 'post', 3)),
   contact: 'A small robot made of dots beside the words How can I help?',
-  codingLab: 'Four things to play with, a jump, ten agents, an adder and a drawing board',
+  codingLab: beside('Coding Lab. Small things I made.', labPictured(catalogue.lab).map(({ name }) => name)),
 };
 const sectionImage = (id) => shared(shares.at(id), SECTION_ALTS[id]);
 
@@ -186,7 +194,7 @@ const preloads = (tree) => {
 };
 
 /** The words of one address. Fails the build when the page stays empty without a browser. */
-const read = (path, post) => {
+const read = (path, { post, least = 80 } = {}) => {
   let html;
   let early;
   try {
@@ -199,7 +207,7 @@ const read = (path, post) => {
   const tree = parse(html);
   const [main] = [...find(tree, ({ tag }) => tag === 'main'), tree];
   const headings = find(tree, ({ tag }) => tag === 'h1').length;
-  if (textOf(main).trim().length < 80) throw new Error(`${path} says nothing without a browser`);
+  if (textOf(main).trim().length < least) throw new Error(`${path} says nothing without a browser`);
   if (headings !== 1) problems.push(`${path} has ${headings} h1 headings instead of one`);
   const images = find(main, ({ tag }) => tag === 'img')
     // Without a description it is decoration, or belongs to another page.
@@ -214,36 +222,52 @@ const feed =
   `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(FEED_TITLE)}" ` +
   `href="${escapeHtml(VITE_API_URL.replace(/\/+$/, '') + FEED)}" data-page-only />`;
 
+// Nobody has to find a page with nothing on it.
+const EMPTY = { blog: !posts.length, codingLab: !things.length };
+
 const fixed = publicRoutes
   .filter(({ path }) => !path.includes(':'))
   .map(({ id, path, title, description, sitemap: indexed }) => ({
-    ...read(path), path, title, description, image: sectionImage(id), noindex: !indexed, graphOf: GRAPHS[id],
-    ...(id === 'blog' ? { later: [feed], unlisted: !posts.length } : {}),
+    ...read(path, EMPTY[id] ? { least: 40 } : {}), path, title, description, image: sectionImage(id), noindex: !indexed, graphOf: GRAPHS[id],
+    ...(id === 'blog' && { later: [feed] }), unlisted: Boolean(EMPTY[id]),
   }));
 
-// Only to be shared: a visitor is led on to the home page, so search leaves them out.
-const labPages = LAB.map((thing) => {
+// The owner may have little to say about a small thing.
+const LITTLE = 20;
+const labPage = (thing, image) => {
   const path = labPath(thing);
   return {
-    ...read(path), path, title: withSiteName(labTitle(thing)), description: thing.description, noindex: true,
-    image: shared(shares.at(`lab-${thing.id}`), `${thing.name}, made of dots`),
-    graphOf: () => [breadcrumb({ name: 'Coding Lab', path: '/coding-lab' }, { name: thing.name, path })],
+    ...read(path, { least: LITTLE }), path, image, title: headTitle(labTitle(thing)), typed: true, description: labDescription(thing),
+    noindex: !labIsFound(thing), graphOf: (own) => labGraph(thing, own),
   };
+};
+// A part of the site is only to be shared: a visitor is led on to the home page, so search leaves it out.
+const partImage = ({ builtin, name }) => shared(shares.at(`lab-${builtin}`), `${name}, made of dots`);
+const partPages = labParts(catalogue.lab).map((thing) => labPage(thing, partImage(thing)));
+const ownThings = things.filter(({ builtin }) => !builtin);
+const ownPages = ownThings.map((thing) => {
+  const drawn = shares.of('lab', thing);
+  return labPage(thing, drawn ? shared(drawn, thing.name) : sectionImage('codingLab'));
 });
+const labPages = [...partPages, ...ownPages];
+const linked = new Set(fixed.find(({ path }) => path === '/coding-lab').links);
+for (const { path } of ownPages) {
+  if (!linked.has(path)) problems.push(`/coding-lab has no link to ${path}`);
+}
 
 const projectPages = Object.values(catalogue.details).map((project) => {
   const path = projectPath(project);
-  const page = read(path);
+  const page = read(path, { least: LITTLE });
   const words = wordsOf(project.value);
-  const description = words.description || summarise(withoutTags(project.overview));
+  const description = words.description || projectDescription(project);
   const drawn = shares.of('project', project);
   const image = drawn ? shared(drawn, projectTitle(project)) : sectionImage('projects');
   if (!letters(decoded(textOf(page.main))).includes(letters(project.title))) {
     problems.push(`${path} does not show the name of the project`);
   }
   return {
-    ...page, path, description, image,
-    title: withSiteName(words.title || projectTitle(project)),
+    ...page, path, description, image, typed: true,
+    title: headTitle(words.title || projectTitle(project)),
     graphOf: (own) => projectGraph(project, own),
   };
 });
@@ -256,7 +280,7 @@ for (const { path } of projectPages) {
 const postPages = posts.map((post, i) => {
   const row = catalogue.posts[i];
   const path = postPath(post);
-  const page = read(path, post);
+  const page = read(path, { post, least: LITTLE });
   const drawn = shares.of('post', row);
   const image = drawn ? shared(drawn, post.coverAlt || post.title) : sectionImage('blog');
   const says = letters(decoded(textOf(page.main).replace(/&#(?:10|32);/g, ' ')));
@@ -264,9 +288,9 @@ const postPages = posts.map((post, i) => {
     problems.push(`${path} does not show the whole text of the post`);
   }
   return {
-    ...page, path, image,
-    description: summarise(post.seoDescription || post.summary || withoutTags(post.body)),
-    title: withSiteName(post.seoTitle || post.title),
+    ...page, path, image, typed: true,
+    description: postDescription(post),
+    title: headTitle(post.seoTitle || post.title),
     article: articleTags(post),
     // The app opens with it instead of asking for it. See components/blog/usePost.js.
     later: [feed, `<script id="post-data" type="application/json" data-page-only>${scriptJson(post)}</script>`],
@@ -310,13 +334,18 @@ const write = (name, content) => {
   writeFileSync(file, content);
 };
 
-const checked = ({ path, noindex }, html) => {
+// Worth a look, but the words are those of the owner: see `typed`.
+const advice = [];
+const checked = ({ path, noindex, typed }, html) => {
   const url = path && SITE_ORIGIN + path;
+  (typed ? advice : problems).push(...adviceOf(html).map((words) => `${path ?? NOT_FOUND}: ${words}`));
   problems.push(...problemsOf({ url, html, noindex: Boolean(noindex) }).map((problem) => `${path ?? NOT_FOUND}: ${problem}`));
   return html;
 };
-const texts = pages.map((page) => ({ path: page.path, html: checked(page, written(template, page)) }));
-problems.push(...problemsAcross(texts));
+const texts = pages.map((page) => ({ path: page.path, typed: page.typed, html: checked(page, written(template, page)) }));
+const WORDS = ['title', 'description'];
+problems.push(...problemsAcross(texts, ['picture']), ...problemsAcross(texts.filter(({ typed }) => !typed), WORDS));
+advice.push(...problemsAcross(texts, WORDS).filter((words) => !problems.includes(words)));
 // Apache decodes the address before it looks for the file.
 texts.forEach(({ path, html }) => write(`pages/${path === '/' ? 'home' : decodeURI(path).slice(1)}.html`, html));
 
@@ -339,11 +368,14 @@ write(
   `${JSON.stringify({
     api: VITE_API_URL.replace(/\/+$/, ''),
     look: LOOK,
-    cards: { blog: sectionImage('blog'), projects: sectionImage('projects') },
+    cards: { blog: sectionImage('blog'), projects: sectionImage('projects'), codingLab: sectionImage('codingLab') },
+    things: Object.fromEntries(labParts(catalogue.lab).map((thing) => [thing.builtin, partImage(thing)])),
     words: PROJECT_WORDS,
     pages: Object.fromEntries([
       ...projectPages.map((page, i) => own(page, shares.of('project', Object.values(catalogue.details)[i]), 'project', Object.values(catalogue.details)[i])),
       ...postPages.map((page, i) => own(page, shares.of('post', catalogue.posts[i]), 'post', catalogue.posts[i])),
+      ...(catalogue.lab || []).filter((row) => labPages.some(({ path }) => path === labPath(row)))
+        .map((row) => own({ path: labPath(row) }, row.builtin ? shares.at(`lab-${row.builtin}`) : shares.of('lab', row), 'lab', row)),
     ]),
   })}\n`
 );
@@ -351,7 +383,7 @@ write(
   'llms.txt',
   [
     `# ${NAME}`, '', `> ${publicRoutes.find(({ id }) => id === 'home').description}`, '',
-    ...[['Pages', fixed], ['Projects', projectPages], ['Blog', postPages]].flatMap(([name, list]) => [
+    ...[['Pages', fixed], ['Projects', projectPages], ['Coding Lab', ownPages], ['Blog', postPages]].filter(([, list]) => list.length).flatMap(([name, list]) => [
       `## ${name}`, '', ...list.filter(({ noindex, unlisted }) => !noindex && !unlisted).map(({ path, title, description }) => `- [${title.endsWith(` | ${NAME}`) ? title.slice(0, -NAME.length - 3) : title}](${SITE_ORIGIN}${path}): ${description}`), '',
     ]),
   ].join('\n')
@@ -371,16 +403,18 @@ write(
     readFileSync(resolve(projectDirectory, '../scripts/htaccess/web.htaccess'), 'utf8'),
     / *# addresses-of-the-build\n/,
     `${rewriteRules({
-      routes: [...fixed, ...labPages].map(({ path }) => path).filter((path) => path !== '/'),
+      routes: [...fixed, ...partPages, ...ownPages].map(({ path }) => path).filter((path) => path !== '/'),
       projects: catalogue.projects,
       posts: true,
-      moved: catalogue.posts.flatMap((post) => (post.previousSlugs || []).map((slug) => ({ from: postPath({ slug }), to: postPath(post) }))),
+      moved: [...catalogue.posts.map((row) => [row, postPath]), ...ownThings.map((row) => [row, labPath])]
+        .flatMap(([row, pathOf]) => (row.previousSlugs || []).map((slug) => ({ from: pathOf({ slug }), to: pathOf(row) }))),
       origin: SITE_ORIGIN,
       before: lastRelease('.htaccess'),
     })}\n`
   )
 );
 
+if (advice.length) console.warn(['Could be said better:', ...advice].join('\n  '));
 if (problems.length) {
   if (process.env.REQUIRE_CATALOGUE) throw new Error(`Static pages are not complete:\n  ${problems.join('\n  ')}`);
   warn('Static pages are not complete', ...problems);

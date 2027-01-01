@@ -8,9 +8,11 @@ import {
   removeProjectMedia,
   uploadProjectMedia,
 } from '../../../../axios/projects';
+import { reqFileWrapper } from '../../../../axios/requests';
 import Popup from '../../../utils/Popup';
 import Loader from '../../../utils/Loader';
 import LoadFailed from '../../LoadFailed';
+import ShareCard from '../../ShareCard';
 import DeleteProject from '../DeleteProject';
 import ProgressAndDel from './ProgressAndDel';
 import ProjectTitles from './ProjectTitles';
@@ -170,6 +172,8 @@ const ProjectDetails = ({ mode = 'create', projectId }) => {
     },
   };
 
+  const cover = projectData?.thumbnailContents?.[0]?.url || projectData?.bannerImg;
+
   return (
     <div className='w-full h-full grid gap-6 pb-20'>
       <ProgressAndDel
@@ -193,8 +197,14 @@ const ProjectDetails = ({ mode = 'create', projectId }) => {
             unsaved={unsaved}
             handleUpdateProjectInfos={save}
           />
-          <div className='w-full hidden lg:flex pt-10 items-start justify-center h-full col-span-3'>
-            <img className='w-full h-auto' src={mode === 'create' ? newProjIllustration : editProjIllustration} alt='' />
+          <div className='w-full grid gap-10 content-start col-span-10 lg:col-span-3'>
+            <figure className='box-big-shadow bg-primary-dark rounded-xl p-6'>
+              <ShareCard kind='project' title={shown.title || 'Your project'} line={shown.subtitle || ''} cover={cover ? reqFileWrapper(cover) : ''} />
+              <figcaption className='mt-4 text-sm text-secondary-light'>
+                What people see when this project is shared. It is drawn by itself from the title, the subtitle and the first thumbnail.
+              </figcaption>
+            </figure>
+            <img className='w-full h-auto max-lg:hidden' src={mode === 'create' ? newProjIllustration : editProjIllustration} alt='' />
           </div>
         </div>
       )}

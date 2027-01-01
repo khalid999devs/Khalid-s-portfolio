@@ -21,9 +21,10 @@ const env = require('../config/env');
 const { giveSession } = require('./support/adminAccount');
 const posts = require('../controllers/posts');
 const projects = require('../controllers/projects');
+const lab = require('../controllers/lab');
 const { printOf, shareName } = require('../utils/pages/facts');
 const { plainHtml } = require('../utils/pages/render');
-const { SITE, postPath, projectPath } = require('../utils/pages/tags');
+const { SITE, labPath, postPath, projectPath } = require('../utils/pages/tags');
 
 // What the server writes into the folder of the website, judged by the same
 // checks the build uses.
@@ -46,25 +47,33 @@ const project = (id, changes = {}) => ({
   role: ['Developer'], techStack: ['SWIFT'], thumbnailContents: [], sliderContents: [], videos: [], links: [], createdAt: '2026-01-01T00:00:00.000Z', ...changes,
 });
 
+const thing = (id, changes = {}) => ({
+  id, slug: `thing-${id}`, previousSlugs: [], builtin: null, name: `Thing ${id}`, line: 'A small thing that draws light on a wall, and you can move the lamp.',
+  description: null, body: '<h2>How it works</h2><p>Every dot asks how far the wall is.</p>', picture: null, pictureSize: null, links: [],
+  createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z', ...changes,
+});
+const jump = (changes = {}) => thing(90, { slug: 'jump', builtin: 'jump', name: 'Jump AI', body: null, line: 'Jump, and it counts.', description: 'Jump in front of your camera and it counts, right in the browser.', ...changes });
+
 const put = (name, content) => {
   const file = join(site, name);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, content);
 };
-const pathOf = (kind, row) => (kind === 'post' ? postPath(row) : projectPath(row));
+const PATHS = { post: postPath, project: projectPath, lab: labPath };
+const pathOf = (kind, row) => PATHS[kind](row);
 
 /** The folder as a build of these leaves it. */
 const build = (content) => {
   rmSync(site, { recursive: true, force: true });
   put('index.html', TEMPLATE);
   const pages = {};
-  const rows = [...content.posts.map((row) => ['post', row]), ...content.projects.map((row) => ['project', row])];
+  const rows = [...content.posts.map((row) => ['post', row]), ...content.projects.map((row) => ['project', row]), ...(content.things ?? []).map((row) => ['lab', row])];
   rows.forEach(([kind, row]) => {
     pages[pathOf(kind, row)] = { print: printOf(kind, row), share: shareName(kind, row, LOOK) };
-    put(`pages${decodeURI(pathOf(kind, row))}.html`, `built ${row.title}`);
+    put(`pages${decodeURI(pathOf(kind, row))}.html`, `built ${row.title ?? row.name}`);
     put(`share/${shareName(kind, row, LOOK)}`, 'picture');
   });
-  put('pages/built.json', JSON.stringify({ api: API, look: LOOK, words: {}, cards: { blog: card('blog'), projects: card('projects') }, pages }));
+  put('pages/built.json', JSON.stringify({ api: API, look: LOOK, words: {}, cards: { blog: card('blog'), projects: card('projects'), codingLab: card('coding-lab') }, things: { jump: card('lab-jump') }, pages }));
   put('sitemap.xml', `<?xml version="1.0"?>\n<urlset xmlns="x">\n${['/', ...Object.keys(pages)].map((path) => `  <url>\n    <loc>${SITE}${path}</loc>\n    <lastmod>2026-12-01</lastmod>\n  </url>`).join('\n')}\n</urlset>\n`);
 };
 
@@ -84,7 +93,8 @@ const jpeg = (width = 1200, height = 630, length = 2000) => {
 
 let problemsOf;
 test.before(async () => {
-  ({ problemsOf } = await import('../../client/scripts/checkPage.mjs'));
+  const check = await import('../../client/scripts/checkPage.mjs');
+  problemsOf = (page) => [...check.problemsOf(page), ...check.adviceOf(page.html)];
 });
 test.after(() => rmSync(scratch, { recursive: true, force: true }));
 
@@ -122,6 +132,73 @@ test('a new post and a new project have whole pages and stand in the sitemap', a
     assert.match(read('live/sitemap.xml'), new RegExp(`<loc>${SITE}${path}</loc>`));
   }
   assert.match(read('live/sitemap.xml'), new RegExp(`<image:loc>${API}/uploads/a%20b.webp</image:loc>`));
+});
+
+test('a thing of the lab has a page with its links, and is found once it has a text', async () => {
+  build(content());
+  const now = content();
+  now.things = [thing(1, { name: 'Light & wall', links: [{ url: 'https://github.com/a/b', label: 'The code' }, { url: 'javascript:x()' }], picture: 'uploads/lab/1/a b.webp', pictureSize: { width: 1600, height: 900 } }), thing(2, { body: null })];
+  await makeOne(now).refresh();
+  const html = read('live/pages/coding-lab/thing-1.html');
+  assert.deepEqual(problemsOf({ url: `${SITE}/coding-lab/thing-1`, html }), []);
+  assert.match(html, /<title>Light &amp; wall, Coding Lab \| Khalid Ahammed<\/title>/);
+  assert.match(html, /<a href="https:\/\/github\.com\/a\/b">The code<\/a>/);
+  assert.doesNotMatch(html, /javascript:/);
+  assert.match(html, new RegExp(`og:image" content="${SITE}/share/coding-lab.jpg"`));
+  assert.match(html, /How it works/);
+  assert.match(read('live/sitemap.xml'), /coding-lab\/thing-1<[\s\S]*uploads\/lab\/1\/a%20b\.webp/);
+  assert.match(read('live/pages/coding-lab/thing-2.html'), /name="robots" content="noindex/);
+  assert.doesNotMatch(read('live/sitemap.xml'), /thing-2/);
+});
+
+test('new words for a part of the site are on its page at once, with its own picture', async () => {
+  build({ ...content(), things: [jump()] });
+  const live = makeOne({ ...content(), things: [jump()] });
+  assert.deepEqual((await live.refresh()).pages, {});
+  const state = await makeOne({ ...content(), things: [jump({ name: 'Hop AI', description: 'Hop in front of your camera and it counts every one of them for you.' })] }).refresh();
+  assert.deepEqual(Object.keys(state.pages), ['/coding-lab/jump']);
+  const html = read('live/pages/coding-lab/jump.html');
+  assert.match(html, /<h1>Hop AI<\/h1>[\s\S]*Hop in front of your camera[\s\S]*href="\/#jump"/);
+  assert.match(html, new RegExp(`og:image" content="${SITE}/share/lab-jump.jpg"`));
+  assert.doesNotMatch(read('live/sitemap.xml'), /coding-lab\/jump/);
+});
+
+test('a build that does not know the lab yet, and a server without it, both go on', async () => {
+  build(content());
+  const old = JSON.parse(read('pages/built.json'));
+  delete old.things;
+  delete old.cards.codingLab;
+  put('pages/built.json', JSON.stringify(old));
+  await makeOne({ ...content(), things: [jump(), thing(1)] }).refresh();
+  for (const slug of ['jump', 'thing-1']) assert.match(read(`live/pages/coding-lab/${slug}.html`), new RegExp(`og:image" content="${SITE}/share/projects.jpg"`));
+  assert.deepEqual((await makeOne(content()).refresh()).pages, {});
+  assert.ok(!has('live/pages/coding-lab/jump.html'));
+});
+
+test('without the table of the lab the posts go on, and no page of the lab is taken down', async () => {
+  build({ ...content(), things: [jump(), thing(1)] });
+  const state = await makeOne({ posts: [post(1)], projects: content().projects, things: null }).refresh();
+  assert.deepEqual(state.gone, ['/blog/post-2']);
+  assert.ok(!has('live/gone/coding-lab'));
+});
+
+test('whatever the owner writes, a page has a title, a description and headings that fit', async () => {
+  build(content());
+  const now = content();
+  now.posts.push(post(3, { title: 'x '.repeat(70).trim(), seoTitle: '', seoDescription: '', summary: 'Short', body: '<h3>First</h3><p>a</p><h2>Then</h2><h3>More</h3>' }));
+  now.projects.push(project(3, { title: 'আলো', subtitle: '', overview: 'Ok' }), project(4, { title: 'A', subtitle: '', overview: '' }));
+  now.things = [thing(1, { name: 'A', line: 'B', description: '', body: '<h3>Small first</h3><p>c</p>' })];
+  await makeOne(now).refresh();
+  for (const path of [pathOf('post', now.posts[2]), pathOf('project', now.projects[2]), pathOf('project', now.projects[3]), '/coding-lab/thing-1']) {
+    assert.deepEqual(problemsOf({ url: SITE + path, html: read(`live/pages${decodeURI(path)}.html`) }), [], path);
+  }
+});
+
+test('a thing that is hidden is gone, and a new address leads on', async () => {
+  build({ ...content(), things: [thing(1), thing(2)] });
+  const state = await makeOne({ ...content(), things: [thing(2, { slug: 'lamp', previousSlugs: ['thing-2'] })] }).refresh();
+  assert.deepEqual([state.gone, state.moved], [['/coding-lab/thing-1'], ['/coding-lab/thing-2']]);
+  assert.match(read('live/pages/coding-lab/thing-2.html'), new RegExp(`url=${SITE}/coding-lab/lamp"`));
 });
 
 test('a changed post replaces its page and keeps its date until it changes again', async () => {
@@ -261,6 +338,7 @@ test('the pictures are for the admin alone', async (t) => {
   now.posts.push(post(3, { cover: 'uploads/c.jpg' }));
   posts.publicPosts = async () => now.posts;
   projects.publicProjects = async () => now.projects;
+  lab.publicThings = async () => [];
 
   const app = express();
   app.use(express.json());
@@ -286,7 +364,7 @@ test('the pictures are for the admin alone', async (t) => {
   assert.equal(answer.headers.get('cache-control'), 'no-store');
   const [wanted, ...others] = (await answer.json()).result;
   assert.deepEqual(others, []);
-  assert.deepEqual(Object.keys(wanted), ['name', 'title', 'line', 'cover']);
+  assert.deepEqual(Object.keys(wanted), ['name', 'kind', 'title', 'line', 'cover']);
   assert.equal(await (await ask(`/${wanted.name}/cover`)).text(), 'small');
   assert.equal((await ask('/other.jpg/cover')).status, 404);
   assert.equal((await send('other.jpg', jpeg())).status, 404);

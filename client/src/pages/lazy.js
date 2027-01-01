@@ -7,7 +7,6 @@ const PAGES = {
   about: () => import('./About.jsx'),
   singleProject: () => import('./SingleProject.jsx'),
   codingLab: () => import('./CodingLab.jsx'),
-  labThing: () => import('./LabThing.jsx'),
 };
 
 // Asked in this file: only then does the build leave the files below out of
@@ -15,17 +14,18 @@ const PAGES = {
 const isUpwork = import.meta.env.VITE_IS_UPWORK === 'true';
 
 // Fetched when somebody goes there, so the home page never pays for it.
-const BLOG = isUpwork
-  ? {}
+const LATER = isUpwork
+  ? { labThing: () => import('./LabThing.jsx') }
   : {
       blog: () => import('./Blog.jsx'),
       post: () => import('./Post.jsx'),
+      labThing: () => import('./LabPage.jsx'),
     };
 const CONTACT = isUpwork ? {} : { contact: () => import('./Contact.jsx') };
 
 /** Route options for a page. The router keeps the old page until it arrives. */
 export const lazyPage = (id) => {
-  const load = PAGES[id] || BLOG[id] || CONTACT[id];
+  const load = PAGES[id] || LATER[id] || CONTACT[id];
   return (
     load && {
       lazy: async () => {

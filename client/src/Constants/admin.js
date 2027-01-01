@@ -4,6 +4,7 @@ import {
   MdOutlineEditNote,
   MdOutlineLaptopMac,
   MdOutlineMarkunread,
+  MdOutlineScience,
   MdSettings,
   MdSpaceDashboard,
 } from 'react-icons/md';
@@ -27,6 +28,7 @@ export const adminNavLinks = [
     icon: MdOutlineAddToQueue,
   },
   ...(isUpwork ? [] : [{ title: 'Blog', path: 'blog', icon: MdOutlineEditNote }]),
+  ...(isUpwork ? [] : [{ title: 'Coding Lab', path: 'coding-lab', icon: MdOutlineScience }]),
   ...(isUpwork ? [] : [{ title: 'Messages', path: 'messages', icon: MdOutlineMarkunread }]),
   {
     title: 'Mail & SMS',

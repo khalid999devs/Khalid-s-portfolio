@@ -20,7 +20,7 @@ import { Video } from './nodes/video';
 import { cleanPasted } from './paste';
 import { Slash } from './slash';
 import { startCopy } from './uploads';
-import { videoFrom } from './youtube';
+import { videoFrom } from '../../../utils/youtube';
 
 const OWN_WAYS = {
   // Letters typed behind a link are not part of it.

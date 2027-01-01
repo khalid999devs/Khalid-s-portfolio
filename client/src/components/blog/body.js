@@ -120,7 +120,10 @@ export const articleOf = (html) => {
   };
   const blocksOf = (nodes) => nodes.map(blockOf).filter(Boolean);
 
-  const blocks = blocksOf(treeOf(html ?? '', more)).map((block) => {
+  const said = blocksOf(treeOf(html ?? '', more));
+  // Nothing may be skipped after the h1, so a smaller heading before the first h2 moves up.
+  const first = said.findIndex(({ tag }) => tag === 'h2');
+  const blocks = said.map((block, i) => (block.tag === 'h3' && (first < 0 || i < first) ? { ...block, tag: 'h2' } : block)).map((block) => {
     if (block.tag !== 'h2' && block.tag !== 'h3') return block;
     const text = textOf(block).trim();
     const id = nameOf(text, taken);

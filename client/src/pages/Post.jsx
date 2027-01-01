@@ -23,6 +23,7 @@ import MetaCard from '../components/utils/MetaCard';
 import { reqFileWrapper } from '../axios/requests';
 import { postPath } from '../Constants/routes';
 import { usePageScroll } from '../hooks/usePageScroll';
+import { postDescription } from '../utils/describe';
 import '../components/blog/blog.css';
 
 const Tags = ({ own, known }) => {
@@ -156,7 +157,7 @@ const PostPage = () => {
 
   return (
     <main className='min-h-svh page'>
-      {post && <MetaCard title={post.seoTitle || post.title} path={postPath(post)} description={post.seoDescription || post.summary} image={image} />}
+      {post && <MetaCard title={post.seoTitle || post.title} path={postPath(post)} description={postDescription(post)} image={image} />}
       {state === 'missing' && <Missing />}
       {state === 'down' && (
         <div className='story-frame'>

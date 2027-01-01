@@ -9,6 +9,7 @@ const { getRetentionDays } = require('../utils/visitTracker');
 const { readLast, INTERVAL_DAYS } = require('../utils/scheduledAudit');
 const clientErrors = require('../utils/clientErrorStore');
 const { readList } = require('../utils/storedJson');
+const { releasedAt } = require('../utils/pages/live');
 
 /**
  * What needs the administrator's attention, worked out from the real state. An
@@ -157,7 +158,8 @@ const getNotifications = async (req, res) => {
   }
 
   // --- browser errors ------------------------------------------------------
-  const { distinct, reports, worst } = clientErrors.summary(since.getTime());
+  // What an older version of the site did is no news: its files are replaced.
+  const { distinct, reports, worst } = clientErrors.summary(Math.max(since.getTime(), releasedAt()));
   if (distinct > 0 && worst) {
     const times = (n) => `${n} time${n === 1 ? '' : 's'}`;
     add(

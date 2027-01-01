@@ -6,7 +6,7 @@ import {
   DEFAULT_DESCRIPTION,
   publicRoutes,
   summarise,
-  withSiteName,
+  headTitle,
 } from '../../Constants/routes';
 
 const SITE = isUpwork ? window.location.origin : 'https://khalidahammed.com';
@@ -62,7 +62,7 @@ function MetaCard({ title, description, image, path }) {
       : key.startsWith('/singleproject/')
         ? wordsOf(key)
         : {};
-    const pageTitle = route ? words.title : withSiteName(words.title || title);
+    const pageTitle = route ? words.title : headTitle(words.title || title);
     const summary =
       words.description || summarise(description) || DEFAULT_DESCRIPTION;
     const picture = image || `${SITE}/og-banner.jpg`;

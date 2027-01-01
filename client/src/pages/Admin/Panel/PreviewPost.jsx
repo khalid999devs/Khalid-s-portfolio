@@ -4,6 +4,7 @@ import { asPost } from '../../../api/postShape';
 import { readPost } from '../../../axios/posts';
 import '../../../axios/global.js';
 import { createCopies } from '../../../components/Admin/Blog/copies';
+import OnlyYou from '../../../components/Admin/OnlyYou';
 import { usePosts } from '../../../components/blog/usePosts';
 import Loader from '../../../components/utils/Loader';
 import { usePageScroll } from '../../../hooks/usePageScroll';
@@ -53,9 +54,7 @@ const PreviewPost = () => {
         </div>
       )}
       {post && <Post post={post} posts={posts} />}
-      <p className='pointer-events-none fixed inset-x-0 bottom-4 z-40 mx-auto w-fit border border-white/30 bg-[#0b0b0c] px-4 py-2 text-sm'>
-        Preview, only you see this
-      </p>
+      <OnlyYou />
     </main>
   );
 };

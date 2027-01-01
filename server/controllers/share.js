@@ -7,7 +7,7 @@ const { resolveStoredUploadPath } = require('../utils/uploadPaths');
 // The share pictures of what was written since the last build. A small host is
 // no place to draw them, so the browser of the admin does it and sends them here.
 
-const answerOf = ({ name, title, line, cover }) => ({ name, title, line, cover: Boolean(cover) });
+const answerOf = ({ name, kind, title, line, cover }) => ({ name, kind, title, line, cover: Boolean(cover) });
 
 /** The pictures that are missing, after the pages have been brought up to date. */
 const getWanted = async (req, res) => {

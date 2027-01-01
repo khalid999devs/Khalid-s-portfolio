@@ -77,7 +77,7 @@ app.use(ownOrigin);
 // Express defaults to 100kb for json. Forms are not parsed at all: the client
 // sends none, and a form is the one write a foreign page needs no leave for.
 // Ahead of the general limit: whichever parser runs first decides.
-app.use('/api/posts', express.json({ limit: env.postBodyLimit }));
+app.use(['/api/posts', '/api/lab'], express.json({ limit: env.postBodyLimit }));
 app.use('/api/messages', express.json({ limit: env.messageBodyLimit }));
 app.use(express.json({ limit: env.jsonBodyLimit }));
 app.use(cookieParser(env.cookieSecret));
@@ -86,7 +86,7 @@ app.use(cookieParser(env.cookieSecret));
  * These names are random and never used twice, so a cache may keep them for good.
  * Older files have names made from a title, and those are asked for again.
  */
-const IMMUTABLE_MEDIA_NAME = /^(bannerImg|videos|thumbnailContents|sliderContents|resume|postCover|postPicture)_[0-9a-f]{32}\.[a-z0-9]+$/;
+const IMMUTABLE_MEDIA_NAME = /^(bannerImg|videos|thumbnailContents|sliderContents|resume|postCover|postPicture|labPicture)_[0-9a-f]{32}\.[a-z0-9]+$/;
 
 app.use(
   '/uploads',
@@ -127,11 +127,12 @@ const notificationsRouter = require('./routers/notifications');
 const clientErrorsRouter = require('./routers/clientErrors');
 const postsRouter = require('./routers/posts');
 const messagesRouter = require('./routers/messages');
+const labRouter = require('./routers/lab');
 
 const { watch: watchPages, start: startPages } = require('./utils/pages/live');
 
-// A post or project that changed changes its page on the website as well.
-app.use(['/api/posts', '/api/projects'], watchPages);
+// What changes here changes its page on the website as well.
+app.use(['/api/posts', '/api/projects', '/api/lab'], watchPages);
 app.use('/api/share', require('./routers/share'));
 
 app.use('/api/admin/login', adminLoginLimiter);
@@ -147,6 +148,7 @@ app.use('/api/notifications', notificationsRouter);
 app.use('/api/client-errors', clientErrorsRouter);
 app.use('/api/posts', postsRouter);
 app.use('/api/messages', messagesRouter);
+app.use('/api/lab', labRouter);
 
 //notfound and errors
 const errorHandlerMiddleWare = require('./middlewares/errorHandler');

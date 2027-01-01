@@ -18,7 +18,8 @@ import { projectAt, projectPath, projectTitle } from '../Constants/routes';
 import { usePageScroll } from '../hooks/usePageScroll';
 import { useProject } from '../hooks/useProject';
 import { useProjects } from '../hooks/useProjects';
-import { HARD_PART, partsOf, place, toolName, withoutTags } from '../utils/present';
+import { projectDescription } from '../utils/describe';
+import { HARD_PART, partsOf, place, toolName } from '../utils/present';
 import { pictureProps } from '../utils/pictures';
 import { projectLinks } from '../utils/projectLinks';
 import { projectCover } from '../utils/projectMedia';
@@ -203,7 +204,7 @@ const SingleProject = () => {
         <MetaCard
           title={projectTitle(project)}
           path={projectPath(project)}
-          description={withoutTags(project.overview)}
+          description={projectDescription(project)}
           image={projectCover(project).src}
         />
       )}

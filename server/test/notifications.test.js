@@ -7,6 +7,13 @@ process.env.ADMIN_SECRET ||= 'test-admin-secret-that-is-long-enough-for-the-chec
 process.env.COOKIE_SECRET ||= 'test-cookie-secret-that-is-long-enough-and-differs';
 process.env.REMOTE_CLIENT_APP ||= 'http://localhost:5173';
 
+const { mkdtempSync, rmSync, writeFileSync } = require('fs');
+const { tmpdir } = require('os');
+const { join } = require('path');
+
+process.env.SITE_DIR = mkdtempSync(join(tmpdir(), 'bell-'));
+test.after(() => rmSync(process.env.SITE_DIR, { recursive: true, force: true }));
+
 const db = require('../models');
 const store = require('../utils/clientErrorStore');
 const { getNotifications } = require('../controllers/notifications');
@@ -119,4 +126,20 @@ test('no recent errors, no alert', async (t) => {
   // Everything else is still reported.
   assert.ok(payload.result.some((item) => item.title === 'No resume published'));
   assert.equal(payload.total, payload.counts.critical + payload.counts.warning);
+});
+
+test('the bell asks for the errors since the newest version of the site, and a week back at most', async (t) => {
+  quietDatabase(t);
+  const asked = [];
+  t.mock.method(store, 'summary', (since) => {
+    asked.push(since);
+    return { distinct: 0, reports: 0, worst: null };
+  });
+  const week = () => Date.now() - 7 * 24 * 60 * 60 * 1000;
+  await notifications();
+  assert.ok(Math.abs(asked[0] - week()) < 5000, 'without a site beside the server');
+  // Its name changes with the code of the app, and pages/built.json only with the content.
+  writeFileSync(join(process.env.SITE_DIR, 'index.html'), '');
+  await notifications();
+  assert.ok(Math.abs(asked[1] - Date.now()) < 5000, 'a release of this moment');
 });

@@ -105,7 +105,7 @@ const asUrl = (value) => {
 const asLinks = (value) => {
   const list = typeof value === 'string' ? safeParse(value, 'links') : value;
   if (!Array.isArray(list)) throw new BadRequestError('"links" must be a list.');
-  if (list.length > MOST_LINKS) throw new BadRequestError(`A project can have at most ${MOST_LINKS} more links.`);
+  if (list.length > MOST_LINKS) throw new BadRequestError(`At most ${MOST_LINKS} links fit here.`);
 
   const links = list.map((link) => {
     const { url, label, ...rest } = link && typeof link === 'object' ? link : {};
@@ -186,6 +186,7 @@ const pickProjectFields = (body, allowed) => {
 };
 
 module.exports = {
+  asLinks,
   EDITABLE_INFO_FIELDS,
   JSON_ARRAY_FIELDS,
   MOST_BYTES,
