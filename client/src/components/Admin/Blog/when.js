@@ -17,7 +17,7 @@ export const STATE_NAMES = {
 const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-export const dayOf = (value) => DAY.format(new Date(value));
+const dayOf = (value) => DAY.format(new Date(value));
 export const dayOrToday = (value) => dayOf(value || Date.now());
 export const timeOf = (value) => TIME.format(new Date(value));
 

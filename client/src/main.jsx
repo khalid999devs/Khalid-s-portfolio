@@ -34,13 +34,8 @@ import { installErrorReporting, reportError } from './utils/reportError.js';
 installErrorReporting();
 installChunkRecovery();
 
-// The same children this used to spell out, built from the manifest the
-// sitemap generator also reads. One list, so a new page cannot exist in the
-// router and be missing from search.
-//
-// A route without a page throws at module load. React Router renders an
-// undefined element as nothing, which is a blank page that looks like a routing
-// bug and takes far longer to find than this.
+// From the list the sitemap is made of, so no page can be missing from search. A
+// route without a page stops here. The router would draw it as a blank page.
 const publicChildren = publicRoutes.map(({ id, path }) => {
   if (path === '/') return { index: true, element: <Home /> };
 

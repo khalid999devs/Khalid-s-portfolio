@@ -10,7 +10,7 @@ export const HEIGHT = 630;
 /** WhatsApp leaves out a picture that is much bigger. */
 export const MOST_BYTES = 300 * 1024;
 
-export const NIGHT = '#0b0b0c';
+const NIGHT = '#0b0b0c';
 const LIT = '#f5c542';
 const QUIET = '#b9b9be';
 const EDGE = 60;

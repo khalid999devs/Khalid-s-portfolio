@@ -3,7 +3,7 @@ const WORD = /[\p{L}\p{N}][\p{L}\p{N}\p{M}'’-]*/gu;
 const A_MINUTE = 220;
 
 export const wordsIn = (text) => text.match(WORD)?.length ?? 0;
-export const minutesFor = (words) => Math.ceil(words / A_MINUTE);
+const minutesFor = (words) => Math.ceil(words / A_MINUTE);
 
 const known = new WeakMap();
 

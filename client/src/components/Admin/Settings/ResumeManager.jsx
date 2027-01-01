@@ -9,17 +9,7 @@ import Question from '../Blog/Question';
 
 const MAXIMUM_BYTES = 10 * 1024 * 1024;
 
-/**
- * Manages the site-wide resume.
- *
- * The resume used to be a file copied onto the server under one exact hardcoded
- * name, with nothing in the application able to change it. It is now a row in
- * settings and a document under uploads/assets, replaceable from here.
- *
- * The server is the authority on what is acceptable -- it reads the file's
- * leading bytes and refuses anything that is not really a PDF. The checks below
- * exist only to fail fast and explain the problem without a round trip.
- */
+/** The CV. The server looks into the file itself, the checks here only answer sooner. */
 const ResumeManager = ({ settings, onChange, setPopup }) => {
   const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);

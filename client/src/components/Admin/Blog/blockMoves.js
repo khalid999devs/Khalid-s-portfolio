@@ -32,7 +32,7 @@ const nodesOf = ({ parent, first, last }) =>
   Array.from({ length: last - first + 1 }, (_, step) => parent.child(first + step));
 
 /** The block the menu talks about. */
-export const currentBlock = (state) => unitOf(state.selection);
+const currentBlock = (state) => unitOf(state.selection);
 
 /** Swaps the neighbour over, so the cursor stays where it is. */
 const swap = (state, { parent, first, last, from, to }, down) => {

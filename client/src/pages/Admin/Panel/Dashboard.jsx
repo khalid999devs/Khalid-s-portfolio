@@ -16,15 +16,7 @@ import Question from '../../../components/Admin/Blog/Question';
 import LoadFailed from '../../../components/Admin/LoadFailed';
 import { DeliveryChart, VisitsChart } from '../../../components/Admin/Charts';
 
-/**
- * Real numbers, from `GET /api/stats`.
- *
- * This page used to be five empty boxes. Everything below is a count or a
- * GROUP BY over data the site already holds, so nothing here is invented or
- * approximated. Charts are hand drawn with SVG rather than pulling in a chart
- * library: two shapes do not justify 40 KiB on a bundle that was carefully cut
- * in half.
- */
+/** Counts from `GET /api/stats`. Two shapes of chart don't justify a library. */
 
 const Card = ({ icon: Icon, label, value, hint, to }) => {
   const body = (
