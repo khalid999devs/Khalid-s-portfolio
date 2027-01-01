@@ -1,0 +1,1 @@
+var e=e=>{let t=0x811c9dc5;for(let n of e)t=Math.imul(t^n.codePointAt(0),16777619);return(t>>>0).toString(36)};export{e as t};
