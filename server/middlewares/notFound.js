@@ -1,9 +1,8 @@
 'use strict';
 
 /**
- * API 404s answer JSON, matching every other response from these routes, and
- * are never cached -- a route that does not exist today may exist after the
- * next deploy.
+ * API 404s answer JSON and are never cached: the route may exist after the next
+ * deploy.
  */
 const notFound = (req, res) => {
   res.setHeader('Cache-Control', 'no-store');

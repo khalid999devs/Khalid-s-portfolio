@@ -34,17 +34,12 @@ const setTag = (tag, [name, value], attribute, content) => {
 };
 
 /**
- * Sets the page's title, description, link preview and canonical address.
+ * Sets the page's title, description, link preview and canonical address in the
+ * tags the HTML arrived with. React 19 would add a second set beside them.
  *
- * It updates the tags the HTML arrived with. React 19 can hoist <title> and
- * <meta> from a component, but it adds them beside the ones already there, so
- * every page had two descriptions and two og:titles.
- *
- * A page from scripts/prerender.mjs arrives with its own tags and is left
- * alone until the visitor moves to another page.
- *
- * Pages in Constants/routes.js take their title and description from there. For
- * a project, Constants/search.js comes before the props.
+ * A page from scripts/prerender.mjs keeps its own tags until the visitor moves
+ * on. Titles come from Constants/routes.js, for a project from
+ * Constants/search.js first.
  */
 function MetaCard({ title, description, image, path }) {
   // Kept from mount: an outgoing page renders again after the address changed.

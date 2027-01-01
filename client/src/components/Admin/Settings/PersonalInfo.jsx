@@ -28,13 +28,8 @@ import { edited, hasEdits, settled } from '../../../utils/edits';
 import { typedLink } from '../../../utils/typed';
 
 /**
- * Editor for the About page's employment, education and achievement lists.
- *
- * These were hardcoded arrays in `client/src/Constants/index.js`, so adding a
- * job meant editing source and redeploying the front end. They are rows now.
- *
- * All three sections share one shape because all three render the same four
- * fields; only the labels differ, which is what `SECTIONS` below captures.
+ * Editor for the About page's jobs, education and achievements. All three have
+ * the same four fields, only the labels in `SECTIONS` differ.
  */
 const SECTIONS = [
   {

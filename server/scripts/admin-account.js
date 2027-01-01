@@ -2,19 +2,13 @@
 'use strict';
 
 /**
- * Creates the first administrator account, and changes the password of one.
- *
- * This replaces `POST /api/admin/reg`, which was unauthenticated: anyone could
- * register a username and receive a full administrator session, which unlocked
- * every write route on the server. Account creation now requires shell access
- * to the machine that can reach the database.
+ * Creates the first administrator, and changes the password of one.
  *
  *   npm run admin:bootstrap    create the administrator (refuses if one exists)
  *   npm run admin:rotate       change an existing administrator's password
  *
- * Passwords are read from a hidden prompt and confirmed. They are never accepted
- * as command-line arguments, because argv is visible in `ps` output and lands in
- * shell history.
+ * Passwords come from a hidden prompt, never from arguments: those show up in
+ * `ps` and in the shell history.
  */
 
 require('dotenv').config({ quiet: true });

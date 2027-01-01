@@ -12,9 +12,8 @@ const rejects = (body, allowed = EDITABLE_INFO_FIELDS) =>
   assert.throws(() => pickProjectFields(body, allowed), { statusCode: 400 });
 
 /**
- * The media columns are the ones that matter most: their values are handed to
- * the filesystem by the delete routes, so being able to write them is what
- * turned mass assignment into arbitrary file deletion.
+ * The delete routes hand the media columns to the filesystem. Whoever could
+ * write them could delete any file.
  */
 test('media columns cannot be written', () => {
   for (const field of ['bannerImg', 'videos', 'thumbnailContents', 'sliderContents']) {

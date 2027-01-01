@@ -5,11 +5,8 @@ const { projects, DeliveryLog, AboutEntry, Admin, Post, Message } = require('../
 const { readList } = require('../utils/storedJson');
 
 /**
- * Numbers for the admin dashboard.
- *
- * One endpoint rather than five, because the dashboard renders them together
- * and five round trips to count five tables is silly. Everything here is a
- * COUNT or a GROUP BY on an indexed column.
+ * Numbers for the admin dashboard, all in one answer because it shows them
+ * together.
  */
 
 const DAYS_OF_HISTORY = 30;

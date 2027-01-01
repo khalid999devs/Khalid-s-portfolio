@@ -7,12 +7,8 @@ const cleanupUploads = require('./cleanupUploads');
 const env = require('../config/env');
 
 /**
- * Turns an error into a response without telling the caller more than it should
- * know.
- *
- * Errors this application raised deliberately keep their message, because they
- * were written for the caller. Everything else gets a general one, and the
- * detail goes to the server log.
+ * Our own errors keep their message, it was written for the caller. Everything
+ * else gets a general one, and the detail goes to the server log.
  */
 
 const MULTER_MESSAGES = {

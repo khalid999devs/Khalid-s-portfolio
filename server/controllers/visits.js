@@ -12,13 +12,7 @@ const {
   MAXIMUM_RETENTION_DAYS,
 } = require('../utils/visitTracker');
 
-/**
- * Public write path.
- *
- * Answers 202 immediately and queues the row. The client fires this and forgets
- * it, so any work done here would be latency a visitor pays for no benefit of
- * their own.
- */
+/** Public. Answers 202 at once and queues the row, so a visitor never waits. */
 const trackVisit = (req, res) => {
   recordVisit({
     path: req.body?.path,

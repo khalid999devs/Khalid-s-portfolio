@@ -1,17 +1,8 @@
 import PropTypes from 'prop-types';
 
 /**
- * Small chart primitives, drawn by hand in SVG.
- *
- * No chart library. The two shapes here are a bar and a line, and the smallest
- * credible option would add roughly 40 KiB to a bundle that took real work to
- * halve. What a library would give in return is mostly configuration surface
- * for charts this site does not have.
- *
- * Everything below uses a real coordinate system with padding for axes, rather
- * than stretching a 0..100 viewBox to fit. Stretching is what made the first
- * version look washed out: `preserveAspectRatio="none"` scales strokes and text
- * along with the shapes, so a one pixel line became a smear.
+ * Small charts in plain SVG; a library would add about 40 KiB for two shapes.
+ * They use real coordinates: a stretched viewBox also stretches lines and text.
  */
 
 const PADDING = { top: 8, right: 8, bottom: 20, left: 30 };
@@ -128,11 +119,8 @@ const EmptyPlot = ({ message }) => (
 EmptyPlot.propTypes = { message: PropTypes.string.isRequired };
 
 /**
- * Stacked bars: delivered on the bottom, failed on top.
- *
- * Stacked rather than side by side because the question is "how many went out,
- * and how many of those failed", which reads off one column height plus the red
- * portion of it.
+ * Stacked bars: delivered at the bottom, failed on top. One column answers how
+ * many went out and how many of those failed.
  */
 export const DeliveryChart = ({ series }) => {
   const totals = series.map((d) => d.succeeded + d.failed);
@@ -208,12 +196,7 @@ export const DeliveryChart = ({ series }) => {
 
 DeliveryChart.propTypes = { series: PropTypes.array.isRequired };
 
-/**
- * Page views as a filled area, unique visitors as a line above it.
- *
- * The area makes a single busy day legible where thirty thin bars did not, and
- * the line sits on top rather than competing with it.
- */
+/** Page views as a filled area, unique visitors as a line above it. */
 export const VisitsChart = ({ series }) => {
   const busiest = Math.max(...series.map((d) => d.views), 0);
 

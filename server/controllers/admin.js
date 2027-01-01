@@ -18,11 +18,8 @@ const { openSession } = require('../utils/adminSession');
 const transact = require('../utils/transact');
 
 /**
- * A bcrypt hash of a random value, compared against when the username is
- * unknown so that the failure path does the same work as a real one.
- *
- * The cost has to be that of a real account, 12: a cheaper one answers sooner,
- * and the time alone would tell which usernames exist.
+ * Compared against when the username is unknown, so that both failures take the
+ * same time. The cost has to be that of a real account, 12.
  */
 const ABSENT_ACCOUNT_HASH =
   '$2b$12$fvC1r4RRInqd6GWah3U8nebMq5KTn5KDd.dmFvlDA6VuYwz5JWjZy';
@@ -46,7 +43,7 @@ const adminLogin = async (req, res) => {
 
 const adminLogout = (req, res) => {
   clearTokenCookie(res, 'token');
-  res.json({ succeed: true, msg: 'logout succes' });
+  res.json({ succeed: true, msg: 'signed out' });
 };
 
 const isAdminValidated = (req, res) => {
@@ -73,11 +70,8 @@ const listAdmins = async (req, res) => {
 };
 
 /**
- * Changes the signed-in administrator's own password.
- *
- * Requires the current password even though the session already proves who
- * they are. A session cookie can be left open on a shared machine; knowing the
- * old password is what proves the person at the keyboard is the account owner.
+ * Changes the signed-in administrator's own password. Asks for the current one,
+ * because a session can be left open on a shared machine.
  */
 const changeOwnPassword = async (req, res) => {
   const { currentPassword, newPassword } = req.body || {};
@@ -108,12 +102,8 @@ const changeOwnPassword = async (req, res) => {
 };
 
 /**
- * Creates an additional administrator.
- *
- * This is not the old `POST /reg`. That route was unauthenticated: anyone could
- * mint themselves a full administrator session. This one requires an existing
- * administrator session and the creator's own password, so a stolen cookie
- * alone cannot be used to establish a second, quieter way back in.
+ * Creates another administrator. Needs the creator's own password too, so a
+ * stolen cookie alone can't open a second way in.
  */
 const createAdmin = async (req, res) => {
   const { userName, password, currentPassword } = req.body || {};

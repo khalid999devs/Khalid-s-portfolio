@@ -2,18 +2,13 @@
 'use strict';
 
 /**
- * Ordered, recorded schema migrations.
- *
- * Replaces `db.sequelize.sync()` on boot, which made the live schema whatever
- * the models happened to say at the time, with no record of what had been
- * applied, no ordering, and no way to review a change before it ran.
+ * Schema changes, in the order of their filenames.
  *
  *   npm run migrate           apply everything pending
  *   npm run migrate:status    list applied and pending, change nothing
  *
- * Migrations are applied in filename order, each inside a transaction, and
- * recorded in `schema_migrations`. A recorded migration is never re-run and
- * never edited -- a mistake is corrected by adding another migration.
+ * Each one is recorded in `schema_migrations` and never runs twice. Never edit
+ * one that has run: correct a mistake with another.
  */
 
 require('dotenv').config({ quiet: true });
@@ -50,12 +45,9 @@ const appliedMigrations = async () => {
 };
 
 /**
- * MySQL advisory locks are held by the *session* that took them. Sequelize's
- * `query({ connection })` option is silently ignored on v6, so passing a
- * reserved connection there runs the statement on an arbitrary pooled one --
- * the lock ends up on a different session than intended, RELEASE_LOCK fails,
- * and the reserved connection leaks. The lock statements therefore go straight
- * to the driver connection.
+ * A MySQL lock belongs to the session that took it, and Sequelize 6 ignores
+ * `query({ connection })` without a word. So the lock statements go straight to
+ * the driver's connection.
  */
 const withMigrationLock = async (run) => {
   const connection = await db.sequelize.connectionManager.getConnection();

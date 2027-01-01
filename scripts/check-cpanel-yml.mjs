@@ -1,15 +1,10 @@
 #!/usr/bin/env node
-// Fails when a task in .cpanel.yml would not reach cPanel as a plain string.
+// Fails when a task in .cpanel.yml would not reach cPanel as a plain string:
+// cPanel then runs something like `HASH(0x29a43c0)` and the deploy dies.
+// No dependencies, so it runs on a clean checkout.
 //
-// cPanel parses the file with Perl's YAML and writes each task into a bash
-// script. A task that parses as anything other than a string is stringified
-// instead -- the deploy ran `HASH(0x29a43c0)` and died with a bash syntax
-// error, which reads as "cPanel is broken" rather than "that line has a colon
-// in it". This is deliberately dependency-free: it runs on a clean checkout.
-//
-// The rule for an unquoted YAML scalar: no ": ", no trailing ":", no " #", and
-// it may not open with an indicator character. Quote the task and none of it
-// applies.
+// An unquoted task may not hold ": " or " #", end with ":" or open with an
+// indicator character. Quote it and none of this applies.
 
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';

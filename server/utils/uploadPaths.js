@@ -3,15 +3,11 @@
 const { resolve, isAbsolute, sep, normalize } = require('path');
 
 /**
- * Single source of truth for where uploaded media lives on disk.
+ * Where uploaded files live. Stored values are relative ("uploads/projects/x/y.png"),
+ * so a dump restores on any host; only this file turns them into a path.
  *
- * Stored database values are relative and URL-style ("uploads/projects/x/y.png")
- * so a database dump restores onto any host without rewriting rows. Nothing else
- * in the codebase should resolve one of those strings by hand.
- *
- * UPLOADS_DIR lets the root point at a mounted volume. Without it the root sits
- * inside the application directory, where any deploy that replaces the directory
- * destroys every uploaded file.
+ * UPLOADS_DIR can point outside the application folder, where no deploy can
+ * touch the files.
  */
 const UPLOADS_ROOT = resolve(
   process.env.UPLOADS_DIR || resolve(__dirname, '..', 'uploads')

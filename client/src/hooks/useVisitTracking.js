@@ -3,16 +3,10 @@ import { useLocation } from 'react-router-dom';
 import { reqs, serverOrigin } from '../axios/requests';
 
 /**
- * Reports a page view, once per route change.
- *
- * Uses `sendBeacon` where available: the browser hands the request to the OS
- * and returns immediately, so nothing about this can delay a render or keep a
- * page alive while it unloads. `fetch` with `keepalive` is the fallback, and a
- * failure is ignored entirely. Analytics must never be why a visitor sees an
- * error.
- *
- * Nothing identifying is sent. The path, a coarse device bucket and the
- * referrer, which the server reduces to a bare host before storing.
+ * Reports a page view, once per route change. `sendBeacon` never delays the page,
+ * `fetch` with `keepalive` is the fallback, and a failure is ignored. Nothing
+ * that identifies anyone: the path, the kind of device and the referrer, of
+ * which the server keeps the host.
  */
 const deviceBucket = () => {
   const width = window.innerWidth;

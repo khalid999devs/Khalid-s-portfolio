@@ -5,18 +5,10 @@ const { Op } = require('sequelize');
 const { Visit, AppSetting } = require('../models');
 
 /**
- * Records page views without making the visitor wait for it.
- *
- * Two rules shape this file:
- *
- * 1. It must never block or fail a request. A visitor should never see an error
- *    or a slower page because analytics had a bad day, so writes are queued and
- *    flushed on a timer, and every failure is swallowed after being logged.
- * 2. It must not identify anyone. There is no IP, no user agent string, no
- *    cookie. The visitor hash exists only to distinguish a refresh from a new
- *    arrival, and its salt is regenerated daily and never persisted, so the
- *    hashes cannot be correlated across days or linked to a person even by
- *    someone holding the database.
+ * Counts page views. Writes are queued and a failure is only logged, so a visitor
+ * never sees an error or a slower page. Nobody can be identified: the hash only
+ * tells a refresh from a new arrival, and its salt is new every day and never
+ * stored.
  */
 
 const RETENTION_KEY = 'visitRetentionDays';

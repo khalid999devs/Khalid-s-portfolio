@@ -11,14 +11,9 @@ const clientErrors = require('../utils/clientErrorStore');
 const { readList } = require('../utils/storedJson');
 
 /**
- * Things that actually want the administrator's attention.
+ * What needs the administrator's attention, worked out from the real state. An
+ * empty list means there is nothing to do.
  *
- * Every item below is derived from real state: a configuration value that is
- * missing, a file that is referenced but absent, deliveries that failed. None
- * of it is decorative, and nothing is raised unless it is true right now, so an
- * empty list genuinely means there is nothing to do.
- *
- * Severity is about consequence, not volume:
  *   critical  something is broken or will break the next deploy
  *   warning   a feature is silently unavailable, or has started failing
  *   info      worth knowing, no action strictly required

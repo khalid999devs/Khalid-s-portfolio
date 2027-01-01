@@ -8,19 +8,9 @@ const { UPLOADS_ROOT } = require('../utils/uploadPaths');
 const { RESUME_FIELD } = require('../utils/mediaTypes');
 
 /**
- * Storage for the single site-wide resume.
- *
- * Separate from `uploadFile` because project media is keyed by a numeric route
- * parameter and written to projects/<id>/, which the resume has no equivalent
- * of. Sharing that middleware would mean inventing a fake project id.
- *
- * The filename is random and the extension is assigned afterwards from the
- * file's actual signature (see `validateUploads`), exactly as for project
- * media. That matters as much here as anywhere: this file is served from the
- * static /uploads mount, so a document that is not really a PDF would be served
- * from the API origin under whatever name it arrived with.
- *
- * A random name also means that no cache answers with the resume before this one.
+ * Storage for the one resume of the site. Apart from `uploadFile`, which needs a
+ * project id. The name is random and the ending is set by `validateUploads`, and
+ * a new name means that no cache answers with the old resume.
  */
 
 // A resume is a document, not media. 10 MB is generous for one and keeps the

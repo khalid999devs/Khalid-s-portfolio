@@ -2,14 +2,8 @@ import axios from 'axios';
 import { reqs } from './requests';
 
 /**
- * Administrator account management.
- *
- * Every call here sends the acting administrator's own password alongside the
- * session cookie. That is deliberate: the cookie proves which account is signed
- * in, the password proves the person at the keyboard is its owner. A laptop
- * left unlocked should not be enough to add a second administrator.
- *
- * Passwords are only ever sent, never stored or logged client-side.
+ * Administrator accounts. Every call sends the own password beside the cookie,
+ * so a laptop left unlocked is not enough to add an administrator.
  */
 
 export const listAdmins = async () => {

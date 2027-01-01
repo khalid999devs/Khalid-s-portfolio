@@ -1,11 +1,7 @@
 module.exports = (sequelize, DataTypes) => {
   /**
-   * The About page's employment history, education and achievements.
-   *
-   * These lived in `client/src/Constants/index.js`, so adding a job meant
-   * editing source and redeploying the front end. One table with a `section`
-   * discriminator rather than three tables, because all three render as the
-   * same four fields and a shared shape keeps the editor and the API simple.
+   * The About page's jobs, education and achievements. One table, because all
+   * three have the same four fields.
    *
    *   experience    title = company,  subtitle = designation
    *   education     title = degree,   subtitle = institute

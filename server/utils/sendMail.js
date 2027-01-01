@@ -91,10 +91,8 @@ const mailer = async (data, mode) => {
 };
 
 /**
- * Same message to many addresses, one report row.
- * Individual sends, not BCC: keeps the list private and identifies which
- * address bounced. Bounded concurrency so sixty addresses neither outlive the
- * request nor open sixty SMTP connections.
+ * One message to many addresses, one report row. Sent one by one: the list stays
+ * private and a bounce has an address. Only a few at a time.
  */
 const mailerBulk = async (recipients, { subject, text, html, template, cta, mode = 'bulk' }) => {
   const startedAt = Date.now();

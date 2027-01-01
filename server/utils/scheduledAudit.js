@@ -4,23 +4,9 @@ const { join } = require('path');
 const { AppSetting } = require('../models');
 
 /**
- * Runs the dependency audit on a schedule and remembers the result.
- *
- * The notification panel is otherwise only as fresh as the last page load, and
- * a vulnerability disclosed on a Tuesday should not wait for somebody to open
- * the admin panel to be noticed. This runs in the background and stores the
- * outcome, so the panel reads a cached figure instead of shelling out on every
- * request.
- *
- * `npm audit` is a network call to the registry, so it is deliberately
- * infrequent and never blocks anything. One that fails keeps the last result
+ * Runs `npm audit` once in a while and keeps the result for the notification
+ * panel, so that no request waits for it. One that fails keeps the last result
  * and is tried again a day later.
- *
- * There is no cron daemon involved. A timer inside the process is enough for a
- * single-instance deployment, it needs no host configuration, and it cannot
- * drift out of sync with the application the way an external crontab does. If
- * this ever runs on several instances they will each audit, which is wasteful
- * but harmless: the write is a single upsert of the same value.
  */
 
 const AUDIT_KEY = 'lastDependencyAudit';

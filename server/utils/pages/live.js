@@ -11,9 +11,8 @@ const { resolveStoredUploadPath } = require('../uploadPaths');
 const { parseImageSize } = require('../imageSize');
 
 /**
- * Keeps the website right between two builds. A chat or a crawler runs no
- * JavaScript, so it only sees what lies on the host as a file. The build writes
- * those files, and this one adds what changed since, into `live/` of the site:
+ * Keeps the website right between two builds, for chats and crawlers that run no
+ * JavaScript. Writes what changed since the build into `live/` of the site:
  *
  *   live/pages/<address>.html   a post or project that is new or not as built
  *   live/gone/<address>         one that was built and must answer 404 now
@@ -21,9 +20,9 @@ const { parseImageSize } = require('../imageSize');
  *   live/sitemap.xml            the sitemap of the build with all of that in it
  *   live/state.json             the sign for .htaccess that somebody looks after it
  *
- * The rules in scripts/htaccess/web.htaccess look there first. Everything is
- * worked out from the database and pages/built.json each time, so a missed
- * moment is made up by the next one and a new build empties the folder.
+ * scripts/htaccess/web.htaccess looks there first. Everything comes from the
+ * database and pages/built.json each time, so the next run makes up for a missed
+ * one. A new build empties the folder.
  */
 
 const EVERY_MS = 2 * 60 * 1000;

@@ -3,11 +3,9 @@
 const { openSync, readSync, closeSync } = require('fs');
 
 /**
- * Content-sniffing for uploaded media.
- *
- * The name and the type a client sends with a file can say anything. The bytes on
- * the disk decide, and the ending is looked up from what they are. Otherwise a
- * page of HTML could be stored as a video and served from the API origin.
+ * The name and type a client sends can say anything, so the bytes on the disk
+ * decide. Otherwise a page of HTML could be stored as a video and served from
+ * the API origin.
  */
 
 const SIGNATURES = [
@@ -81,13 +79,8 @@ const SIGNATURES = [
 ];
 
 /**
- * Which detected kinds each upload field is allowed to receive.
- *
- * `resume` is deliberately not in UPLOAD_FIELDS: project media is written into
- * projects/<id>/ and requires a numeric route parameter, while the resume is a
- * single site-wide document under assets/. They use separate multer instances,
- * so keeping the field lists separate stops a resume upload from being routed
- * through the project storage path (and vice versa).
+ * What each upload field may receive. `resume` is not in UPLOAD_FIELDS, so a
+ * resume never goes through the storage of projects, and the other way round.
  */
 const PROJECT_FIELD_RULES = Object.freeze({
   bannerImg: Object.freeze(['image']),

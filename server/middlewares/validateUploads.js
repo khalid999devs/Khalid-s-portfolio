@@ -8,18 +8,11 @@ const { collectFiles } = require('./cleanupUploads');
 const { detectFileType, isTypeAllowedForField, namesForField } = require('../utils/mediaTypes');
 
 /**
- * Decides what each uploaded file actually is, and rejects anything else.
+ * Decides what each uploaded file really is, and deletes anything not allowed.
  *
- * Runs after multer has written the files. Multer's `fileFilter` cannot do this
- * -- it is called before any bytes are read, so it can only see what the client
- * claims. Reading the written header is the only way to know.
- *
- * Files arrive named `<field>_<random>.upload`. A file whose signature is
- * recognised and permitted for its field is renamed to carry the extension of
- * its *detected* type. Everything else is deleted.
- *
- * `file.path` is rewritten in place so downstream controllers store the final
- * name; they already read `item.path`, so nothing else changes.
+ * Runs after multer, because only the written bytes can be trusted. Files arrive
+ * as `<field>_<random>.upload` and get the ending of their detected type.
+ * `file.path` is changed in place, so controllers store the final name.
  */
 
 /** Rewrites an absolute path to the URL-style relative form stored in the DB. */

@@ -41,18 +41,9 @@ Field.propTypes = {
 };
 
 /**
- * One About entry: collapsed to a single row by default, expanded on click.
- *
- * Collapsed is the default because the common case is looking at the list, not
- * editing one of them. Four expanded records filled a screen and made finding
- * the third one a scrolling exercise.
- *
- * The drag handle only appears while collapsed. Dragging a record whose text
- * fields are open means every pointer movement is ambiguous: is this a drag, or
- * a text selection? Collapsing first removes the question.
- *
- * An entry with unsaved changes refuses to collapse, so edits cannot be hidden
- * behind a closed row and forgotten.
+ * One About entry: a single row that opens on a click. It can only be dragged
+ * while closed, because open it would be a text selection. With unsaved changes
+ * it does not close, so nothing typed is forgotten.
  */
 const EntryRow = ({
   entry,

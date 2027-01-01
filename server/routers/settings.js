@@ -21,15 +21,13 @@ router.patch('/edit/:id', adminValidate, editSettings);
 router.get('/download-resume', downloadResume);
 
 /**
- * Resume management. Admin only, and the bytes are verified before the database
- * hears about them:
+ * Resume, admin only:
  *
  *   adminValidate    rejects before a single byte is accepted
  *   uploadResume     writes to uploads/assets under a random `.upload` name
  *   validateUploads  reads the header, requires a real PDF, renames to `.pdf`
  *
- * A failure after multer has written the file is cleaned up by the global error
- * handler, which calls cleanupUploads for every request.
+ * The error handler removes the file of a request that fails later.
  */
 router.patch(
   '/resume',

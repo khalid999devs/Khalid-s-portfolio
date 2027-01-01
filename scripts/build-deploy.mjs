@@ -1,9 +1,7 @@
 #!/usr/bin/env node
-// Runs the dual build, then says whether the committed artefacts moved.
-//
-// deploy/ is committed, so a build that changes it and is left uncommitted
-// means the next deploy ships the previous build -- and nothing reports that:
-// CI passes, the push succeeds, and cPanel says it deployed.
+// Runs both builds, then says whether the committed files moved. deploy/ is
+// committed: left uncommitted, the next deploy ships the previous build and
+// nothing reports it.
 
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';

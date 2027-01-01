@@ -98,15 +98,8 @@ const createAboutEntry = async (req, res) => {
   assertLink(fields.link);
 
   /**
-   * Inserted at the top of its own section, not the bottom.
-   *
-   * These lists are reverse chronological: the newest job goes first, and an
-   * entry appended to the end means scrolling to find the thing you just
-   * created and then dragging it all the way back up.
-   *
-   * Done in a transaction because it is two writes: push everything in the
-   * section down one, then insert at zero. A failure between them would leave
-   * two entries sharing a position.
+   * Newest first, so a new entry goes to the top of its section. Two writes in one
+   * transaction, or two entries could share a position.
    */
   const created = await transact(AboutEntry.sequelize, async (transaction) => {
     await lockSection(section, transaction);

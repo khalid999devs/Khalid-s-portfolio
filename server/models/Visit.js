@@ -1,17 +1,10 @@
 module.exports = (sequelize, DataTypes) => {
   /**
-   * One row per page view.
+   * One row per page view, without IP address, user agent or cookie.
    *
-   * Deliberately anonymous. No IP address, no user agent, no cookie, no
-   * fingerprint: a portfolio needs to know which pages get looked at and when,
-   * and nothing stored here can be tied back to a person. That also keeps it
-   * clear of consent requirements, which is the practical reason as much as the
-   * principled one.
-   *
-   * `visitorHash` is a daily-rotating, salted hash used only to separate "one
-   * person refreshing" from "ten people arriving". The salt changes every day,
-   * so yesterday's hashes cannot be correlated with today's even by whoever
-   * holds the database.
+   * `visitorHash` only tells one person refreshing from ten people arriving. Its
+   * salt changes every day, so nobody can link two days, not even with the
+   * database.
    */
   const Visit = sequelize.define(
     'Visit',

@@ -3,16 +3,11 @@
 const sanitizeHtml = require('sanitize-html');
 const { SANS, MONO, INK, MUTED, RULE } = require('./emailStyles');
 
-// Editor HTML to email HTML.
+// Editor HTML to email HTML: removes what a mail client should not get and puts
+// every style inline, because Gmail and Outlook ignore stylesheets.
 //
-// Two jobs. Strip anything an email client should not receive, and inline every
-// style: Gmail drops <style> in forwarded mail and Outlook ignores most of it,
-// so a stylesheet-styled <p> arrives with the client's default margins instead
-// of the ones seen while writing.
-//
-// BLOCK_STYLES is the contract with the editor. client/src/components/Admin/
-// RichTextEditor.jsx renders its content area with the same values so what is
-// typed matches what is delivered; change one, change both.
+// BLOCK_STYLES has the same values as the editor in client/src/components/Admin/
+// RichTextEditor.jsx. Change one, change both.
 
 const BLOCK_STYLES = {
   p: `margin:0 0 18px;font-family:${SANS};font-size:16px;line-height:1.65;color:${INK};`,
@@ -57,11 +52,8 @@ const transformTags = Object.fromEntries(
 );
 
 /**
- * What the editor leaves behind and a mail would show as extra space.
- *
- * It wraps every list item's content in a paragraph, which would inherit the
- * 18px paragraph margin and put a gap after each bullet. And it keeps a trailing
- * empty paragraph holding the cursor, which would arrive as a blank line.
+ * What the editor leaves behind and a mail would show as extra space: a
+ * paragraph inside every list item and an empty one at the end.
  */
 const tidy = (html) =>
   html

@@ -11,7 +11,7 @@ export const reqFileWrapper = (src) => {
 export const reqs = {
   //admin
   ADMIN_LOGIN: '/api/admin/login', //post
-  ADMIN_LOGOUT: '/api/admin/logout', //get
+  ADMIN_LOGOUT: '/api/admin/logout', //post
   IS_ADMIN_VALID: '/api/admin/auth', //get
 
   //admin accounts (all require an admin session AND the actor's own password)

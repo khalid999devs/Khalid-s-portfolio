@@ -8,9 +8,8 @@
  *   node scripts/import-posts.js <folder>                             shows what would happen
  *   node scripts/import-posts.js <folder> --apply --database <name>   writes it
  *
- * A post whose slug is already known is skipped, whatever its state. Nothing is
- * ever overwritten or deleted. One mistake in the file stops everything before
- * the first post is written.
+ * A known slug is skipped; nothing is overwritten or deleted. One mistake in the
+ * file stops everything before the first post is written.
  */
 
 require('dotenv').config({ quiet: true });

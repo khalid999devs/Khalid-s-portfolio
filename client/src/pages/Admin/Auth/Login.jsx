@@ -21,7 +21,7 @@ const Login = () => {
   useEffect(() => {
     if (signOut) {
       axios
-        .get(reqs.ADMIN_LOGOUT, { quiet: true })
+        .post(reqs.ADMIN_LOGOUT, null, { quiet: true })
         .catch(() => setWrong('You are still signed in, the server did not answer. Load this page again to sign out.'));
       return;
     }

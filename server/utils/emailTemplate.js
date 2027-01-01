@@ -142,9 +142,8 @@ const renderHtml = ({ greeting, bodyHtml, cta, preheader }) => `<!DOCTYPE html>
 </html>`;
 
 /**
- * Raw mode: the message exactly as written, with no branding, greeting or
- * signature. Still a complete document rather than a bare fragment, because a
- * fragment inherits whatever defaults the client feels like applying.
+ * Raw mode: the message as written, without branding, greeting or signature.
+ * Still a complete document, or the mail client adds its own defaults.
  */
 const renderRaw = ({ bodyHtml, cta, preheader }) => `<!DOCTYPE html>
 <html lang="en">

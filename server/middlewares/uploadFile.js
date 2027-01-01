@@ -10,11 +10,9 @@ const { UPLOAD_FIELDS } = require('../utils/mediaTypes');
 const parseProjectId = require('../utils/projectId');
 
 /**
- * Writes uploads to a location derived entirely from server-side values.
- *
- * The directory comes from the numeric project id in the route, the filename is
- * random, and the ending follows from the bytes of the file, see
- * middlewares/validateUploads.js. Nothing in the request body has a say.
+ * Nothing in the request body decides where a file goes: the folder is the
+ * project id of the route, the name is random and the ending follows from the
+ * bytes, see validateUploads.js.
  *
  * Older rows keep paths made from a title. They only have to stay inside the
  * uploads root.

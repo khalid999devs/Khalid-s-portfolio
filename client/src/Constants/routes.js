@@ -1,8 +1,5 @@
-// Public routes in one place: main.jsx renders them, MetaCard takes their titles
-// from here and scripts/prerender.mjs writes their static pages and the sitemap.
-//
-// No imports on purpose -- those scripts are plain Node and load this file
-// directly, so anything pulled in here would have to run there too.
+// Public routes in one place, for main.jsx, MetaCard and scripts/prerender.mjs.
+// No imports: the scripts load this file in plain Node.
 
 const SITE_NAME = 'Khalid Ahammed';
 

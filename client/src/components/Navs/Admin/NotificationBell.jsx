@@ -13,15 +13,9 @@ import { isUpwork } from '../../../config';
 import IconButton from '../../Buttons/IconButton';
 
 /**
- * Alerts about the deployment, from `GET /api/notifications`.
- *
- * Everything shown is derived from real state: configuration that is missing,
- * a referenced file that is not on disk, deliveries that failed. Nothing is
- * invented to fill the panel, so an empty list means there is genuinely nothing
- * to do, and the badge stays trustworthy.
- *
- * Info items are counted but deliberately kept out of the badge. A badge that
- * is never zero is a badge people stop reading.
+ * Alerts from `GET /api/notifications`, worked out from the real state. Info
+ * items are in the list but not in the badge: a badge that is never zero is one
+ * people stop reading.
  */
 
 const SEVERITY = {
@@ -61,13 +55,8 @@ const ACTION_LINKS = {
 const SEEN_KEY = 'admin.notifications.seen';
 
 /**
- * Ids the administrator has already acknowledged.
- *
- * Alerts are derived from live state, so a condition that is still true keeps
- * appearing in the list. Acknowledging one removes it from the badge without
- * hiding it: the item stays visible and marked read, and if the underlying
- * condition is fixed and later returns, its id reappears unseen and the badge
- * counts it again.
+ * Alerts the administrator has seen. They stay in the list and leave the badge.
+ * One that is fixed and comes back counts again.
  */
 const readSeen = () => {
   try {

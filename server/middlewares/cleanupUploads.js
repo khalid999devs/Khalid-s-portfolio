@@ -4,15 +4,8 @@ const { unlinkSync } = require('fs');
 const { resolveStoredUploadPath } = require('../utils/uploadPaths');
 
 /**
- * Removes files a failed request had already written.
- *
- * Multer writes to disk before any controller runs, so a request rejected
- * afterwards -- a bad `mode`, a missing project, a validation error, a database
- * failure -- left its uploads behind with nothing in the database referencing
- * them. They accumulated silently and only a manual sweep would ever find them.
- *
- * A successful request never reaches the error handler, so deleting everything
- * this request uploaded is safe here.
+ * Removes the files of a failed request: multer writes them before any
+ * controller runs. A successful request never comes here.
  */
 const collectFiles = (req) => {
   if (Array.isArray(req.files)) return req.files;

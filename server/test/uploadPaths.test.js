@@ -6,9 +6,8 @@ const assert = require('node:assert/strict');
 const { resolveStoredUploadPath, UPLOADS_ROOT } = require('../utils/uploadPaths');
 
 /**
- * The containment boundary between a database string and the filesystem.
- * `deleteFile` unlinks whatever this returns, so anything that escapes the
- * uploads root here is an arbitrary file deletion.
+ * `deleteFile` removes whatever this returns, so nothing may leave the uploads
+ * root.
  */
 test('rejects paths that escape the uploads root', () => {
   const escapes = [

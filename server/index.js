@@ -62,11 +62,8 @@ app.use(
     origin: env.allowedOrigins,
     optionsSuccessStatus: 200,
     credentials: true,
-    // The resume download names its file from Content-Disposition. A browser
-    // hides every response header from cross-origin JavaScript unless it is
-    // listed here, and the client and API are on different origins in
-    // production -- so without this the filename silently degrades to a
-    // generic fallback there while working perfectly in local development.
+    // A browser hides response headers from another origin's JavaScript unless they
+    // are listed here. The resume download takes its file name from this one.
     exposedHeaders: ['Content-Disposition'],
     // Lets a browser reuse a preflight rather than repeat it before each write.
     maxAge: 86400,

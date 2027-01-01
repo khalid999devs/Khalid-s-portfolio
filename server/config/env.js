@@ -1,11 +1,9 @@
 'use strict';
 
 /**
- * Validates runtime configuration once, at startup, and fails closed.
- *
- * A problem is one clear message on boot, not a weak default that runs happily in
- * production. Only a secret, or what differs between a laptop and production,
- * belongs in the environment. Anything with one sensible value is a constant here.
+ * Checks the settings once, at startup, and stops with one clear message.
+ * Only secrets, and what differs between a laptop and production, belong in the
+ * environment. Anything with one sensible value is a constant here.
  */
 
 const isProduction = () => process.env.NODE_ENV === 'production';
@@ -61,16 +59,9 @@ if (cookieSecret === adminSecret) {
 }
 
 /**
- * Cross-subdomain requests (khalidahammed.com -> api.khalidahammed.com) are
- * same-site, because SameSite is evaluated on the registrable domain rather
- * than the host. 'lax' is therefore correct both for the real deployment and
- * for localhost, and it is the CSRF defence for every cookie-authenticated
- * write on this API.
- *
- * Hardcoded because there is one right answer for this deployment. Hosting the
- * client on an unrelated domain would make requests genuinely cross-site and
- * require 'none' plus secure cookies, which is a deliberate change to make
- * here, not a variable to get wrong in an environment file.
+ * The site and the API share a registrable domain, so 'lax' works for both and
+ * is the CSRF defence for every write with a cookie. A client on another domain
+ * would need 'none' and secure cookies.
  */
 const COOKIE_SAME_SITE = 'lax';
 
@@ -87,12 +78,9 @@ const POST_BODY_LIMIT = '1mb';
 const MESSAGE_BODY_LIMIT = '32kb';
 
 /**
- * Number of reverse-proxy hops to trust for the client address.
- *
- * The one piece of infrastructure tuning that genuinely differs per deployment,
- * so it stays in the environment. Too low and every visitor shares the proxy's
- * address, so rate limits bucket them together; too high and a client can forge
- * X-Forwarded-For to appear as any address it likes.
+ * How many proxies to trust for the visitor's address. Too low and all visitors
+ * share one address and one rate limit; too high and a client can forge it with
+ * X-Forwarded-For.
  */
 const trustProxyHops = (() => {
   const value = Number(process.env.TRUST_PROXY_HOPS ?? 0);

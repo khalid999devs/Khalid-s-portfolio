@@ -10,18 +10,9 @@ process.env.COOKIE_SECRET ||= 'test-cookie-secret-that-is-long-enough-and-differ
 process.env.REMOTE_CLIENT_APP ||= 'http://localhost:5173';
 
 /**
- * Every model must have a table some migration creates.
- *
- * This exists because `contacts` did not. The baseline migration never created
- * it, and nobody noticed for months: every database in use already had the
- * table, created once by the `sequelize.sync()` that used to run on boot. Once
- * sync was removed the gap was invisible everywhere except on a database that
- * had never seen it, which is precisely a fresh production deploy. The public
- * contact form would have answered 500 there while working in every
- * environment it was tested in.
- *
- * Reading the migration SQL as text rather than running it keeps this a unit
- * test with no database, so it runs in CI where there is no MySQL.
+ * Every model must have a table that some migration creates. A missing one only
+ * shows on a fresh database, so on a first deploy. Reads the SQL as text and
+ * needs no database.
  */
 
 const MIGRATIONS_DIR = join(__dirname, '..', 'migrations');

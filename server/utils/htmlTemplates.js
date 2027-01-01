@@ -5,12 +5,9 @@ const { cut } = require('./plainText');
 const { sanitiseToEmailHtml, htmlToPlainText, plainTextToHtml } = require('./emailHtml');
 
 /**
- * Builds the HTML and plain-text parts for one message.
- *
- * `info.html` is rich text from the editor; `info.body` is a plain textarea.
- *
- * `info.template: 'raw'` sends the message alone, with no greeting, branding or
- * signature. Anything else gets the full layout.
+ * The HTML and plain-text parts of one message. `info.html` is rich text from
+ * the editor, `info.body` a plain textarea. `info.template: 'raw'` sends the
+ * message alone, without greeting, branding or signature.
  */
 const htmlCreator = (data) => {
   const info = data?.info ?? {};

@@ -1,8 +1,4 @@
-// Build-time switch, set by scripts/build-deploy.sh. Vite inlines VITE_* and
-// rolldown folds the constant, so the unused branch is dropped from the bundle
-// rather than merely hidden -- the contact address is absent from the upwork
-// build's JS, not just unrendered. build-deploy.sh checks that every time.
-//
-// Unset means false, so `npm run dev` and a plain `npm run build` behave
-// exactly as they did when this was a literal.
+// Set by scripts/build-deploy.sh. Vite writes VITE_* into the code and the unused
+// branch is dropped, so the Upwork build does not contain the contact address at
+// all; the script checks that. Unset means false.
 export const isUpwork = import.meta.env.VITE_IS_UPWORK === 'true';

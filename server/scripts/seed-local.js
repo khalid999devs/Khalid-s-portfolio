@@ -2,18 +2,13 @@
 'use strict';
 
 /**
- * Loads a local development database and uploads directory from the recorded
- * production snapshot in `verification/fixtures/`.
- *
- * The local database otherwise holds placeholder rows and no settings at all,
- * which leaves most of the site unrendered -- the skills grid, the project
- * catalogue and every image. Running this makes a local checkout look like the
- * live site so changes can actually be judged.
+ * Fills a local database and the uploads folder from the production snapshot in
+ * `verification/fixtures/`, so that a local checkout looks like the live site.
  *
  *   npm run seed:local
  *
- * Existing rows are written to a timestamped backup file first; nothing is
- * discarded silently. Refuses to run against a production database.
+ * Existing rows go to a backup file with the time in its name first. Refuses to
+ * run against a production database.
  */
 
 require('dotenv').config({ quiet: true });

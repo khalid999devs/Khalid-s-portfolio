@@ -28,12 +28,11 @@ const EDITABLE_INFO_FIELDS = Object.freeze([
 ]);
 
 /**
- * Never writable over HTTP, for the record and for the tests:
- *   id, value       -- `value` is the public URL slug; recomputing it on a title
- *                      change would break every existing link to the project.
- *   displayOrder    -- owned by the dedicated reorder route.
+ * Never writable over HTTP:
+ *   id, value       -- `value` is the address; a new one breaks every link.
+ *   displayOrder    -- has its own route.
  *   bannerImg, videos, thumbnailContents, sliderContents
- *                   -- media columns, written only from actual uploads.
+ *                   -- written only from actual uploads.
  *   createdAt, updatedAt
  */
 

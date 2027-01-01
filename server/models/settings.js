@@ -13,11 +13,7 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: true,
       defaultValue: null,
     },
-    /**
-     * The filename to present on download. Separate from the stored path
-     * because the stored name is deliberately random, and a visitor should not
-     * receive "resume_9f2c...pdf".
-     */
+    /** The filename of the download. The stored name is random. */
     resumeOriginalName: {
       type: DataTypes.STRING(255),
       allowNull: true,

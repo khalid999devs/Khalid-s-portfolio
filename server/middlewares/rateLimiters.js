@@ -3,13 +3,9 @@
 const { rateLimit } = require('express-rate-limit');
 
 /**
- * In-process request limits.
- *
- * Deliberately modest about what these achieve: the store is in memory, so the
- * counters reset on restart and are not shared between processes. They raise
- * the cost of credential stuffing and casual scraping. They are not
- * denial-of-service protection -- that belongs at the proxy or CDN, and a
- * horizontally scaled deployment needs a shared store.
+ * Limits in the memory of this process: they reset on a restart and are not
+ * shared between processes. They slow down password guessing and scraping. They
+ * are no protection against a flood; that belongs at the proxy or CDN.
  */
 
 const minutes = (n) => n * 60 * 1000;
@@ -45,18 +41,9 @@ const adminLoginLimiter = rateLimit({
 });
 
 /**
- * Account management: change password, add or remove an administrator.
- *
- * A separate bucket from login, on purpose. These routes verify a password too,
- * so they need throttling, but sharing the login counter means anyone who can
- * reach the login endpoint can exhaust it and lock the real administrator out
- * of changing their own password. That turns a brute-force attempt into a small
- * denial of service against the person best placed to respond to it.
- *
- * More generous than login because the caller is already authenticated, and
- * `skipSuccessfulRequests` means only failures count: ordinary use never
- * approaches the limit, while repeated wrong-password attempts still stop
- * quickly.
+ * Password changes and administrator accounts. Kept apart from login, or anyone
+ * could use up the login limit and lock the administrator out of changing the
+ * password. Only failures count.
  */
 const adminAccountLimiter = rateLimit({
   ...shared,
