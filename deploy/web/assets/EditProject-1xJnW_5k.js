@@ -1,1 +1,0 @@
-import{r}from"./rolldown-runtime-BLXQ4ufn.js";import{C as a,_ as n,b as e,r as i}from"./libraries-I-a7EMd6.js";import{t}from"./ProjectDetails-Cn3XRbYv.js";var o=r(a(),1),s=i(),c=()=>{let{setPageTitle:r}=n(),[a]=e(),i=a.get(`id`);return o.useEffect(()=>{r(`Edit Project`)},[r]),s.jsx(t,{mode:`edit`,projectId:i},i)};export{c as default};
