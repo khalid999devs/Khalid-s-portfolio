@@ -6,6 +6,7 @@
 
 export const G = 9.81;
 const LINE = 0.05; // metres above the ground that count as "in the air"
+const HOLE = 0.09; // seconds
 
 export const flightOf = (height) => Math.sqrt((8 * height) / G);
 export const heightOf = (flight) => (G * flight * flight) / 8;
@@ -37,16 +38,19 @@ export const film = ({ height, fps, noise, seed, before = 0.35, after = 0.45 }) 
   return { samples, flight };
 };
 
-const runsAbove = (samples) => {
-  const runs = [];
-  let run = null;
-  samples.forEach(({ y }, i) => {
-    if (y > LINE) {
-      if (!run) runs.push((run = [i, i]));
-      run[1] = i;
-    } else run = null;
-  });
-  return runs;
+/** The times in the air, as first and last picture. A hole of a picture or two is noise, not a landing. */
+const runsAbove = (samples) =>
+  samples.reduce((runs, { t, y }, i) => {
+    if (y <= LINE) return runs;
+    const run = runs.at(-1);
+    if (run && (run[1] === i - 1 || t - samples[run[1]].t < HOLE)) run[1] = i;
+    else runs.push([i, i]);
+    return runs;
+  }, []);
+
+const longest = (samples) => {
+  const span = ([a, b]) => samples[b].t - samples[a].t;
+  return runsAbove(samples).sort((p, q) => span(q) - span(p))[0];
 };
 
 /**
@@ -54,12 +58,12 @@ const runsAbove = (samples) => {
  * The line sits a little above the ground, so its height is added back.
  */
 export const byPicture = (samples) => {
-  const runs = runsAbove(samples);
-  if (!runs.length) return { jumps: 0, height: 0 };
-  const [first, end] = runs[0];
+  const run = longest(samples);
+  if (!run) return { jumps: 0, height: 0 };
+  const [first, end] = run;
   const down = samples[Math.min(end + 1, samples.length - 1)].t;
   return {
-    jumps: runs.length,
+    jumps: 1,
     from: samples[first].t,
     to: down,
     height: heightOf(down - samples[first].t) + LINE,
@@ -92,15 +96,7 @@ const fitGravity = (air) => {
  * the same curve. With the bend of the curve fixed only a line is left to fit.
  */
 export const byGravity = (samples) => {
-  // Holes of a picture or two inside a jump are noise, not landings.
-  const joined = runsAbove(samples).reduce((list, run) => {
-    const before = list.at(-1);
-    if (before && samples[run[0]].t - samples[before[1]].t < 0.09) before[1] = run[1];
-    else list.push([...run]);
-    return list;
-  }, []);
-  const span = ([a, b]) => samples[b].t - samples[a].t;
-  const best = joined.sort((p, q) => span(q) - span(p))[0];
+  const best = longest(samples);
   if (!best || best[1] - best[0] < 2) return { jumps: 0, height: 0 };
 
   // Fit, keep the pictures that lie inside the jump just found, fit again.

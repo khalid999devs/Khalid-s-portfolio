@@ -187,7 +187,6 @@ const Jump = () => {
   const shown = done && reading;
   const off = (r) => {
     if (!shown) return '…';
-    if (r.jumps > 1) return `sees ${r.jumps} jumps`;
     return `${Math.abs(tenth(r.height) - tenth(jump.height)).toFixed(1)} cm off`;
   };
 
@@ -270,9 +269,7 @@ const Jump = () => {
         <div className='needs-dots story-calm max-w-[34rem] pointer-all duo:order-3'>
           <p role='status' className='sr-only'>
             {shown && jump.asked &&
-              `${jump.own ? 'You' : 'The figure'} jumped ${cm(jump.height)}. The time in the air says ${
-                reading.picture.jumps > 1 ? `${reading.picture.jumps} jumps` : cm(reading.picture.height)
-              }, the shape of the jump says ${cm(reading.gravity.height)}.`}
+              `${jump.own ? 'You' : 'The figure'} jumped ${cm(jump.height)}. The time in the air says ${cm(reading.picture.height)}, the shape of the jump says ${cm(reading.gravity.height)}.`}
           </p>
           <h3 className='type-lead pb-4'>Two ways to measure how high you jumped</h3>
           <dl>

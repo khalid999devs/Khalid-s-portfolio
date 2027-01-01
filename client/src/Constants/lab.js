@@ -8,8 +8,8 @@ export const LAB = [
     engine: true,
     shown: true,
     name: 'Jump',
-    line: 'Make the camera worse and see which way still gets the height right.',
-    description: 'Jump with your phone or let the figure do it. Then make the camera worse and see which way still gets the height right.',
+    line: 'Change the camera and see which of two ways gets the height right.',
+    description: 'Jump with your phone or let the figure do it. Then change the camera and see which of two ways gets the height right.',
   },
   {
     id: 'agents',

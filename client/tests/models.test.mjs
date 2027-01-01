@@ -57,13 +57,14 @@ const share = (read, { fps, noise, within }) => {
 test('gravity stays close where counting pictures does not', () => {
   const hard = { fps: 30, noise: 0.03, within: 0.02 };
   assert.ok(share(byGravity, hard) > 0.95);
-  assert.ok(share(byPicture, hard) < 0.6);
+  assert.ok(share(byPicture, hard) < 0.7);
   assert.ok(share(byGravity, { fps: 30, noise: 0.02, within: 0.01 }) > 0.9);
 });
 
-test('a faster camera makes counting worse when pictures are bad', () => {
-  const at = (fps) => share(byPicture, { fps, noise: 0.03, within: 0.01 });
-  assert.ok(at(60) < at(30));
+test('a faster camera helps both ways, and gravity stays ahead', () => {
+  const at = (read, fps) => share(read, { fps, noise: 0.02, within: 0.01 });
+  assert.ok(at(byPicture, 120) > at(byPicture, 30));
+  for (const fps of [30, 60, 120]) assert.ok(at(byGravity, fps) > at(byPicture, fps) + 0.2);
 });
 
 test('a drawing survives the trip through a link', () => {

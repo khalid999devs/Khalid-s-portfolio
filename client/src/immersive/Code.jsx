@@ -204,8 +204,30 @@ Panel.propTypes = {
   onGone: PropTypes.func.isRequired,
 };
 
-/** Whether the page moves down right now, when reading needs the corner, and whether it has left the first screen. */
-const useScrolling = () => {
+const ROOM = 6; // px around the button, as far as a finger reaches
+
+/** Whether words or something to press lie below `button`. */
+const covers = (button) => {
+  const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = button;
+  const box = { left: x - ROOM, top: y - ROOM, right: x + w + ROOM, bottom: y + h + ROOM };
+  const range = document.createRange();
+  const meets = (node) => {
+    range.selectNodeContents(node);
+    return [...range.getClientRects()].some((r) => r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top);
+  };
+  return [0, 0.5, 1].some((down) =>
+    [0, 0.5, 1].some((across) => {
+      const below = document
+        .elementsFromPoint(box.left + across * (box.right - box.left), box.top + down * (box.bottom - box.top))
+        .find((element) => !button.contains(element));
+      if (!below) return false;
+      return Boolean(below.closest('a, button, input, label, [role="slider"]')) || [...below.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && meets(node));
+    })
+  );
+};
+
+/** Whether `button` has to go, because the page moves down or something is below it, and whether the first screen is left. */
+const useScrolling = (button) => {
   const [down, setDown] = useState(false);
   const [left, setLeft] = useState(false);
   useEffect(() => {
@@ -213,19 +235,21 @@ const useScrolling = () => {
     let timer = 0;
     const onScroll = () => {
       if (Math.abs(scrollY - last) < 6) return;
+      const before = last;
       setDown(scrollY > last);
       if (scrollY > innerHeight / 2) setLeft(true);
       last = scrollY;
       clearTimeout(timer);
-      // On a phone it would stand on the end of a line, so it waits for a move up, like the bar.
-      if (innerWidth >= 768) timer = setTimeout(() => setDown(false), 450);
+      // On a phone it waits for a move up, like the bar.
+      const waits = innerWidth < 768 && scrollY > before;
+      timer = setTimeout(() => setDown(waits || Boolean(button.current && covers(button.current))), 450);
     };
     addEventListener('scroll', onScroll, { passive: true });
     return () => {
       clearTimeout(timer);
       removeEventListener('scroll', onScroll);
     };
-  }, []);
+  }, [button]);
   return [down, left];
 };
 
@@ -236,7 +260,7 @@ let used = false;
 const Code = ({ engine, open, setOpen }) => {
   const stage = useStage();
   const button = useRef(null);
-  const [down, left] = useScrolling();
+  const [down, left] = useScrolling(button);
   const [leaves, setLeaves] = useState(false);
   const gone = useCallback(() => setLeaves(false), []);
   const close = useCallback(() => {

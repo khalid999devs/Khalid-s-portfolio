@@ -259,9 +259,9 @@ vec4 pairs(int id, float q) {
   vec2 g = vec2(texelFetch(uPictures, ivec3(id % 200, id / 200, ${SHEET}), 0).rg) / float(uSide - 1) - 0.5;
   float k = clamp((q - 0.05 - 0.16 * (g.x + 0.5)) / 0.12, 0.0, 1.0);
   k = k * k * (3.0 - 2.0 * k);
-  float sort = smoothstep(0.58, 0.74, q);
-  vec2 when = vec2(sort, smoothstep(0.77, 0.86, q));
-  float last = smoothstep(0.86, 0.92, q);
+  float sort = smoothstep(0.57, 0.71, q);
+  vec2 when = vec2(sort, smoothstep(0.73, 0.81, q));
+  float last = smoothstep(0.81, 0.86, q);
   float wrong = uOdd + sign(uOdd) * 0.10 * smoothstep(0.0, 0.008, abs(uOdd));
   vec3 miss = vec3(-0.20 * abs(wrong), -0.36 * wrong, 0.0) * last;
   vec3 p = vec3(0.0);
@@ -300,12 +300,12 @@ vec4 pairs(int id, float q) {
     bool spare = u > 1.0;
     u = min(u, 1.0);
     uint s = uint(t);
-    float line = smoothstep(0.0, 1.0, (q - 0.77 - 0.03 * dice(uint(i), 33u)) / 0.07);
+    float line = smoothstep(0.0, 1.0, (q - 0.73 - 0.03 * dice(uint(i), 33u)) / 0.06);
     float drop = 0.0;
     int j = i;
     if (c > 1) {
       j = (i + 8 + int(dice(s, 31u) * float(n - 15))) % n;
-      drop = clamp((q - 0.52 - 0.09 * dice(s, 32u)) / 0.08, 0.0, 1.0);
+      drop = clamp((q - 0.51 - 0.09 * dice(s, 32u)) / 0.08, 0.0, 1.0);
     } else if (c > 0) j = i / 8 * 8 + (i + 3) % 8;
 
     vec3 a = node(i, -1.0, n, when);
@@ -367,7 +367,7 @@ float oddPair(int id, float q) {
   if (id == nodes) u = 1.0;
   else if (id < nodes ? id % (2 * n) != oddOne(n) : id < first || t % n != oddOne(n) || t >= 2 * n) return 0.0;
   else if (id >= first) u = along(id, first, n * 5);
-  return smoothstep(0.86, 0.92, q) * smoothstep(0.0, 0.1, healed() * 1.1 - 1.0 + u);
+  return smoothstep(0.81, 0.86, q) * smoothstep(0.0, 0.1, healed() * 1.1 - 1.0 + u);
 }
 
 // 704 bits. One that is off is a single small square, one that is on is full.

@@ -56,7 +56,7 @@ export const experience = [
   {
     company: 'Scraft Studio',
     designation: 'Remote Full Stack Developer',
-    date: 'Apr 2025  —  Jul 2025',
+    date: 'Apr 2025  —  Jun 2025',
     link: UPWORK ? undefined : 'https://in.linkedin.com/company/scraftstudio',
   },
   {

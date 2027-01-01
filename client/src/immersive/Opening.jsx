@@ -88,7 +88,7 @@ const Opening = () => {
             </span>
           ))}
         </p>
-        <div className='story-pair pointer-all [--half:8rem] lg:flex-row-reverse side:flex side:w-auto'>
+        <div className='story-pair pointer-all [--half:8rem] side:flex side:w-auto'>
           <a href='#work' className='story-button' onClick={toWork}>
             See my work
           </a>

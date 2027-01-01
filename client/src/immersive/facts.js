@@ -33,7 +33,7 @@ export const PRODUCTS = [
     detail: 'I made this one alone. After a tap the camera took 335\u00a0ms to start on my test phone, so I kept digging until it took under 50.',
     tools: 'Flutter, Kotlin, Swift, SQLite',
     how: 'How I built',
-    open: 'Get Piccove',
+    open: 'Get it on Google Play',
     href: 'https://play.google.com/store/apps/details?id=app.piccove',
     alt: 'Piccove on a phone with photo folders for lectures, receipts and whiteboards',
   },
@@ -41,7 +41,7 @@ export const PRODUCTS = [
 
 export const MORE = [
   { id: 14, name: 'Liftoff', line: 'Live Activities, widgets and Apple Health sync for a gym app rated 4.8 in the App Store', year: '2025 to 2026' },
-  { id: 15, name: 'Jump AI', line: 'The core of the engine that sees you jump, in a Liftoff app rated 4.7', year: '2026' },
+  { id: 15, name: 'Jump AI', line: 'The core of the engine that sees you jump, in a Liftoff app rated 4.7', year: '2025 to 2026' },
   { id: 16, name: 'ScamOffer', line: 'A free check for fake job offers', year: '2026' },
   { id: 18, name: 'SourceRipple', line: 'It tells a team which of their services an API change will hit', year: '2026' },
   { id: 12, name: 'SnackRoute', line: 'A robot that brings you snacks, built with my team', year: '2026' },
