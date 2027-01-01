@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
+import { clamp } from '../../utils/numbers';
 
 const SQUARES = 21;
 
@@ -15,7 +16,7 @@ const Progress = ({ text }) => {
       if (!text.current || !row.current) return;
       const { top, height } = text.current.getBoundingClientRect();
       const line = innerHeight * 0.75;
-      const share = Math.min(1, Math.max(0, (line - top) / height));
+      const share = clamp((line - top) / height);
       const reading = top < innerHeight * 0.4 && top + height > innerHeight * 0.35;
       const now = `${Math.round(share * (SQUARES - 1))} ${reading}`;
       if (now === was) return;

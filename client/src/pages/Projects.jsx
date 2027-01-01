@@ -12,6 +12,7 @@ import { usePageScroll } from '../hooks/usePageScroll';
 import { useProjects } from '../hooks/useProjects';
 import { projectCover } from '../utils/projectMedia';
 import { askedKind, curved, KIND_NAMES, kindOf, yearOf } from '../utils/present';
+import { clamp } from '../utils/numbers';
 
 // How wide the picture beside the names is.
 const SHOWN = '(min-width: 768px) 48vw, 100vw';
@@ -71,7 +72,7 @@ const Index = ({ projects }) => {
       const roof = beside ? innerHeight * 0.2 : Math.max(0, element.previousElementSibling.getBoundingClientRect().bottom);
       const floor = innerHeight * 0.92;
       // The line moves down while the list passes, so the first and last get a turn.
-      const passed = Math.min(1, Math.max(0, (floor - box.top) / (box.height + floor - roof)));
+      const passed = clamp((floor - box.top) / (box.height + floor - roof));
       const line = roof + (floor - roof) * passed;
       const rows = [...element.children];
       // Who points at a name while the page moves means that one.

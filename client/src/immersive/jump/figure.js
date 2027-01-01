@@ -1,8 +1,9 @@
+import { clamp } from '../../utils/numbers';
+
 // A body of 33 points, the same ones a pose model reports. In metres, the
 // ground at zero and up as negative, seen slightly from the side.
 
 const SEEN = 0.72;
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 /** Writes the 33 joints for a pose into `out` as x, y pairs. */
 export const pose = ({ bend = 0, arm = 0.12, toe = 0, lift = 0 }, out) => {

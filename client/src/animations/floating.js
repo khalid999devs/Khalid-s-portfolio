@@ -1,7 +1,8 @@
+import { clamp } from '../utils/numbers';
+
 const STIFF = 13;
 const DAMP = 0.82;
 const TILT = 4;
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 /** Lets `node` follow a point as if it hung on a string: a bit late, and it leans into the way. */
 export const createFloating = (node) => {

@@ -1,3 +1,5 @@
+import { clamp, dice } from '../../utils/numbers';
+
 // A word made of fine dots, on a plain 2D canvas. It gathers out of a small
 // galaxy, the mouse pushes it apart and it finds back.
 
@@ -7,10 +9,6 @@ const REACH = 90; // of the mouse, css px
 const PUSH = 5200;
 const LIGHTS = [0.45, 0.7, 0.9, 1];
 
-const dice = (n) => {
-  const x = Math.sin(n * 127.1 + 11.7) * 43758.5453;
-  return x - Math.floor(x);
-};
 
 /** Where the letters are, as [x, y] of single pixels. */
 const inkOf = (text, font, width, height) => {
@@ -59,7 +57,7 @@ export const createLetters = (canvas, text, font, { still = false, most = 12000 
     for (let i = 0; i < count; i += 1) {
       const [x, y] = [2 * i, 2 * i + 1];
       // Until its turn comes a dot goes round with the galaxy.
-      const pull = Math.min(1, Math.max(0, (age - wait[i]) * 1.6));
+      const pull = clamp((age - wait[i]) * 1.6);
       const [dx, dy] = [home[x] - at[x], home[y] - at[y]];
       let [fx, fy] = [STIFF * STIFF * dx * pull, STIFF * STIFF * dy * pull];
       if (pull < 1) {

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createFloating } from '../animations/floating';
+import { clamp } from '../utils/numbers';
 
 const GAP = 88; // between the mouse and the picture
 const EDGE = 12; // between the row and the picture
 const BAR = 84; // the height of the header
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**

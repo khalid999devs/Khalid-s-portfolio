@@ -1,17 +1,10 @@
 import { ALL } from '../../immersive/engine/dots';
+import { shaderDice as dice } from '../../utils/numbers';
 
 // Turns the words on the screen into the squares that fly away with them.
 
 const SIDE = 4095;
 
-// The same dice as in the shader, so JavaScript knows which dot leaves first.
-const hash = (n) => {
-  let x = n >>> 0;
-  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
-  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
-  return (x ^ (x >>> 16)) >>> 0;
-};
-const dice = (id, salt) => (hash((id * 4 + Math.imul(salt, 0x9e3779b9)) >>> 0) >>> 8) / 16777216;
 
 /** 0 to `count`, sorted by what `valueOf` says. Plain numbers sort many times faster than a comparison. */
 const inOrder = (count, valueOf) => {

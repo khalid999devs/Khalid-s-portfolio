@@ -1,8 +1,7 @@
 import { createGalaxy } from './galaxy';
 import { PATHS, placeAt } from './places';
+import { clamp, mix } from '../../utils/numbers';
 
-const clamp = (x) => Math.min(1, Math.max(0, x));
-const mix = (a, b, k) => a + (b - a) * k;
 const SWIRL = 24; // seconds of turning that happen while the stars come in
 
 /**

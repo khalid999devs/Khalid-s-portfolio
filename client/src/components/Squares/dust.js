@@ -1,3 +1,5 @@
+import { clamp, dice } from '../../utils/numbers';
+
 // Lets a picture gather out of the same small squares the rest of the site is
 // made of. Nothing reads pixels, so pictures from another origin work.
 
@@ -7,15 +9,11 @@ const FLIGHT = 0.34; // of the whole time, for one square on its way
 const MOST_PIXELS = 3.6e6;
 const MOST_FLYING = 900;
 
-const dice = (n) => {
-  const x = Math.sin(n * 127.1 + 11.7) * 43758.5453;
-  return x - Math.floor(x);
-};
 const cellOf = (width) => (width < 480 ? 2 : width < 900 ? 3 : 4);
 
 /** When the picture is there at a place of the frame, 0 to 1. It runs through in one soft current. */
 const arrival = (x, y, seed) =>
-  Math.min(1, Math.max(0, 0.36 + 0.3 * (x - y) + 0.09 * Math.sin(5 * x + 3 * y) + 0.07 * Math.cos(7 * y - 2 * x) + 0.36 * (seed - 0.5)));
+  clamp(0.36 + 0.3 * (x - y) + 0.09 * Math.sin(5 * x + 3 * y) + 0.07 * Math.cos(7 * y - 2 * x) + 0.36 * (seed - 0.5));
 
 /** The picture as large as the frame, cut like object-fit: cover. */
 const cut = (image, width, height) => {

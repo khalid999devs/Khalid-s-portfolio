@@ -1,14 +1,12 @@
 import { flightOf } from './model';
 import { pose } from './figure';
+import { clamp, mix, smooth } from '../../utils/numbers';
 
 export const SLOW = 2; // the flight is played at half speed so it can be followed
 const LAUNCH = 0.13;
 const LAND = 0.2;
 const RISE = 0.75;
 
-const clamp = (x) => Math.min(1, Math.max(0, x));
-const mix = (a, b, k) => a + (b - a) * k;
-const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 
 /** Moves the body: standing, crouching while held, jumping, landing. */
 export const createJumper = ({ onFlight, onDone }) => {

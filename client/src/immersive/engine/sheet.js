@@ -1,16 +1,11 @@
+import { shaderDice as dice } from '../../utils/numbers.js';
+
 // Which square of the first sheet each dot of the network was. Every dot gets a
 // near one, so the sheet turns into the network without a long way for anybody.
 
 const WIDE = 200; // the texture this goes into
 const COPIES = 8; // squares that gather into one node
 
-// The same dice as in the shader.
-const hash = (x) => {
-  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
-  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
-  return (x ^ (x >>> 16)) >>> 0;
-};
-const dice = (id, salt) => (hash((id * 4 + Math.imul(salt, 0x9e3779b9)) | 0) >>> 8) / 16777216;
 const spread = (x) => 2 * (x - Math.floor(x)) - 1;
 
 // node() of the shader before anything is sorted.

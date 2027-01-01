@@ -1,8 +1,7 @@
+import { smooth as soft } from '../../utils/numbers';
+
 const PARTS = [0, 1, 2];
-const smooth = (from, to, value) => {
-  const k = Math.min(1, Math.max(0, (value - from) / (to - from)));
-  return k * k * (3 - 2 * k);
-};
+const smooth = (from, to, value) => soft((value - from) / (to - from));
 
 /** The light of cloud() in shaders.js, with the lamp where it rests. */
 const shadeAt = (x, y) => {

@@ -7,11 +7,10 @@ import { createStage } from '../../immersive/engine/stage';
 import { caretOf } from './caret';
 import { written } from './ink';
 import { drawRobot } from './stillRobot';
+import { clamp, smooth } from '../../utils/numbers';
 
 const GATHER_MS = 2200;
 const FLIGHT_MS = 2600;
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const ease = (x) => x * x * (3 - 2 * x);
 const isStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const standing = (size) => (rect, view) => [
@@ -114,7 +113,7 @@ const Reader = ({ ref, anchor, onAwake }) => {
         if (flight) {
           flight.start ||= now;
           const part = isStill() ? 1 : clamp((now - flight.start) / flight.duration, 0, 1);
-          way = ease(part);
+          way = smooth(part);
           if (part === 1) {
             const { done } = flight;
             flight = null;

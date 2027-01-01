@@ -6,11 +6,11 @@ import { formed, isCovered, onCovered } from '../../animations/passage';
 import { useLevel } from '../../hooks/useLevel';
 import { brighter } from '../../immersive/bright';
 import { StageContext } from '../../immersive/stageContext';
+import { clamp } from '../../utils/numbers';
 
 // These two bring their own.
 const OWN = ['/', '/contact'];
 const SKY = 0; // KIND.sky, without the shaders in the first file
-const clamp = (x) => Math.min(1, Math.max(0, x));
 
 // The galaxy stands behind the title and steps back while somebody reads.
 const fit = (_, view) => {

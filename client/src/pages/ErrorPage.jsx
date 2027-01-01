@@ -31,7 +31,7 @@ const ErrorPage = () => {
 
   return (
     <main className='flex min-h-svh flex-col bg-body-main page pt-0'>
-      {/* The host answers unknown addresses with 200. */}
+      {/* The Upwork copy answers unknown addresses with 200. */}
       <meta name='robots' content='noindex' />
       <div className='flex h-18 shrink-0 items-center story-frame'>
         <a href='/' aria-label='Khalid Ahammed, home' className='-m-3 p-3'>

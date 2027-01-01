@@ -6,6 +6,7 @@ import { EXTRA, KIND, ROBOT, SHEET } from './shaders';
 import { sorted } from './sorting';
 import { pixelsOf } from './picture';
 import { numbersOf, SLOTS, sourceOf } from './source';
+import { clamp, smooth } from '../../utils/numbers';
 
 const WAIT_MS = 900; // the galaxy is seen before it gathers
 const SEEN_MS = 500; // and was already seen on the way here
@@ -20,7 +21,6 @@ const LOST_MS = 8000; // for a drawing context that was taken away
 const HEAL_S = 0.35; // from changed numbers back to the real ones
 const SPRING = 5; // how fast the dots follow the page
 const ASIDE = 8; // and how fast they make room for the code
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ratioOf = ({ width, height }, level) => {
   const { ratio: most } = LEVELS[level];
   // A phone has three pixels to a point and a small screen, so it gets them all.
@@ -169,7 +169,7 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
     if (!changed.closedAt || scrolledAt < changed.closedAt) return;
     const real = numbersOf(changed.kind);
     changed.healed = Math.min(1, changed.healed + step / HEAL_S);
-    const k = changed.healed ** 2 * (3 - 2 * changed.healed);
+    const k = smooth(changed.healed);
     real.forEach((value, i) => {
       changed.sent[i] = edits[changed.kind][i] + (value - edits[changed.kind][i]) * k;
     });
