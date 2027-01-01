@@ -67,17 +67,19 @@ const Product = ({ product, layer }) => {
           <p className='type-lead mt-4 text-onPrimary-main'>{product.detail}</p>
           <p className='type-note mt-4 text-secondary-light side:hidden'>{product.tools}</p>
           <div className='mt-8 story-pair'>
-            <a href={product.href} target='_blank' rel='noopener noreferrer' className='story-button'>
-              {product.href.includes('play.google.com') && <FaGooglePlay aria-hidden='true' className='size-[1.1em]' />}
-              {product.brief ? (
-                <>
-                  <span className='sm:along:hidden xl:hidden'>{product.brief}</span>
-                  <span className='max-sm:hidden across:max-xl:hidden'>{product.open}</span>
-                </>
-              ) : (
-                product.open
-              )}
-            </a>
+            {product.href && (
+              <a href={product.href} target='_blank' rel='noopener noreferrer' className='story-button'>
+                {product.href.includes('play.google.com') && <FaGooglePlay aria-hidden='true' className='size-[1.1em]' />}
+                {product.brief ? (
+                  <>
+                    <span className='sm:along:hidden xl:hidden'>{product.brief}</span>
+                    <span className='max-sm:hidden across:max-xl:hidden'>{product.open}</span>
+                  </>
+                ) : (
+                  product.open
+                )}
+              </a>
+            )}
             <Link to={link(product.id)} aria-label={`${product.how} it, ${product.name}`} className='story-button' data-line>
               {product.how} it
             </Link>

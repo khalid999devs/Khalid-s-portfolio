@@ -16,18 +16,15 @@ export const pageNavLinks = [
   ...(UPWORK ? [] : [{ title: 'Contact', path: '/contact', note: () => 'Hire me or start a project' }]),
 ];
 
-export const upworkedSocialLinks = [
-  {
-    title: 'Github',
-    icon: FiGithub,
-    path: 'https://github.com/khalid999devs',
-  },
-];
-
+// My GitHub page shows my address, so Upwork gets none of them.
 export const socialLinks = UPWORK
-  ? upworkedSocialLinks
+  ? []
   : [
-      ...upworkedSocialLinks,
+      {
+        title: 'Github',
+        icon: FiGithub,
+        path: 'https://github.com/khalid999devs',
+      },
       {
         title: 'LinkedIn',
         icon: RiLinkedinLine,

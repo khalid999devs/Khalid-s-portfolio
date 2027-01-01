@@ -72,6 +72,17 @@ if [ -e "$DEPLOY/upwork/pages" ] || [ -e "$DEPLOY/upwork/sitemap.xml" ] \
   grep -rlE "$PERSONAL" "$DEPLOY/upwork" >&2 || true
   exit 1
 fi
+# Pages one press away that show the contact address, see REACHES_ME in present.js.
+LEADS="github\.com/khalid999devs([\"'\`?]|/Khalid-s-|/golden-dot-)|goldendotbd\.com|id=app\.piccove"
+if grep -rqE "$LEADS" "$DEPLOY/upwork"; then
+  echo "FAIL: the upwork copy links to a page that shows the contact address." >&2
+  grep -rlE "$LEADS" "$DEPLOY/upwork" >&2 || true
+  exit 1
+fi
+if ! grep -rqE "$LEADS" "$DEPLOY/web/assets"; then
+  echo "FAIL: those links are missing from the normal bundle." >&2
+  exit 1
+fi
 if ! grep -q 'content="noindex' "$DEPLOY/upwork/index.html"; then
   echo "FAIL: the upwork page is missing its noindex tag." >&2
   exit 1

@@ -4,7 +4,6 @@ import NavLogo from './Admin/NavLogo';
 import PageNav from './PageNav';
 import { mail } from '../Contact/contact';
 import { isUpwork } from '../../config';
-import { upworkedSocialLinks } from '../../Constants';
 import { resumeUrl } from '../../assets';
 import { useAppContext } from '../../hooks/useAppContext';
 
@@ -58,7 +57,7 @@ const Navbar = () => {
               )}
               <NavLink to='/projects' className={link}>My projects</NavLink>
               {isUpwork ? (
-                <a href={upworkedSocialLinks[0].path} target='_blank' rel='noopener noreferrer' className={link}>GitHub</a>
+                <NavLink to='/about-me' className={link}>About me</NavLink>
               ) : (
                 <a href={mail('Hello Khalid')} className={link}>Email me</a>
               )}

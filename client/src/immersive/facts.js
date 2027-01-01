@@ -1,5 +1,8 @@
 // What the home page says about the work. Every line has a public source.
 
+// Decided on the build flag itself, so the address never enters the Upwork files.
+const UPWORK = import.meta.env?.VITE_IS_UPWORK === 'true';
+
 export const PRODUCTS = [
   {
     id: 19,
@@ -36,7 +39,8 @@ export const PRODUCTS = [
     open: 'Get it on Google Play',
     // Where there is little room for two buttons.
     brief: 'Google Play',
-    href: 'https://play.google.com/store/apps/details?id=app.piccove',
+    // The store page shows my address.
+    href: UPWORK ? undefined : 'https://play.google.com/store/apps/details?id=app.piccove',
     alt: 'Piccove on a phone with photo folders for lectures, receipts and whiteboards',
   },
 ];

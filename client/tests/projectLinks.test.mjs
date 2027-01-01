@@ -103,6 +103,29 @@ test('the Upwork build holds no way to reach me outside, however it is written',
   assert.equal(asCard({ siteLink: 'https://www.linkedin.com/in/me' }, { upwork: true }).siteLink, undefined);
 });
 
+test('Upwork gets no link to a page that shows my address, and keeps the others', () => {
+  const allowed = (url) => Boolean(webLink(url, REACHES_ME));
+  for (const url of [
+    'https://github.com/khalid999devs', 'https://github.com/khalid999devs/', 'https://github.com/khalid999devs?tab=repositories',
+    'https://github.com/khalid999devs/Khalid-s-portfolio', 'https://github.com/khalid999devs/golden-dot-property-LTD-real-estate/tree/main',
+    'https://goldendotbd.com/', 'https://www.goldendotbd.com/about', 'https://play.google.com/store/apps/details?id=app.piccove',
+    'https://play.google.com/store/apps/details?hl=en&id=app.piccove', 'https://www.figma.com/design/6vj7AuSx5mTlBdbnVBwX7V/Protfolio-website?node-id=0-1',
+  ]) {
+    assert.equal(allowed(url), false, url);
+    assert.ok(webLink(url), url);
+  }
+  for (const url of [
+    'https://github.com/khalid999devs/SourceRipple', 'https://github.com/khalid999devs/react-native-pose-detection', 'https://github.com/other',
+    'https://khalid999devs.github.io/react-native-pose-detection/', 'https://play.google.com/store/apps/details?id=app.other',
+    'https://www.figma.com/design/xcZXENOmKp2eYwr5nw2IX1/Golden', 'https://netflix.com/x.com/', 'https://focusbond.online',
+  ]) {
+    assert.equal(allowed(url), true, url);
+  }
+  const project = asProject({ siteLink: 'https://goldendotbd.com/', codeLink: 'https://github.com/khalid999devs/GiftPool' }, { upwork: true });
+  assert.equal(project.siteLink, undefined);
+  assert.equal(project.codeLink, 'https://github.com/khalid999devs/GiftPool');
+});
+
 test('one wrong field takes nothing else away', () => {
   for (const upwork of [false, true]) {
     const project = asProject({ id: 1, role: 'Engineer', techStack: [null, 'React'], links: [null, {}, { url: 'https://b.com' }], videos: [null, { url: 'a.mp4' }], sliderContents: {} }, { upwork });

@@ -127,15 +127,17 @@ const PageNav = ({ opener, onClosed }) => {
           </ul>
         </nav>
 
-        <div className='menu-foot'>
-          {!isUpwork && <Address small />}
-          <div className='flex flex-wrap items-baseline gap-x-[clamp(0.8rem,10vw-1.2rem,1.75rem)] gap-y-3 type-note side:gap-x-[clamp(0.9rem,2.6vw,1.75rem)]'>
-            {!isUpwork && resume && (
-              <a href={resume} target='_blank' rel='noopener noreferrer' className='story-link'>My CV</a>
-            )}
-            <Socials />
+        {!isUpwork && (
+          <div className='menu-foot'>
+            <Address small />
+            <div className='flex flex-wrap items-baseline gap-x-[clamp(0.8rem,10vw-1.2rem,1.75rem)] gap-y-3 type-note side:gap-x-[clamp(0.9rem,2.6vw,1.75rem)]'>
+              {resume && (
+                <a href={resume} target='_blank' rel='noopener noreferrer' className='story-link'>My CV</a>
+              )}
+              <Socials />
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </dialog>
   );

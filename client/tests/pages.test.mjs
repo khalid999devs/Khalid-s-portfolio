@@ -53,7 +53,7 @@ test('a name from the panel never finds something of JavaScript itself', () => {
 test('only web addresses become links', () => {
   assert.equal(webLink('https://tieproof.com'), 'https://tieproof.com/');
   ['javascript:alert(1)', 'mailto:a@b.c', '#', '', undefined].forEach((value) => assert.equal(webLink(value), null));
-  assert.equal(webLink('https://www.example.com/a', /(^|\.)example\.com$/), null);
+  assert.equal(webLink('https://www.example.com/a', /(^|\.)example\.com\//), null);
 });
 
 test('names, dates and places read the same everywhere', () => {

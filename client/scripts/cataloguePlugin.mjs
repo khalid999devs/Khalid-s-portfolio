@@ -14,6 +14,13 @@ const exported = (values) =>
     .map(([name, value]) => `export const ${name} = JSON.parse(${JSON.stringify(JSON.stringify(value))});`)
     .join('\n');
 
+/** Only what the pages show. The Upwork copy must not even hold the other pictures. */
+const shown = ({ projects, details, lab }, build) => ({
+  projects: projects.map((row) => asCard(row, build)),
+  details: Object.fromEntries(Object.entries(details).map(([id, row]) => [id, asProject(row, build)])),
+  lab: lab && asThings(lab, build),
+});
+
 const modules = ({ projects, details, settings, about, posts, lab, copies = {}, postCopies = {} }, build) => ({
   'virtual:catalogue': exported({
     projects: projects.map((row) => asCard(row, build)),
@@ -49,7 +56,7 @@ export const cataloguePlugin = ({ upwork = false, given } = {}) => {
         if (process.env.REQUIRE_CATALOGUE) this.error(catalogue.problems.join('\n'));
         warn('The build knows only a part of the projects', ...catalogue.problems);
       }
-      const { copies, postCopies, problems } = await makePictures(catalogue);
+      const { copies, postCopies, problems } = await makePictures(upwork ? shown(catalogue, { upwork }) : catalogue);
       Object.assign(catalogue, { copies, postCopies });
       if (problems.length) warn('Some pictures load in full size', ...problems);
     },

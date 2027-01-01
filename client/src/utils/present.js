@@ -89,15 +89,25 @@ export const yearOf = (text) => {
   return years ? years[years.length - 1] : '';
 };
 
-// Places where a client could reach me outside Upwork.
-export const REACHES_ME =
-  /(^|\.)(khalidahammed|devgenit|linkedin|facebook|fb|messenger|instagram|threads|youtube|twitter|x|whatsapp|telegram|discord|calendly)\.com$|(^|\.)(youtu\.be|fb\.watch|lnkd\.in|wa\.me|t\.me|m\.me|telegram\.me|discord\.gg|threads\.net)$/i;
+// Places where a client could reach me outside Upwork, and pages that show my
+// address or a link to my site. Asked about the host with what follows it.
+export const REACHES_ME = new RegExp(
+  [
+    /^([\w-]+\.)*(khalidahammed|devgenit|linkedin|facebook|fb|messenger|instagram|threads|youtube|twitter|x|whatsapp|telegram|discord|calendly)\.com\//,
+    /^([\w-]+\.)*(youtu\.be|fb\.watch|lnkd\.in|wa\.me|t\.me|m\.me|telegram\.me|discord\.gg|threads\.net)\//,
+    /^(www\.)?github\.com\/khalid999devs(\/(khalid-s-portfolio|golden-dot-property-ltd-real-estate)\b.*|\/?(\?.*)?)$/,
+    /^(www\.)?goldendotbd\.com\//,
+    /^play\.google\.com\/store\/apps\/details\?(.*&)?id=app\.piccove\b/,
+    /^(www\.)?figma\.com\/(design|file|proto)\/6vj7AuSx5mTlBdbnVBwX7V\b/,
+  ].map(({ source }) => source).join('|'),
+  'i'
+);
 
 /** Only web addresses, and only those `refuse` lets through. */
 export const webLink = (value, refuse) => {
   try {
     const url = new URL(String(value ?? '').trim());
-    if (!/^https?:$/.test(url.protocol) || refuse?.test(url.hostname.replace(/\.$/, ''))) return null;
+    if (!/^https?:$/.test(url.protocol) || refuse?.test(url.hostname.replace(/\.$/, '') + url.pathname + url.search)) return null;
     return url.href;
   } catch {
     return null;

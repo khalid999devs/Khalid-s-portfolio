@@ -9,8 +9,9 @@ const pick = (row, fields) =>
   );
 
 const MEDIA = ['id', 'url', 'width', 'height'];
-// A slide on which an e-mail address can be read.
-const SHOWS_CONTACT = /f2e2c42b03924ab7de70ccb99c5e9b88/;
+// A slide on which an e-mail address can be read. A new upload gets a new name,
+// so verification/upwork.mjs reads every picture of the copy.
+const SHOWS_CONTACT = /f2e2c42b03924ab7de70ccb99c5e9b88|ae9b9d5639c16759279eb2b04e47ae8c/;
 // One broken row must not take the others with it.
 const withUrl = (items) => (Array.isArray(items) ? items.filter((item) => item?.url) : []);
 const media = (items, upwork) =>
