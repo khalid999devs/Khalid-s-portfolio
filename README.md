@@ -369,8 +369,12 @@ Issues found and fixed while going through the codebase:
 Changing a password, adding an administrator or removing one each require the
 actor's own password as well as a valid session.
 
-Also in place: `helmet` with a restrictive CSP, an exact origin allowlist for
-CORS with writes refused when `Origin` is missing, body size caps, per route
+A new password, or a removed account, ends every session opened before it. The
+pages of the site have a Content-Security-Policy that allows only their own
+scripts, by hash; `client/scripts/csp.mjs` writes it and stops a build it does not fit.
+
+Also in place: `helmet` with a restrictive CSP on the API, an exact origin
+allowlist for CORS, writes refused from anywhere else, body size caps, per route
 rate limits on separate buckets, TLS to the database in production, and a config
 module that refuses to start on a missing or weak secret.
 
@@ -407,7 +411,7 @@ ETag.
 
 ## Testing and verification
 
-**Server tests.** 170 tests on the Node test runner, covering upload type
+**Server tests.** Around 300 tests on the Node test runner, covering upload type
 detection, file names from upload to download, path confinement, field
 allowlists, the admin's project writes (malformed ids, and the media an update
 replaces), auth behaviour, image and video size parsing, project reads, browser

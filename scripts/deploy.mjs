@@ -142,9 +142,9 @@ function release() {
 const get = async (url) => {
   try {
     const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(20000) });
-    return { status: response.status, body: Buffer.from(await response.arrayBuffer()) };
+    return { status: response.status, headers: response.headers, body: Buffer.from(await response.arrayBuffer()) };
   } catch (error) {
-    return { status: 0, body: Buffer.alloc(0), error: error.message };
+    return { status: 0, headers: new Headers(), body: Buffer.alloc(0), error: error.message };
   }
 };
 
@@ -239,6 +239,12 @@ async function verify(sha) {
       } else {
         matched += 1;
       }
+    }
+    // A policy of another build would stop the scripts inside every page.
+    const policy = /Content-Security-Policy "([^"]+)"/.exec(readFileSync(resolve(dir, '.htaccess'), 'utf8'))?.[1];
+    const { headers } = await getLive(`${site.origin}/`);
+    if (!policy || headers.get('content-security-policy') !== policy) {
+      problems.push(`${site.origin}/ does not send the Content-Security-Policy of deploy/${site.name}/.htaccess`);
     }
     if (pages.length) {
       const { status } = await get(`${site.origin}/no-such-page`);

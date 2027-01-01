@@ -54,6 +54,9 @@ deployment:
 
     - $SYNC --exclude 'node_modules/' --exclude '.env' --exclude 'uploads/' --exclude 'logs/' --exclude '.htaccess' --exclude 'tmp/' server/ "$API/"
 
+    # The host answers for uploads itself. This one file is all the deploy writes there.
+    - 'if [ -d "$API/uploads" ]; then $SYNC scripts/htaccess/uploads.htaccess "$API/uploads/.htaccess" || echo "WARNING -- uploads/.htaccess not updated"; fi; true'
+
     - 'LOCK_AFTER=$(cksum "$API/package-lock.json" 2>/dev/null || echo none)'
     - 'MIGRATIONS_AFTER=$(ls -1 "$API/migrations" 2>/dev/null | wc -l)'
 
