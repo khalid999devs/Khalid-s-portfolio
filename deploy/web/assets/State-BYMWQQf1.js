@@ -1,0 +1,1 @@
+import{r}from"./rolldown-runtime-BLXQ4ufn.js";import{t}from"./prop-types-CNEZwdCy.js";import{t as n}from"./when-BNEwfd4l.js";import{r as e}from"./libraries-ByVE5bWQ.js";var i=r(t(),1),a=e(),o=({state:r})=>a.jsx(`span`,{className:`post-state`,"data-state":r,children:n[r]});o.propTypes={state:i.default.string.isRequired};export{o as t};
