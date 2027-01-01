@@ -1,5 +1,6 @@
 import { warmPassage } from '../animations/passage';
 import { optionalImport } from '../utils/chunkRecovery';
+import { backOnline } from '../utils/connection';
 
 // Every public page but the home page, which is in the first bundle.
 const PAGES = {
@@ -23,13 +24,23 @@ const LATER = isUpwork
     };
 const CONTACT = isUpwork ? {} : { contact: () => import('./Contact.jsx') };
 
+const AGAIN_MS = 1000;
+
+/** A page that did not come is asked for once more, when there is internet. Until then the old one stays. */
+const patiently = (load) =>
+  optionalImport(load).catch(async () => {
+    await new Promise((done) => setTimeout(done, AGAIN_MS));
+    await backOnline();
+    return load();
+  });
+
 /** Route options for a page. The router keeps the old page until it arrives. */
 export const lazyPage = (id) => {
   const load = PAGES[id] || LATER[id] || CONTACT[id];
   return (
     load && {
       lazy: async () => {
-        const page = await load();
+        const page = await patiently(load);
         // Nothing came: chunkRecovery is already reloading the page.
         return page ? { Component: page.default } : new Promise(() => {});
       },

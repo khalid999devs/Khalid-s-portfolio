@@ -4,8 +4,15 @@ import { clamp, dice } from '../../utils/numbers';
 // made of. Nothing reads pixels, so pictures from another origin work.
 
 export const ROOM = 72; // how far the squares come from outside the frame, css px
-const GATHER_MS = 1100;
 const FLIGHT = 0.34; // of the whole time, for one square on its way
+// The first squares are on their way before the picture begins.
+const WAYS = {
+  nothing: { from: -FLIGHT, lasts: 1100 },
+  // The frame is full of waiting squares already.
+  swarm: { from: 0, lasts: 750 },
+  // Nine tenths of it are there and wait below the screen for `go`, the rest is still on its way.
+  almost: { from: 0.69, lasts: 420, waits: true },
+};
 const MOST_PIXELS = 3.6e6;
 const MOST_FLYING = 900;
 
@@ -41,8 +48,11 @@ export const inTurn = (job) => {
   };
 };
 
-/** Draws `image` on `canvas` until it is whole, then calls `onDone`. Gives back a way to stop. */
-export const gather = (canvas, image, { width, height, onDone }) => {
+/**
+ * Draws `image` on `canvas` until it is whole, then calls `onDone`. `out` is
+ * what it comes out of, one of `WAYS`.
+ */
+export const gather = (canvas, image, { width, height, out = 'nothing', onDone }) => {
   const pen = canvas.getContext('2d');
   const full = [width + 2 * ROOM, height + 2 * ROOM];
   const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MOST_PIXELS / (full[0] * full[1])));
@@ -64,6 +74,8 @@ export const gather = (canvas, image, { width, height, onDone }) => {
     return { x: x * width, y: y * height, dx: Math.cos(turn) * far, dy: Math.sin(turn) * far, due: arrival(x, y, 0.5), size: 1 + 2 * dice(i + 0.17) ** 3 };
   });
 
+  const { from, lasts } = WAYS[out];
+  let { waits } = WAYS[out];
   let start = 0;
   let request = 0;
   const clear = () => {
@@ -72,8 +84,7 @@ export const gather = (canvas, image, { width, height, onDone }) => {
   };
   const draw = (now) => {
     start ||= now;
-    // The first squares are on their way before the picture begins.
-    const t = ((now - start) / GATHER_MS) * (1 + FLIGHT) - FLIGHT;
+    const t = from + ((now - start) / lasts) * (1 - from);
     if (t >= 1) {
       onDone();
       requestAnimationFrame(clear);
@@ -98,11 +109,19 @@ export const gather = (canvas, image, { width, height, onDone }) => {
       pen.fillRect(x + dx * left, y + dy * left, size, size);
     });
     pen.globalAlpha = 1;
-    request = requestAnimationFrame(draw);
+    request = waits ? 0 : requestAnimationFrame(draw);
   };
   request = requestAnimationFrame(draw);
-  return () => {
-    cancelAnimationFrame(request);
-    clear();
+  return {
+    go() {
+      if (!waits) return;
+      waits = false;
+      start = 0; // however long it waited
+      request ||= requestAnimationFrame(draw);
+    },
+    stop() {
+      cancelAnimationFrame(request);
+      clear();
+    },
   };
 };

@@ -103,7 +103,7 @@ const ProjectBar = ({ links, title, from, until }) => {
           href={first.url}
           target='_blank'
           rel='noopener noreferrer'
-          className='flex h-11 min-w-0 items-center gap-2 rounded-full bg-white px-4.5 text-body-main transition-transform active:scale-95'
+          className='flex h-11 min-w-0 items-center gap-2 rounded-full bg-white px-4.5 text-body-main transition-[scale,box-shadow] duration-300 hover:shadow-[0_0_0_3px_rgb(255_255_255/0.25)] active:scale-95'
         >
           <PlaceIcon kind={first.kind} />
           <span className='truncate'>{first.name}</span>

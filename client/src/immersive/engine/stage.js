@@ -1,3 +1,4 @@
+import { backOnline, isOffline } from '../../utils/connection';
 import { ALL, COARSE, createDots, SIDE } from './dots';
 import { CALM, FULL, levelNow, LIGHT, setLevel, slowFrom } from '../../animations/level';
 import { blend } from '../../animations/blend';
@@ -446,8 +447,10 @@ export const createStage = (canvas, { onState, onFirst, onFail, since = 0, opens
       return new Uint8Array(await response.arrayBuffer());
     } catch (error) {
       if (tries < 2 || destroyed) throw error;
+      const counts = !isOffline();
       await new Promise((done) => setTimeout(done, 5000 / tries));
-      return bytesOf(file, tries - 1);
+      await backOnline();
+      return bytesOf(file, counts ? tries - 1 : tries);
     }
   };
 

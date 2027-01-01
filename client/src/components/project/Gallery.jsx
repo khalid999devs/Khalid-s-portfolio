@@ -15,13 +15,10 @@ const Gallery = ({ slides: listed, title }) => {
   // A picture whose file is missing leaves no hole.
   const [missing, setMissing] = useState([]);
   const slides = listed.filter(({ url }) => !missing.includes(url));
-  const drop = (url) => setMissing((urls) => (urls.includes(url) ? urls : [...urls, url]));
   const list = useRef(null);
-  // One that failed before the page was awake said so to nobody.
-  useEffect(() => {
-    const failed = [...(list.current?.querySelectorAll('img') || [])].filter((img) => img.complete && img.currentSrc && !img.naturalWidth);
-    if (failed.length) setMissing(failed.map((img) => img.dataset.url));
-  }, []);
+  // While none of them comes it is the internet, and then they all keep their place.
+  const isOnline = () => [...list.current.querySelectorAll('img')].some((image) => image.naturalWidth);
+  const drop = (url) => isOnline() && setMissing((urls) => (urls.includes(url) ? urls : [...urls, url]));
 
   const [open, setOpen] = useState(null);
   const [all, setAll] = useState(false);
@@ -62,7 +59,6 @@ const Gallery = ({ slides: listed, title }) => {
               <Picture
                 {...pictureProps(slide.url, spans[i] === 'large' ? '(min-width: 768px) 60vw, 92vw' : '(min-width: 768px) 46vw, 92vw', slide.width)}
                 alt={`${title}, picture ${i + 1}`}
-                data-url={slide.url}
                 onError={() => drop(slide.url)}
                 className='h-full w-full'
               />

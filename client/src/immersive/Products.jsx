@@ -3,6 +3,8 @@ import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
 import { FaGooglePlay } from 'react-icons/fa6';
 import { KIND } from './engine/shaders';
+import Forming from '../components/Squares/Forming';
+import { useCame } from '../hooks/useCame';
 import { useNear, useScene, useStage } from './stageContext';
 import { PRODUCTS } from './facts';
 import More from './More';
@@ -22,6 +24,7 @@ const Product = ({ product, layer }) => {
   const section = useRef(null);
   const anchor = useRef(null);
   const image = useRef(null);
+  const came = useCame(image);
 
   // The squares build the picture, then the sharp one takes over. It leaves a
   // little later than it comes, so a stop right there doesn't make it blink.
@@ -42,7 +45,8 @@ const Product = ({ product, layer }) => {
       <div className='grid items-center gap-x-[clamp(1rem,2.2vw,2rem)] gap-y-8 story-frame min-h-svh content-center py-16 md:sticky md:top-0 *:min-w-0 across:content-normal across:grid-cols-12 side:static side:grid-cols-12 side:py-8'>
         <div ref={anchor} data-still className='relative aspect-[4/3] w-full across:col-span-7 side:col-span-6'>
           {/* The same way as the button beside it, so the keyboard stops there only once. */}
-          <Link to={link(product.id)} tabIndex={-1} className='work-picture block h-full w-full pointer-all'>
+          <Forming on={!came} />
+          <Link to={link(product.id)} tabIndex={-1} className='work-picture relative block h-full w-full pointer-all'>
             <img
               ref={image}
               src={`/work/${product.file}.webp`}
@@ -67,7 +71,7 @@ const Product = ({ product, layer }) => {
               {product.href.includes('play.google.com') && <FaGooglePlay aria-hidden='true' className='size-[1.1em]' />}
               {product.brief ? (
                 <>
-                  <span className='sm:not-across:hidden xl:hidden'>{product.brief}</span>
+                  <span className='sm:along:hidden xl:hidden'>{product.brief}</span>
                   <span className='max-sm:hidden across:max-xl:hidden'>{product.open}</span>
                 </>
               ) : (

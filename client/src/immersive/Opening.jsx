@@ -60,7 +60,7 @@ const Opening = () => {
         className='absolute left-1/2 top-[max(7svh,(93svh-26rem-var(--face))/2)] h-(--face) w-(--face) [--face:min(58svh,104vw,max(46svh,(93svh-26rem)*1.6))] -translate-x-1/2 sm:top-[max(7svh,(93svh-11rem-3*min(13vw,9svh)-var(--face))/2)] sm:[--face:min(62svh,92vw)] across:top-[6svh] across:[--face:86svh] side:left-[70%] side:top-[13svh] side:h-[92svh] side:w-[92svh]'
       />
       {/* AHAMMED is 5.84 of its own size wide, the role 11.87. Both fill the frame of a phone. */}
-      <div className='@container relative not-across:z-1'>
+      <div className='@container relative along:z-1'>
         <h1
           aria-label='Khalid Ahammed'
           className='text-rox-italic uppercase leading-[1.02] text-[calc(100cqi/5.84)] sm:text-[min(13vw,9svh)] across:leading-[0.95] across:text-[min(6.3vw,6rem)] side:text-[min(6.3vw,13svh)]'

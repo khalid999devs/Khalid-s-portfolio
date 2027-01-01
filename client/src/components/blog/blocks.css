@@ -186,12 +186,19 @@
     }
   }
 
-  .post-video > :is(a, iframe) {
+  .post-video :is(a, iframe) {
     display: grid;
     width: 100%;
     aspect-ratio: 16 / 9;
     border: 0;
     background: #151517;
+  }
+  .post-player {
+    position: relative;
+  }
+  .post-player > iframe {
+    position: relative;
+    background: none;
   }
   .post-video > a {
     align-content: center;

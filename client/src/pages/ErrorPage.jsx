@@ -1,14 +1,16 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { isRouteErrorResponse, useLocation, useRouteError } from 'react-router-dom';
 import { arrive } from '../animations/passage';
 import Dotted from '../components/Squares/Dotted';
 import Logo from '../components/Logo/Logo';
 import Loud from '../components/Text/Loud';
 import { isUpwork } from '../config';
+import { connection, onConnection } from '../utils/connection';
 
 const link = 'type-body story-button';
 
-const wordsFor = (broke, panel) => {
+const wordsFor = (broke, panel, offline) => {
+  if (offline) return 'This page opens by itself when your internet is back.';
   if (!broke) return 'The address may have a typo, or I moved something. You didn’t break anything.';
   if (panel) return 'Load the page again. What you wrote in a blog post is kept on this device.';
   return 'That one is on me. Loading the page again usually helps.';
@@ -19,6 +21,14 @@ const ErrorPage = () => {
   const panel = /^\/admin(?:\/|$)/.test(useLocation().pathname);
   const error = useRouteError();
   const broke = Boolean(error) && !(isRouteErrorResponse(error) && error.status === 404);
+
+  const offline = useSyncExternalStore(onConnection, connection, () => '') === 'offline' && broke;
+  useEffect(() => {
+    if (!offline) return undefined;
+    const onOnline = () => location.reload();
+    addEventListener('online', onOnline);
+    return () => removeEventListener('online', onOnline);
+  }, [offline]);
 
   // It may take the place of a page that is still behind the galaxy.
   useEffect(() => {
@@ -42,13 +52,13 @@ const ErrorPage = () => {
         {!broke && <Dotted className='min-h-24 w-full grow basis-0'>404</Dotted>}
         <div className='grid gap-6'>
           <h1 className='fit-room'>
-            <span className='type-title block'>{broke ? 'Something' : 'This page'}</span>{' '}
-            <Loud most='min(10rem, 26svh)'>{broke ? 'broke here' : 'isn’t here'}</Loud>
+            <span className='type-title block'>{offline ? 'You’re' : broke ? 'Something' : 'This page'}</span>{' '}
+            <Loud most='min(10rem, 26svh)'>{offline ? 'offline' : broke ? 'broke here' : 'isn’t here'}</Loud>
           </h1>
           <div className='page-grid'>
             <div className='page-text'>
               <p className='type-lead max-w-md text-onPrimary-main'>
-                {wordsFor(broke, panel)}
+                {wordsFor(broke, panel, offline)}
               </p>
               <div className='mt-7 story-pair'>
                 {broke && (

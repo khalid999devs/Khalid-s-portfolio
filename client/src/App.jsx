@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Navbar from './components/Navs/Navbar';
+import Connection from './components/utils/Connection';
 import { fetchProjects, fetchSettings } from './api/public';
 import { knownProjects, knownSettings } from './api/known';
 import { newer } from './api/shape';
@@ -38,6 +39,7 @@ const App = () => {
       <AppContext.Provider value={{ settings, setSettings, appData }}>
         {/* Outside, so the logo keeps its place while the galaxy stands before the page. */}
         <Navbar />
+        <Connection />
         <div className='isolate flex min-h-svh w-full flex-col bg-body-main'>
           <MouseMoveEffect />
           <Space>

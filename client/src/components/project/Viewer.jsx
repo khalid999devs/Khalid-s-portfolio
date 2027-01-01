@@ -5,6 +5,8 @@ import { reqFileWrapper } from '../../axios/requests';
 import { openModal } from '../../utils/modal';
 import { glide, isStill } from '../../utils/motion';
 import { pictureProps } from '../../utils/pictures';
+import { useCame } from '../../hooks/useCame';
+import Forming from '../Squares/Forming';
 
 const OPEN = { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
 
@@ -19,6 +21,37 @@ const Arrow = ({ back = false }) => (
   </svg>
 );
 Arrow.propTypes = { back: PropTypes.bool };
+
+/** The small copy that the page shows already, so the large one has something to stand on. */
+const smallOf = (url) => {
+  const { src } = pictureProps(url);
+  return [...document.images].find((image) => image.getAttribute('src') === src && image.naturalWidth)?.currentSrc;
+};
+
+const Slide = ({ slide, near, alt }) => {
+  const image = useRef(null);
+  const came = useCame(image);
+  const [small] = useState(() => smallOf(slide.url));
+  const [width, height] = [slide.width || 4, slide.height || 3];
+  return (
+    <>
+      <span className='viewer-place' style={{ '--ratio': width / height, '--most': slide.width ? `${slide.width}px` : '100%' }}>
+        <Forming on={near && !came && !small} />
+      </span>
+      <img
+        ref={image}
+        {...(near ? pictureProps(slide.url, '96vw', slide.width) : { src: undefined })}
+        width={width}
+        height={height}
+        decoding='async'
+        alt={alt}
+        className='relative'
+        style={{ aspectRatio: `${width} / ${height}`, background: small && !came ? `url("${small}") center / cover` : undefined }}
+      />
+    </>
+  );
+};
+Slide.propTypes = { slide: PropTypes.object.isRequired, near: PropTypes.bool.isRequired, alt: PropTypes.string.isRequired };
 
 /** The pictures over the whole screen, one at a time. A finger, the arrows and the keys move on. */
 const Viewer = ({ slides, title, at, opener, onClosed }) => {
@@ -115,14 +148,7 @@ const Viewer = ({ slides, title, at, opener, onClosed }) => {
       <ul ref={row} tabIndex={-1} className='viewer-row outline-none' onScroll={onScroll}>
         {slides.map((slide, i) => (
           <li key={slide.id ?? i} onClick={(event) => event.target === event.currentTarget && onClosed()}>
-            <img
-              {...(Math.abs(i - now) < 2 ? pictureProps(slide.url, '96vw', slide.width) : { src: undefined })}
-              width={slide.width || 4}
-              height={slide.height || 3}
-              decoding='async'
-              alt={slide.alt || `${title}, picture ${i + 1}`}
-              style={{ aspectRatio: `${slide.width || 4} / ${slide.height || 3}` }}
-            />
+            <Slide slide={slide} near={Math.abs(i - now) < 2} alt={slide.alt || `${title}, picture ${i + 1}`} />
           </li>
         ))}
       </ul>
