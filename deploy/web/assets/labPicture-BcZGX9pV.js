@@ -1,1 +1,0 @@
-import{t}from"./pictures-CSJOHlQq.js";var e=({builtin:e,picture:n,pictureSize:r},i)=>n?t(n,i,r?.width):{src:e?`/lab/${e}.webp`:`/stills/sky.webp`};export{e as t};

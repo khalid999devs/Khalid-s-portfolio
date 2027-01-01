@@ -14,7 +14,7 @@
 ## Projects
 
 - [ChemGenie, Online Learning Platform](https://khalidahammed.com/singleProject/chemgenie@3): An online learning platform with more than 25,000 students. I built the part with the quizzes, the exams and the marking in React, Node.js and MySQL.
-- [Khalid's Portfolio, My Old Portfolio Site](https://khalidahammed.com/singleProject/khalid's-portfolio@4): My portfolio before the one you are looking at, in React with GSAP and Three.js. I built the animations and the admin panel behind it myself.
+- [Khalid's Portfolio, 3D Portfolio Website with Its Own Admin Panel](https://khalidahammed.com/singleProject/khalid's-portfolio@4): The site you are on. My face, a galaxy and a robot made of 40,000 dots, in React and WebGL2 without a 3D library, with my own admin panel behind it.
 - [Golden Dot Properties, Real Estate Website](https://khalidahammed.com/singleProject/golden-dot-properties-ltd.@5): A real estate website in Next.js for a company that builds homes. Their staff add properties, answer questions and manage bookings on their own.
 - [SkillShikho, Online Learning Platform (LMS)](https://khalidahammed.com/singleProject/skillshikho@6): A learning platform with courses, webinars and payments. I led it and built the backend with Express, Prisma and PostgreSQL and the web apps in Next.js.
 - [INIT 3.0, Festival Registration and Check-In](https://khalidahammed.com/singleProject/init-3.0@7): The website behind a tech festival with more than 5,000 students. People registered and paid online and got in with a QR code. React and Node.js.
