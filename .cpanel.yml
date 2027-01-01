@@ -41,7 +41,7 @@ deployment:
     - $SYNC deploy/upwork/ "$UPWORK/"
     # The one folder that is only ours and that nothing loads later. A page of a
     # removed project must go, or its address keeps answering 200.
-    - $SYNC --delete deploy/web/pages/ "$WEB/pages/"
+    - 'if [ -d deploy/web/pages ]; then $SYNC --delete deploy/web/pages/ "$WEB/pages/"; fi'
 
     # No --delete anywhere else. On the client it would remove a hashed chunk that
     # an already-loaded page is about to request; on the server this directory
