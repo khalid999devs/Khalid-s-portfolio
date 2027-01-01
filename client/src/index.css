@@ -1,53 +1,55 @@
 @import 'tailwindcss';
 
+/* Room for two things side by side: a tablet and up, or a phone lying on its side. `solo` is the rest. */
+@custom-variant duo {
+  @media (min-width: 768px), (orientation: landscape) and (max-height: 520px) and (min-width: 521px) {
+    @slot;
+  }
+}
+@custom-variant solo {
+  @media (max-width: 520.98px), (max-width: 767.98px) and (min-height: 520.02px), (max-width: 767.98px) and (orientation: portrait) {
+    @slot;
+  }
+}
+/* A laptop with little height. */
+@custom-variant low (@media (min-width: 1024px) and (max-height: 42rem));
 /* A phone lying on its side. */
 @custom-variant side (@media (orientation: landscape) and (max-height: 520px) and (min-width: 521px));
 
 /*
-  Tailwind 4 reads its theme from CSS, but the JS config still works through
-  @config and is kept deliberately: porting the palette and breakpoints to
-  @theme would mean retyping every value, and a single typo there is a colour
-  change on a site whose whole constraint is that nothing may change colour.
-*/
-@config '../tailwind.config.js';
-
-/*
-  Restores the v3 default border and outline colours.
-
-  v4 changed the default from `gray-200` to `currentColor` for borders, and
-  divide/ring behave the same way. Eleven places in this codebase write a bare
-  `border` with no colour and inherited gray-200; under v4 those would take the
-  element's text colour instead, which on a dark theme means near-white borders
-  where there used to be faint grey ones.
-*/
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    /*
-      The literal v3 value, NOT var(--color-gray-200).
-
-      v4 rebuilt the default palette in OKLCH, and its gray-200 is
-      oklch(92.8% .006 264.531) -- close to #e5e7eb but not equal to it. Writing
-      the variable here looked like it restored the v3 default and instead
-      repainted every default-coloured border on the site a fractionally
-      different grey, which showed up as sub-percent pixel differences on 35
-      screenshots with every computed style still reporting as identical.
-    */
-    border-color: #e5e7eb;
-  }
-}
-
-/*
-  The default-palette colours this codebase uses, pinned to their Tailwind 3
-  values for the same reason: every one of them moved when v4 re-authored the
-  palette in OKLCH. These are referenced from admin and form components, which
-  the visual harness does not cover -- it captures 8 public routes -- so nothing
-  would have caught these drifting.
+  Breakpoints in px, all of them: Tailwind sorts them by unit first, so one in px
+  would lose to every one in rem. Line heights are lengths, so a size that is
+  changed beside them keeps its line.
 */
 @theme {
+  --breakpoint-*: initial;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-mds: 770px;
+  --breakpoint-mdl: 860px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1380px;
+  --breakpoint-3xl: 1520px;
+
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+
+  --color-primary-main: #ffffff;
+  --color-primary-dark: #2f2e31;
+  --color-onPrimary-main: #d5d5d5;
+  --color-onPrimary-dark: #bcbcbc;
+  --color-secondary-main: #6b6b6c;
+  --color-secondary-light: #919191;
+  --color-secondary-dark: #8e8e8e;
+  --color-body-main: #0b0b0c;
+
   --color-gray-200: #e5e7eb;
   --color-neutral-700: #404040;
   --color-blue-600: #2563eb;
@@ -59,6 +61,16 @@
   --color-red-600: #dc2626;
   --color-red-700: #b91c1c;
   --color-red-800: #991b1b;
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200);
+  }
 }
 
 @font-face {
@@ -416,12 +428,24 @@
     right: calc(100% + 0.25rem);
     left: auto;
   }
-  @media (max-width: 47.99rem) {
+  /* Too little room beside it. Above it nothing makes the page wider. */
+  @media (max-width: 63.99rem) {
     .copy:not(.is-left) > span {
       top: auto;
+      right: 0;
       bottom: 100%;
-      left: 50%;
-      translate: -50% 0;
+      left: auto;
+      translate: none;
+    }
+  }
+  /* In rem, so large text counts as too little room too. */
+  @container (width < 36rem) {
+    .copy:not(.is-left) > span {
+      top: auto;
+      right: 0;
+      bottom: 100%;
+      left: auto;
+      translate: none;
     }
   }
   .copy[data-said] > span,
@@ -497,16 +521,21 @@
   @media (max-width: 39.99rem) {
     .story-pair {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--half, 9.6rem)), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--half, 9.1rem)), 1fr));
       gap: 0.625rem;
       width: 100%;
     }
     .story-pair > .story-button {
-      padding-inline: 1rem;
+      padding-inline: 0.75rem;
     }
     /* The first of three has a line for itself. */
     .story-pair > :first-child:nth-last-child(3) {
       grid-column: 1 / -1;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 520px) and (min-width: 521px) {
+    .story-pair > .story-button {
+      padding-inline: 1.1rem;
     }
   }
   /* Words stay readable while bright dots pass behind them. */
@@ -638,25 +667,7 @@
   }
 }
 
-/*
-  These four rules MUST stay inside @layer base.
-
-  Cascade layers do not care about specificity: any unlayered rule beats every
-  layered one. Tailwind 3 emitted its utilities unlayered, so `* { padding: 0 }`
-  at specificity (0,0,0) lost to `.pt-\[160px\]` at (0,1,0) and everything
-  worked. Tailwind 4 emits utilities into @layer utilities, so the same reset,
-  left unlayered, outranks every padding, margin and box-sizing utility on the
-  site.
-
-  Unlayered, this cost the home page 1,124px of height -- `pt-[160px]` measured
-  0px, section padding collapsed, and text blocks stretched from 370px to the
-  full 390px viewport. It renders as a plausible-looking page, not a broken one,
-  which is what makes it dangerous.
-
-  Element selectors below (`html`, `body`, `canvas`) have the same problem for
-  the same reason: at (0,0,1) they used to lose to any utility class and would
-  now win.
-*/
+/* In a layer, or they would beat every margin and padding utility: rules without a layer win over all layers. */
 @layer base {
   * {
     margin: 0;
@@ -673,7 +684,6 @@
   body {
     color: white;
     width: 100%;
-    /* overflow-x: hidden; */
     height: 100%;
     background: #0b0b0c;
     font-family: 'PP Neue Montreal', sans-serif;
@@ -698,7 +708,7 @@
 @layer base {
   * {
     scrollbar-width: thin;
-    scrollbar-color: theme('colors.secondary.main') theme('colors.body.main');
+    scrollbar-color: var(--color-secondary-main) var(--color-body-main);
   }
 
   *::-webkit-scrollbar {
@@ -707,17 +717,17 @@
   }
 
   *::-webkit-scrollbar-track {
-    background: theme('colors.body.main');
+    background: var(--color-body-main);
   }
 
   *::-webkit-scrollbar-thumb {
-    background: theme('colors.secondary.main');
+    background: var(--color-secondary-main);
     border-radius: 6px;
-    border: 3px solid theme('colors.body.main');
+    border: 3px solid var(--color-body-main);
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background: theme('colors.secondary.light');
+    background: var(--color-secondary-light);
   }
 }
 
@@ -725,20 +735,6 @@
   .sec-x-padding {
     @apply px-1.25 sm:px-2.5 md:px-5 lg:px-7.5;
   }
-  /*
-    Eight utilities were removed here: .flex-center, .nav-height, .btn,
-    .color-container, .size-btn-container, .size-btn, .common-padding and
-    .section-heading.
-
-    None of them were referenced by any component, so Tailwind 3 dropped them
-    while scanning content and they contributed zero bytes to the built
-    stylesheet -- verified against dist before deleting, not assumed. Because
-    v3 never compiled them, nobody found out that .btn applies `bg-blue`,
-    `text-blue` and `border-blue`, and .section-heading applies `text-gray`,
-    none of which exist in this theme; only numbered shades do. Tailwind 4
-    compiles utilities declared in CSS whether or not they are used, so these
-    stopped being harmless dead code and started failing the build.
-  */
 
   .pointer-none {
     @apply pointer-events-none;
@@ -1033,12 +1029,21 @@
   /* A phone on its side: the links and what is below them fit one screen. */
   @media (max-height: 30rem) {
     .menu-link {
-      --size: clamp(1.5rem, 8.4svh, 2.25rem);
-      padding-block: 0.12em;
+      --size: clamp(1.5rem, 8svh, 2.25rem);
+      min-height: clamp(2.5rem, calc((100svh - 7.25rem) / 6), 2.9rem);
+      align-items: center;
+      padding-block: 0;
     }
     .menu-foot {
-      margin-top: 0.75rem;
-      padding-block: 0.75rem 1rem;
+      column-gap: 1rem;
+      margin-top: 0;
+      padding-block: 0.5rem;
+    }
+  }
+  /* A tablet held upright has the galaxy above the names, like a phone. */
+  @media (min-width: 48rem) and (orientation: portrait) {
+    .menu-link {
+      --size: clamp(3rem, 6.2svh, 5rem);
     }
   }
   /* The same square marks the page you are on in the bar. */

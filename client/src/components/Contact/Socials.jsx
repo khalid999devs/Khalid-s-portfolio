@@ -5,7 +5,7 @@ import { isUpwork } from '../../config';
 const links = isUpwork ? upworkedSocialLinks : socialLinks;
 
 const Socials = ({ className = '' }) => (
-  <ul className={`flex flex-wrap items-baseline gap-x-[clamp(1.25rem,6vw,1.75rem)] gap-y-3 ${className}`}>
+  <ul className={`flex flex-wrap items-baseline gap-x-[clamp(0.8rem,10vw-1.2rem,1.75rem)] gap-y-3 side:gap-x-[clamp(0.9rem,2.6vw,1.75rem)] ${className}`}>
     {links.map(({ title, path }) => (
       <li key={path}>
         <a href={path} target='_blank' rel='noopener noreferrer' className='story-link'>

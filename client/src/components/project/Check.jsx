@@ -29,7 +29,7 @@ const Swap = ({ children, label, onClick }) => (
     type='button'
     onClick={onClick}
     aria-label={label}
-    className='cursor-pointer rounded-md border border-dashed border-white/50 px-2 text-white transition-colors hover:border-solid hover:border-white'
+    className='relative cursor-pointer after:absolute after:-inset-x-1 after:-inset-y-3 rounded-md border border-dashed border-white/50 px-2 text-white transition-colors hover:border-solid hover:border-white'
   >
     {children}
   </button>

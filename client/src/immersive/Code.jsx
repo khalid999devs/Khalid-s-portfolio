@@ -164,7 +164,7 @@ const Panel = ({ kind, engine, leaves, onClose, onGone }) => {
       data-leaves={leaves || undefined}
       inert={leaves}
       onAnimationEnd={(event) => leaves && event.target === event.currentTarget && onGone()}
-      className='code-panel fixed inset-x-0 bottom-0 z-40 flex h-[46svh] flex-col border-t border-white/20 bg-[#0b0b0c]/95 pb-[env(safe-area-inset-bottom)] outline-none pointer-all md:inset-x-auto md:right-6 md:bottom-6 md:h-[min(60svh,38rem)] md:w-[min(44rem,48vw)] md:border side:right-2 side:bottom-2 side:h-[calc(100svh-5.25rem)]'
+      className='code-panel fixed inset-x-0 bottom-0 z-40 flex h-[46svh] flex-col border-t border-white/20 bg-[#0b0b0c]/95 pb-[env(safe-area-inset-bottom)] outline-none pointer-all landscape:inset-x-auto landscape:right-6 landscape:bottom-6 landscape:h-[min(60svh,38rem)] landscape:w-[min(44rem,48vw)] landscape:border side:right-2 side:bottom-2 side:h-[calc(100svh-5.25rem)]'
     >
       <div className='flex items-start justify-between gap-6 px-5 pt-4 pb-3'>
         <p className='type-note text-onPrimary-main'>

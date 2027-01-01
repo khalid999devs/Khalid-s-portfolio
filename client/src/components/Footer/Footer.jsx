@@ -61,7 +61,7 @@ const Footer = ({ pathname }) => {
         <div className='page-grid items-center gap-y-6 border-t border-white/20 py-8 type-note text-onPrimary-main'>
           <div className='page-label flex items-center gap-4'>
             <Link to='/' aria-label='Home' className='-m-3 p-3'><Logo /></Link>
-            <p>© {new Date().getFullYear()} Khalid Ahammed</p>
+            <p className='md:max-lg:whitespace-nowrap'>© {new Date().getFullYear()} Khalid Ahammed</p>
           </div>
           <div className='flex flex-col gap-x-10 gap-y-6 page-text lg:flex-row lg:items-center lg:justify-between'>
             <Clock />

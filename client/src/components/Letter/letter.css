@@ -55,6 +55,14 @@
       aspect-ratio: auto;
     }
   }
+  @media (orientation: landscape) and (max-height: 520px) and (521px <= width < 768px) {
+    .contact[data-sent] {
+      grid-template: 'title robot' auto / minmax(0, 1.7fr) minmax(0, 1fr);
+    }
+    .contact[data-sent] .contact-robot {
+      height: 50svh;
+    }
+  }
   /* The sides share a tablet, where the form would leave nothing to the note. */
   @media (768px <= width < 1200px) {
     .contact,

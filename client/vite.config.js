@@ -161,10 +161,8 @@ export default defineConfig(({ command, mode }) => {
           manualChunks: (id) => {
             if (!id.includes('node_modules')) return undefined;
 
-                        // Anchored to node_modules/ on purpose. `/react/` alone also matches
-            // `@tiptap/react`, which dragged TipTap and the whole ProseMirror
-            // stack into this eager chunk: 88 KiB gzip became 171 and the
-            // critical path went over budget, for an editor only the admin loads.
+            // With node_modules/, or `/react/` would match @tiptap/react and load the
+            // editor of the admin panel for every visitor.
             if (
               id.includes('/node_modules/react/') ||
               id.includes('/node_modules/react-dom/') ||
@@ -179,8 +177,6 @@ export default defineConfig(({ command, mode }) => {
           },
         },
       },
-      // The single-chunk build tripped this on every run. With splitting in place
-      // the warning means something again rather than being constant noise.
       chunkSizeWarningLimit: 700,
     },
   };

@@ -186,10 +186,10 @@ const Memory = () => {
     <section
       ref={section}
       id='memory'
-      className='relative flex min-h-svh w-full items-center story-frame py-24 max-md:pb-0'
+      className='relative flex min-h-svh w-full items-center story-frame py-24 solo:pb-0 side:py-16'
     >
-      <div className='grid w-full items-center gap-x-16 gap-y-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]'>
-        <div className='pointer-all md:self-end'>
+      <div className='grid w-full items-center gap-x-16 gap-y-8 side:gap-x-10 duo:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]'>
+        <div className='pointer-all duo:self-end'>
           <Title loud='in 704 bits'>{sent && bits === sent ? 'You' : 'Me'}</Title>
           <p className='type-lead mt-7 max-w-sm text-onPrimary-main'>
             That computer has 704 bits of memory in total, and it&rsquo;s enough
@@ -197,7 +197,7 @@ const Memory = () => {
           </p>
         </div>
         {/* On a phone they stand below the board, so new ones do not push it away. */}
-        <div className='pointer-all max-md:order-1 max-md:min-h-28 md:self-start side:min-h-28'>
+        <div className='pointer-all solo:order-1 solo:min-h-28 duo:self-start side:min-h-28'>
           {drawn && (
             <div className='mb-4 story-pair'>
               {!isUpwork && (
@@ -230,7 +230,7 @@ const Memory = () => {
             </button>
           )}
         </div>
-        <div className='flex justify-center md:col-start-2 md:row-span-2 md:row-start-1'>
+        <div className='flex justify-center duo:col-start-2 duo:row-span-2 duo:row-start-1'>
           <div
             ref={anchor}
             data-still

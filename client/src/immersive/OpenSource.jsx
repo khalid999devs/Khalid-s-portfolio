@@ -2,13 +2,14 @@ import { useRef } from 'react';
 import { KIND } from './engine/shaders';
 import { useScene } from './stageContext';
 import { OPEN_SOURCE } from './facts';
+import { brighter } from './bright';
 import Title from './Title';
 
 const fit = (rect, view) => [
   view.width * 0.82,
-  view.height * 0.62,
+  view.height * 0.86,
   Math.max(view.width, view.height * 0.8) * 0.6,
-  view.width > 900 ? 0.25 : 0.17,
+  (view.width > 900 ? 0.25 : 0.17) * brighter(view),
 ];
 
 const OpenSource = () => {

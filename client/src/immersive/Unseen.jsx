@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import PropTypes from 'prop-types';
 import { KIND } from './engine/shaders';
+import { brighter } from './bright';
 import { useScene } from './stageContext';
 
 // The galaxy comes closer while the page passes.
@@ -8,10 +9,11 @@ const fit = (rect, view) => {
   const passed = (view.height - (rect.top - view.top)) / (view.height + rect.height);
   const wide = view.width > 900;
   return [
-    view.width * (wide ? 0.6 : 0.5),
-    view.height * (wide ? 0.42 : 0.4),
+    // Its core stands above the words, which would dim it.
+    view.width * 0.6,
+    view.height * (wide ? 0.24 : 0.2),
     Math.max(view.width, view.height * 0.8) * (0.38 + 0.5 * Math.max(0, passed)),
-    wide ? 0.72 : 0.62,
+    (wide ? 0.72 : 0.62) * brighter(view),
   ];
 };
 
@@ -27,9 +29,9 @@ const Unseen = ({ onCode }) => {
       <div className='story-calm w-full pointer-all'>
         <h2>
           <span className='type-title block'>I love the part</span>{' '}
-          <span className='type-huge -ml-[0.045em] block md:mix-blend-difference'>nobody sees</span>
+          <span className='type-huge -ml-[0.045em] block md:mix-blend-difference side:text-[26svh]'>nobody sees</span>
         </h2>
-        <div className='story-aside mt-8 md:ml-auto'>
+        <div className='story-aside mt-8 duo:ml-auto side:mt-5'>
           <p className='type-lead text-onPrimary-main'>
             It&rsquo;s the system design and the code under the screen. When it&rsquo;s
             right you never notice it, the app just feels fast.{' '}

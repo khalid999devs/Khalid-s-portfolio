@@ -25,7 +25,7 @@ const fit = (rect, view) => [
 const START = { a: 8, b: 2, minus: false };
 
 const Lamp = ({ on, children }) => (
-  <li className={`flex items-center gap-2 transition-colors ${on ? 'text-[#f5c542]' : 'text-secondary-light'}`}>
+  <li className={`flex items-center gap-2 max-md:gap-1.5 transition-colors ${on ? 'text-[#f5c542]' : 'text-secondary-light'}`}>
     <span aria-hidden='true' className={`size-2.5 border border-current ${on ? 'bg-current' : ''}`} />
     {children}
     <span className='sr-only'>{on ? 'on' : 'off'}</span>
@@ -88,8 +88,8 @@ Cells.propTypes = { bits: PropTypes.number, rows: PropTypes.number };
 
 /** The name and the value of a row, left of it, or above it where there is less room. */
 const Side = ({ name, children }) => (
-  <div className='absolute flex items-baseline justify-between gap-x-4 max-md:inset-x-[1.2%] max-lg:bottom-full md:max-lg:inset-x-[0.6%] max-lg:pb-1 lg:top-1/2 lg:right-full lg:w-(--side) lg:-translate-y-1/2 lg:flex-col lg:justify-start'>
-    <span className='type-note text-secondary-light'>{name}</span>
+  <div className='absolute text-[min(1rem,5.2vw)] flex items-baseline justify-between gap-x-4 max-md:inset-x-[1.2%] max-lg:bottom-full md:max-lg:inset-x-[0.6%] max-lg:pb-1 lg:top-1/2 lg:right-full lg:w-(--side) lg:-translate-y-1/2 lg:flex-col lg:justify-start'>
+    <span className='type-note max-lg:text-[1em] text-secondary-light'>{name}</span>
     <span className='type-lead text-montreal-mono leading-tight whitespace-nowrap'>{children}</span>
   </div>
 );
@@ -178,7 +178,7 @@ const Computer = () => {
                 type='button'
                 aria-label={minus ? 'Switch to plus' : 'Switch to minus'}
                 onClick={() => setInput((input) => ({ ...input, minus: !input.minus }))}
-                className='relative mr-[0.35em] inline-grid size-[1.4em] cursor-pointer place-items-center after:absolute after:-inset-2 rounded-full border border-dashed border-white/50 leading-none hover:border-solid hover:border-white'
+                className='relative mr-[0.35em] inline-grid size-[1.4em] cursor-pointer place-items-center after:absolute after:-inset-x-3 after:-top-5 after:-bottom-2 rounded-full border border-dashed border-white/50 leading-none hover:border-solid hover:border-white'
               >
                 {minus ? '−' : '+'}
               </button>
@@ -218,7 +218,7 @@ const Computer = () => {
             See the whole computer
           </a>
         </div>
-        <ul className='flex flex-wrap gap-x-3 gap-y-2 type-code max-md:order-first max-md:w-full max-md:justify-between md:gap-x-6'>
+        <ul className='flex flex-wrap gap-x-1 gap-y-2 max-[339px]:grid max-[339px]:grid-cols-2 type-code max-md:order-first max-md:w-full max-md:justify-between md:gap-x-6'>
           <Lamp on={lamps.negative}>negative</Lamp>
           <Lamp on={lamps.zero}>zero</Lamp>
           <Lamp on={lamps.carry}>carry</Lamp>

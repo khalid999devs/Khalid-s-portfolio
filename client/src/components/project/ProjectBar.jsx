@@ -17,7 +17,7 @@ const round = 'group relative flex h-11 min-w-11 items-center justify-center gap
 const Tip = ({ children }) => (
   <span
     aria-hidden='true'
-    className='pointer-none absolute bottom-full left-1/2 mb-3 -translate-x-1/2 rounded-full border border-white/20 bg-body-main px-3 py-1.5 whitespace-nowrap opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:group-hover:opacity-0'
+    className='pointer-none absolute bottom-full left-1/2 mb-3 -translate-x-1/2 [@media(max-height:30rem)]:right-0 [@media(max-height:30rem)]:left-auto [@media(max-height:30rem)]:translate-x-0 rounded-full border border-white/20 bg-body-main px-3 py-1.5 whitespace-nowrap opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:group-hover:opacity-0'
   >
     {children}
   </span>

@@ -41,16 +41,16 @@ const Ending = () => {
       <h2 className='relative z-1 mt-2 pb-[0.12em] text-center text-rox-italic text-[clamp(3.6rem,min(17vw,18svh),14rem)] lg:text-[clamp(3.6rem,min(17vw,18svh,26svh-5rem),14rem)] leading-[0.9] tracking-[-0.03em] text-balance'>
         {isUpwork ? 'Tell me about your project' : 'Come say hi'}
       </h2>
-      <div className='story-calm mx-auto mt-3 flex w-full max-w-3xl flex-col items-center text-center pointer-all'>
-        <p className='type-lead max-w-[34rem] text-onPrimary-main lg:max-w-[46rem]'>
+      <div className='story-calm mx-auto mt-3 flex w-full max-w-3xl low:max-w-5xl flex-col items-center text-center pointer-all'>
+        <p className='type-lead max-w-[34rem] text-onPrimary-main lg:max-w-[46rem] low:max-w-[62rem]'>
           I can build the app, the website and the AI inside. I design the interface too, so you can
           come to me with just an idea. {isUpwork ? 'Send me a message on Upwork.' : 'I’m also open to remote roles.'}{' '}
           My day overlaps with US Eastern and UK hours.
         </p>
         {!isUpwork && (
           <>
-            <Address className='mt-6 justify-center' />
-            <div className='mt-7 story-pair justify-center'>
+            <Address className='mt-6 low:mt-4 w-full justify-center' />
+            <div className='mt-7 low:mt-5 story-pair justify-center'>
               <Link className='story-button' to='/contact?for=project'>Start a project</Link>
               <Link className='story-button' data-line to='/contact?for=role'>
                 <i aria-hidden='true' className='size-[0.5em] bg-[#f5c542]' />

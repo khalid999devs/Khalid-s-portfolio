@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { CALM } from '../animations/level';
 import { useLevel } from '../hooks/useLevel';
-import { useWide } from '../hooks/useWide';
+import { useDuo } from '../hooks/useWide';
 import Still from './Still';
 import { KIND } from './engine/shaders';
 import { useGlide, useScene } from './stageContext';
@@ -19,25 +19,36 @@ const fit = (rect, view) => [
 const Step = ({ children, tall = false }) => {
   const text = useRef(null);
   const [away, setAway] = useState(false);
-  const wide = useWide(768);
+  const wide = useDuo();
   const calm = useLevel() === CALM;
   useEffect(() => {
     if (wide || calm) return undefined;
-    const watcher = new IntersectionObserver(
-      ([entry]) => setAway(entry.isIntersecting),
-      { rootMargin: '0px 0px -48% 0px' }
-    );
-    watcher.observe(text.current);
+    let watcher;
+    // The line is as far from the top as the network ends, also when the bars of a phone come and go.
+    const watch = () => {
+      watcher?.disconnect();
+      const line = parseFloat(getComputedStyle(text.current).top) - innerHeight * 0.04;
+      // A window that just got wide has no line any more.
+      if (!Number.isFinite(line)) return;
+      watcher = new IntersectionObserver(
+        ([entry]) => setAway(entry.isIntersecting),
+        { rootMargin: `0px 0px ${Math.round(line - innerHeight)}px 0px` }
+      );
+      watcher.observe(text.current);
+    };
+    watch();
+    addEventListener('resize', watch);
     return () => {
+      removeEventListener('resize', watch);
       watcher.disconnect();
       setAway(false);
     };
   }, [wide, calm]);
   return (
-    <div className={`story-step flex items-start pb-[10svh] md:items-center md:pb-0 ${tall ? 'min-h-[72svh] md:min-h-[100svh]' : 'min-h-[64svh] md:min-h-[78svh]'}`}>
+    <div className={`story-step flex items-start pb-[10svh] duo:items-center duo:pb-0 ${tall ? 'min-h-[72svh] duo:min-h-[100svh]' : 'min-h-[64svh] duo:min-h-[78svh]'}`}>
       <div
         ref={text}
-        className={`type-lead story-calm max-md:sticky! max-md:top-[56svh] max-w-[28rem] text-onPrimary-main transition-[opacity,translate] duration-500 focus-within:translate-none! focus-within:opacity-100! pointer-all ${
+        className={`type-lead story-calm solo:sticky! solo:top-[calc(var(--top)+var(--net)+2svh)] max-w-[28rem] text-onPrimary-main transition-[opacity,translate] duration-500 focus-within:translate-none! focus-within:opacity-100! pointer-all ${
           away ? '-translate-y-4 opacity-0' : ''
         }`}
       >
@@ -131,14 +142,14 @@ const Pairs = () => {
   }, []);
 
   return (
-    <section ref={section} className='relative w-full story-frame'>
-      <div ref={network} className='absolute top-[162svh] bottom-0 w-px md:top-[180svh] pointer-none' />
-      <div className='md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-10'>
-        <Still name='pairs' className='md:sticky md:top-[12svh] md:order-2 md:h-[70svh]' />
-        <div className='needs-dots sticky top-[8svh] h-[46svh] md:order-2 md:top-[8svh] md:h-[84svh]'>
+    <section ref={section} className='relative w-full story-frame [--net:min(46svh,112vw)] [--top:max(8svh,(100svh-var(--net)-15rem)/2)] duo:[--net:84svh] duo:[--top:8svh]'>
+      <div ref={network} className='absolute top-[162svh] bottom-0 w-px duo:top-[180svh] pointer-none' />
+      <div className='duo:grid duo:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] duo:gap-10 side:grid-cols-2'>
+        <Still name='pairs' className='duo:sticky duo:top-[12svh] duo:order-2 duo:h-[70svh]' />
+        <div className='needs-dots sticky top-(--top) h-(--net) duo:order-2'>
           <div ref={anchor} aria-hidden='true' className='h-full w-full [container-type:size]'>
             <p
-              className={`type-note absolute top-[max(0cqh,52cqh-0.66*min(85cqw,80cqh))] left-[48.5%] flex w-[min(85cqw,80cqh)] -translate-x-1/2 justify-between text-onPrimary-main transition-opacity duration-500 ${
+              className={`type-note text-[min(1rem,5.4cqw)] absolute top-[max(0cqh,52cqh-0.66*min(85cqw,80cqh))] left-[48.5%] flex w-[min(85cqw,80cqh)] -translate-x-1/2 justify-between text-onPrimary-main transition-opacity duration-500 ${
                 there && woven ? '' : 'opacity-0'
               }`}
             >
@@ -147,7 +158,7 @@ const Pairs = () => {
             </p>
           </div>
         </div>
-        <div className='relative md:order-1'>
+        <div className='relative duo:order-1'>
           <Step>
             <Title loud='Code decides'>AI reads.</Title>
             <p className='mt-6'>

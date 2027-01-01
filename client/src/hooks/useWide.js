@@ -1,8 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-/** Whether the window is at least so many px wide. Right from the first render, so nothing jumps. */
-export const useWide = (px) => {
-  const query = `(min-width: ${px}px)`;
+/** Whether the window fits a media query. Right from the first render, so nothing jumps. */
+const useMedia = (query) => {
   const subscribe = useCallback(
     (onChange) => {
       const list = matchMedia(query);
@@ -13,3 +12,10 @@ export const useWide = (px) => {
   );
   return useSyncExternalStore(subscribe, () => matchMedia(query).matches, () => false);
 };
+
+/** Whether the window is at least so many px wide. */
+export const useWide = (px) => useMedia(`(min-width: ${px}px)`);
+
+/** The same as the variant `duo` in index.css. */
+export const useDuo = () =>
+  useMedia('(min-width: 768px), (orientation: landscape) and (max-height: 520px) and (min-width: 521px)');

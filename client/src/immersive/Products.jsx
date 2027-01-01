@@ -38,8 +38,8 @@ const Product = ({ product, layer }) => {
   });
 
   return (
-    <article ref={section} className='relative min-h-[150svh] w-full md:min-h-[135svh]'>
-      <div className='grid items-center gap-x-[clamp(1rem,2.2vw,2rem)] gap-y-8 story-frame sticky top-0 min-h-svh content-center py-16 *:min-w-0 lg:content-normal lg:grid-cols-12 side:grid-cols-12 side:py-8'>
+    <article ref={section} className='relative w-full md:min-h-[135svh] side:min-h-0'>
+      <div className='grid items-center gap-x-[clamp(1rem,2.2vw,2rem)] gap-y-8 story-frame min-h-svh content-center py-16 md:sticky md:top-0 *:min-w-0 lg:content-normal lg:grid-cols-12 side:static side:grid-cols-12 side:py-8'>
         <div ref={anchor} data-still className='relative aspect-[4/3] w-full lg:col-span-7 side:col-span-6'>
           {/* The same way as the button beside it, so the keyboard stops there only once. */}
           <Link to={link(product.id)} tabIndex={-1} className='work-picture block h-full w-full pointer-all'>

@@ -120,7 +120,7 @@ const Index = ({ projects }) => {
         {projects.map((project, i) => (
           <li
             key={project.id}
-            className={`relative border-t border-white/20 row-in transition-colors duration-300 last:border-b ${
+            className={`@container relative border-t border-white/20 row-in transition-colors duration-300 last:border-b ${
               project === active ? 'text-white' : 'text-secondary-light'
             }`}
             style={{ '--wait': `${Math.min(i, 8) * 45}ms` }}
@@ -132,21 +132,21 @@ const Index = ({ projects }) => {
           >
             <Link
               to={projectPath(project)}
-              className='group grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-1 py-5 md:py-6'
+              className='group flex flex-wrap items-baseline gap-x-6 gap-y-1 py-5 md:py-6'
               onFocus={() => {
                 focusedAt.current = performance.now();
                 setAt(i);
               }}
             >
-              <h2 className='type-part wrap-anywhere transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-3'>
+              <h2 className='type-part min-w-0 flex-[1_1_8rem] text-[min(11vw,clamp(2.125rem,1.6rem+2vw,3.625rem),10.4cqi)] wrap-anywhere transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-3'>
                 {curved(project.title)}
               </h2>
-              <span className='type-note'>
+              <span className='type-note ml-auto'>
                 {project.siteLink && <span className='list-live'>Live</span>}
                 {yearOf(project.date)}
               </span>
               {project.subtitle && (
-                <span className='col-span-2 type-note wrap-anywhere text-onPrimary-main'>{project.subtitle}</span>
+                <span className='basis-full type-note wrap-anywhere text-onPrimary-main'>{project.subtitle}</span>
               )}
             </Link>
           </li>

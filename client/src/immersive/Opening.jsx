@@ -57,7 +57,7 @@ const Opening = () => {
       <div
         ref={anchor}
         aria-hidden='true'
-        className='absolute left-1/2 top-[7svh] h-(--face) w-(--face) [--face:min(58svh,104vw,max(46svh,(93svh-26rem)*1.6))] -translate-x-1/2 sm:h-[min(62svh,92vw)] sm:w-[min(62svh,92vw)] lg:top-[6svh] lg:h-[86svh] lg:w-[86svh] side:left-[70%] side:top-[13svh] side:h-[92svh] side:w-[92svh]'
+        className='absolute left-1/2 top-[max(7svh,(93svh-26rem-var(--face))/2)] h-(--face) w-(--face) [--face:min(58svh,104vw,max(46svh,(93svh-26rem)*1.6))] -translate-x-1/2 sm:top-[7svh] sm:h-[min(62svh,92vw)] sm:w-[min(62svh,92vw)] lg:top-[6svh] lg:h-[86svh] lg:w-[86svh] side:left-[70%] side:top-[13svh] side:h-[92svh] side:w-[92svh]'
       />
       {/* AHAMMED is 5.84 of its own size wide, the role 11.87. Both fill the frame of a phone. */}
       <div className='@container relative max-lg:z-1'>

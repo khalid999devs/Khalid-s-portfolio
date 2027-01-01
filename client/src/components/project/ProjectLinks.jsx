@@ -17,11 +17,11 @@ const ProjectLinks = ({ links, ref }) => (
           {/* Many full names would push the project down a whole phone screen. */}
           {i > 0 && links.length > 3 ? (
             <>
-              <span className='min-w-0 truncate sm:hidden'>{short}</span>
-              <span className='min-w-0 truncate max-sm:hidden'>{name}</span>
+              <span className='min-w-0 line-clamp-2 sm:hidden'>{short}</span>
+              <span className='min-w-0 line-clamp-2 max-sm:hidden'>{name}</span>
             </>
           ) : (
-            <span className='min-w-0 truncate'>{name}</span>
+            <span className='min-w-0 line-clamp-2'>{name}</span>
           )}
         </a>
       </li>

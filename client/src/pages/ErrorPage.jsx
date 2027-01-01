@@ -38,7 +38,7 @@ const ErrorPage = () => {
           <Logo />
         </a>
       </div>
-      <div className='flex grow flex-col justify-end gap-8 pt-4 pb-10 story-frame lg:pb-14'>
+      <div className='flex grow flex-col justify-end gap-8 pt-4 pb-10 story-frame lg:pb-14 low:gap-5 low:pb-6'>
         {!broke && <Dotted className='min-h-24 w-full grow basis-0'>404</Dotted>}
         <div className='grid gap-6'>
           <h1 className='fit-room'>

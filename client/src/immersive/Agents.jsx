@@ -5,8 +5,9 @@ import { useScene, useStage } from './stageContext';
 import { arrive } from './agents/model';
 import Title from './Title';
 
-// Across on a wide screen, downwards on a phone.
-const standing = (view) => (view.width < 768 ? 1 : 0);
+const SIDE = '(orientation: landscape) and (max-height: 520px) and (min-width: 521px)';
+// Across on a wide screen and a phone on its side, downwards on a phone.
+const standing = (view) => (view.width < 768 && !matchMedia(SIDE).matches ? 1 : 0);
 const fit = (rect, view) => [
   rect.left + rect.width / 2,
   rect.top - view.top + (standing(view) ? rect.height / 2 : rect.width * 0.1),
@@ -85,13 +86,13 @@ const Agents = () => {
       <div
         ref={anchor}
         aria-hidden='true'
-        className='needs-dots my-10 h-[58svh] w-full md:my-6 md:h-[clamp(15rem,36svh,24rem)] side:my-6 side:h-[52svh]'
+        className='needs-dots my-10 h-[58svh] w-full duo:my-6 duo:h-[clamp(13rem,min(36svh,28vw),24rem)] side:my-6 side:h-[52svh]'
       />
 
       <div className='flex flex-wrap items-end justify-between gap-x-16 gap-y-10 pointer-all'>
         <div>
           <p aria-hidden='true'>
-            <span className='type-huge block tabular-nums max-md:text-[clamp(min(5.5rem,27vw),30vw,9rem)]'>{shown}%</span>
+            <span className='type-huge block tabular-nums solo:text-[clamp(min(5.5rem,27vw),30vw,9rem)]'>{shown}%</span>
             <span className='type-lead mt-3 block text-onPrimary-main'>of the runs come out right</span>
           </p>
           <p aria-live='polite' className='sr-only'>{share}% of the runs come out right</p>

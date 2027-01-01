@@ -52,7 +52,7 @@ const Height = ({ metres, warm = false, children }) => (
   <>
     {children}
     <span
-      className={`text-rox-italic mt-1 block text-[clamp(4.5rem,24vw,8rem)] leading-[0.85] side:text-[6rem] tracking-[-0.04em] ${warm ? 'text-[#f5c542]' : ''}`}
+      className={`text-rox-italic mt-1 block text-[clamp(4.5rem,24vw,8rem)] leading-[0.85] side:text-[min(6rem,11vw)] tracking-[-0.04em] ${warm ? 'text-[#f5c542]' : ''}`}
     >
       {Math.round(metres * 100)}
     </span>
@@ -195,10 +195,10 @@ const Jump = () => {
     <section
       ref={section}
       id='jump'
-      className='relative w-full story-frame py-24 md:min-h-svh'
+      className='relative w-full story-frame py-24 duo:min-h-svh'
     >
-      <div className='grid w-full items-start gap-x-16 gap-y-9 *:min-w-0 md:grid-cols-2 md:gap-y-8'>
-        <div className='story-calm pointer-all md:order-1'>
+      <div className='grid w-full items-start gap-x-16 gap-y-9 side:gap-x-10 *:min-w-0 duo:grid-cols-2 duo:gap-y-8'>
+        <div className='story-calm pointer-all duo:order-1'>
           <Title part loud='sees you jump'>I built the core of an engine that</Title>
           <p className='type-lead mt-5 max-w-lg text-onPrimary-main text-pretty'>
             It finds your body in the camera picture, live on the phone, and works
@@ -214,9 +214,9 @@ const Jump = () => {
           </div>
         </div>
 
-        <Still name='jump' className='max-md:h-[33svh] md:order-2 md:row-span-2 md:h-[64svh]' />
-        <div className='needs-dots w-full select-none md:sticky md:top-[9svh] md:order-2 md:row-span-2'>
-          <div ref={anchor} className='relative h-[33svh] min-h-60 w-full md:h-[74svh] side:min-h-0 side:h-[64svh]'>
+        <Still name='jump' className='solo:h-[33svh] duo:order-2 duo:row-span-2 duo:h-[64svh]' />
+        <div className='needs-dots w-full select-none duo:sticky duo:top-[9svh] duo:order-2 duo:row-span-2'>
+          <div ref={anchor} className='relative h-[33svh] min-h-60 w-full duo:h-[74svh] side:min-h-0 side:h-[64svh]'>
             <div className='absolute inset-x-0 bottom-[4%] h-px bg-white/25' />
             <p role='status' className='absolute top-[12%] left-0 max-w-[9rem] type-lead'>
               {phone === 'jumped' && mine > 0 ? <Height metres={mine} warm>You jumped</Height> : SAYS[phone]}
@@ -267,7 +267,7 @@ const Jump = () => {
           </div>
         </div>
 
-        <div className='needs-dots story-calm max-w-[34rem] pointer-all md:order-3'>
+        <div className='needs-dots story-calm max-w-[34rem] pointer-all duo:order-3'>
           <p role='status' className='sr-only'>
             {shown && jump.asked &&
               `${jump.own ? 'You' : 'The figure'} jumped ${cm(jump.height)}. The time in the air says ${
@@ -285,9 +285,9 @@ const Jump = () => {
             role='img'
             aria-label='Chart of the height of the feet in each camera picture'
           />
-          <fieldset className='mt-4 flex items-center justify-between gap-3 border-t border-white/15 pt-3 type-note'>
+          <fieldset className='mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-3 type-note'>
             <legend className='sr-only'>Pictures a second</legend>
-            <span aria-hidden='true' className='text-balance text-onPrimary-main'>Pictures a second from a pretend camera</span>
+            <span aria-hidden='true' className='flex-[1_1_6rem] text-balance text-onPrimary-main'>Pictures a second from a pretend camera</span>
             <span className='flex shrink-0'>
               {RATES.map((rate) => (
                 <label

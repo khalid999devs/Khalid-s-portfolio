@@ -68,7 +68,8 @@
   .lead:hover .post-headline {
     transform: translateX(0.08em);
   }
-  @media (min-width: 768px) {
+  /* A phone on its side has this room too, and a cover across it would be taller than the screen. */
+  @media (min-width: 768px), (orientation: landscape) and (max-height: 520px) and (min-width: 521px) {
     .lead > .lead-cover {
       grid-column: 1 / span 4;
     }
@@ -243,6 +244,11 @@
     .post-cover {
       /* All of it stays on the screen, whatever the height. */
       max-width: min(100%, calc((100svh - 13rem) * 0.8));
+    }
+  }
+  @media (orientation: landscape) and (max-height: 520px) and (521px <= width < 768px) {
+    .post-cover {
+      max-width: calc((100svh - 6rem) * 0.8);
     }
   }
 
