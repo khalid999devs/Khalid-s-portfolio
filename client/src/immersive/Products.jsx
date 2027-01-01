@@ -65,7 +65,14 @@ const Product = ({ product, layer }) => {
           <div className='mt-8 story-pair'>
             <a href={product.href} target='_blank' rel='noopener noreferrer' className='story-button'>
               {product.href.includes('play.google.com') && <FaGooglePlay aria-hidden='true' className='size-[1.1em]' />}
-              {product.open}
+              {product.brief ? (
+                <>
+                  <span className='sm:max-lg:hidden xl:hidden'>{product.brief}</span>
+                  <span className='max-sm:hidden lg:max-xl:hidden'>{product.open}</span>
+                </>
+              ) : (
+                product.open
+              )}
             </a>
             <Link to={link(product.id)} aria-label={`${product.how} it, ${product.name}`} className='story-button' data-line>
               {product.how} it

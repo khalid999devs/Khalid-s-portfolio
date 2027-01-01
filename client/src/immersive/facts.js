@@ -34,6 +34,8 @@ export const PRODUCTS = [
     tools: 'Flutter, Kotlin, Swift, SQLite',
     how: 'How I built',
     open: 'Get it on Google Play',
+    // Where there is little room for two buttons.
+    brief: 'Google Play',
     href: 'https://play.google.com/store/apps/details?id=app.piccove',
     alt: 'Piccove on a phone with photo folders for lectures, receipts and whiteboards',
   },
