@@ -77,7 +77,7 @@ export const PROJECT_WORDS = {
   },
   "khalid's-portfolio": {
     description:
-      'My portfolio before the one you are looking at, in React with GSAP and Three.js. I built the animations and the admin panel behind it myself.',
+      'The site you are on. My face, a galaxy and a robot made of 40,000 dots, in React and WebGL2 without a 3D library, with my own admin panel behind it.',
   },
   'react-native-pose-detection': {
     title: 'React Native Pose Detection Library',

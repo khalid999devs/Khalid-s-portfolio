@@ -6,9 +6,6 @@ to keep it up to date. Live at
 
 ![A walk through the home page](demo.webp)
 
-The first version was designed in Figma. The file is public, no account needed:
-[Portfolio website](https://www.figma.com/design/6vj7AuSx5mTlBdbnVBwX7V/Protfolio-website?node-id=0-1).
-
 ---
 
 ## Contents
@@ -58,11 +55,12 @@ The parts that took the most thought:
 
 | Route | What it is |
 | --- | --- |
-| `/` | The story in one scroll. 40,000 squares become my face, a galaxy, a person jumping, a network of numbers, ten agents, a robot. Most scenes answer to you, and one button shows the code that draws them |
+| `/` | The story in one scroll. 40,000 dots become my face, a galaxy, a person jumping, a network of numbers, ten agents, a robot. Most scenes answer to you, and one button shows the code that draws them |
 | `/projects` | Everything I built, filtered by kind. The filter is in the address, so it can be shared |
 | `/singleProject/:value` | One project: facts, links, the story, video, pictures and tools. TieProof has a small working demo |
 | `/about-me` | Who I am, what I can do for you, where I worked, what I studied and won |
 | `/coding-lab` | Small things to take apart. The jump, the agents, the adder and the drawing board are on the home page, and everything added in the panel gets a page of its own at `/coding-lab/:slug` |
+| `/blog`, `/blog/:slug` | What I found out while building my apps, newest first |
 | Anything else | A 404 made of the same dots, the mouse pushes them apart |
 
 Across all of them:
@@ -89,6 +87,7 @@ Behind a login at `/admin-login`. Every route under `/admin` is gated.
 | --- | --- |
 | **Dashboard** | Live counts, plus two charts: email and SMS delivery over 30 days, and visitor frequency over the same window |
 | **Projects** | Create, edit, delete, reorder by dragging, and search. Banner images, thumbnails, slider images and video upload from here |
+| **Blog** | Write a post with pictures and a cover, look at it before it is public, hide or delete it |
 | **Coding Lab** | Add, edit, hide, reorder and delete what stands on `/coding-lab`: a name, one line, a text, a picture and links. The four parts of the home page keep their place and can get other words or be hidden |
 | **Settings, Technologies** | The technology groups on the About page |
 | **Settings, Personal info** | Employment, education and achievements. Collapsible rows, drag to reorder, new entries appear at the top |
@@ -402,7 +401,7 @@ The last row is a phone screen at 1.6 Mbit/s with 150 ms of delay and a
 processor slowed down four times.
 
 The loader is HTML and CSS inside `index.html`, so it paints as soon as the page
-arrives. It ends the moment the app is ready, and its squares fly into the logo.
+arrives. It ends the moment the app is ready, and its dots fly into the logo.
 
 Project responses carry the width and height of every image and video, read from
 the file headers. The project page holds each one's space from those numbers, so
