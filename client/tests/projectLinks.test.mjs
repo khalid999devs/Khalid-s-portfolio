@@ -110,6 +110,7 @@ test('Upwork gets no link to a page that shows my address, and keeps the others'
     'https://github.com/khalid999devs/Khalid-s-portfolio', 'https://github.com/khalid999devs/golden-dot-property-LTD-real-estate/tree/main',
     'https://goldendotbd.com/', 'https://www.goldendotbd.com/about', 'https://play.google.com/store/apps/details?id=app.piccove',
     'https://play.google.com/store/apps/details?hl=en&id=app.piccove', 'https://www.figma.com/design/6vj7AuSx5mTlBdbnVBwX7V/Protfolio-website?node-id=0-1',
+    'https://www.figma.com/design/hWLVs3KYPOENTLdj5OCYaP/Banglish-AI-writing-companion?node-id=0-1',
   ]) {
     assert.equal(allowed(url), false, url);
     assert.ok(webLink(url), url);

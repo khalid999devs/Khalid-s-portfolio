@@ -98,7 +98,7 @@ export const REACHES_ME = new RegExp(
     /^(www\.)?github\.com\/khalid999devs(\/(khalid-s-portfolio|golden-dot-property-ltd-real-estate)\b.*|\/?(\?.*)?)$/,
     /^(www\.)?goldendotbd\.com\//,
     /^play\.google\.com\/store\/apps\/details\?(.*&)?id=app\.piccove\b/,
-    /^(www\.)?figma\.com\/(design|file|proto)\/6vj7AuSx5mTlBdbnVBwX7V\b/,
+    /^(www\.)?figma\.com\/(design|file|proto)\/(6vj7AuSx5mTlBdbnVBwX7V|hWLVs3KYPOENTLdj5OCYaP)\b/,
   ].map(({ source }) => source).join('|'),
   'i'
 );

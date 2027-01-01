@@ -73,7 +73,7 @@ if [ -e "$DEPLOY/upwork/pages" ] || [ -e "$DEPLOY/upwork/sitemap.xml" ] \
   exit 1
 fi
 # Pages one press away that show the contact address, see REACHES_ME in present.js.
-LEADS="github\.com/khalid999devs([\"'\`?]|/Khalid-s-|/golden-dot-)|goldendotbd\.com|id=app\.piccove"
+LEADS="github\.com/khalid999devs([\"'\`?]|/Khalid-s-|/golden-dot-)|goldendotbd\.com|id=app\.piccove|figma\.com/design/(6vj7AuSx|hWLVs3KY)"
 if grep -rqE "$LEADS" "$DEPLOY/upwork"; then
   echo "FAIL: the upwork copy links to a page that shows the contact address." >&2
   grep -rlE "$LEADS" "$DEPLOY/upwork" >&2 || true
